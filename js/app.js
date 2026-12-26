@@ -1,13 +1,18 @@
-/* USCGA Q&A Trainer — Step 2
- * Loads questions/sample.json, lets the user filter by qualification,
- * difficulty, and topic, then runs a SurveyJS quiz on the matching items.
+/* USCGA Q&A Trainer — Step 3
+ * Google sign-in through Supabase Auth, then the existing filter screen
+ * and SurveyJS quiz. The sign-in check is a UI gate for the pilot.
  */
 
 (function () {
   var QUESTION_BANK_URL = "questions/sample.json";
   var DIFFICULTY_ORDER = ["basic", "intermediate", "advanced"];
+  var STUB_STORAGE_KEY = "uscga-qa-trainer-auth-stub";
   var bank = null;
   var activeQuestions = [];
+  var supabaseClient = null;
+  var currentUser = null;
+  var bankLoaded = false;
+  var bankLoading = false;
 
   var statusEl = document.getElementById("status");
   var setupEl = document.getElementById("setup");
@@ -24,6 +29,12 @@
   var matchCountEl = document.getElementById("matchCount");
   var emptyMessageEl = document.getElementById("emptyMessage");
   var startButton = document.getElementById("startButton");
+  var signInEl = document.getElementById("signIn");
+  var signInButton = document.getElementById("signInButton");
+  var signOutButton = document.getElementById("signOutButton");
+  var authBarEl = document.getElementById("authBar");
+  var authEmailEl = document.getElementById("authEmail");
+  var authErrorEl = document.getElementById("authError");
 
   function setStatus(message, isError) {
     statusEl.hidden = !message;
@@ -248,7 +259,41 @@
     }
   }
 
+  function hideQuizScreens() {
+    setupEl.hidden = true;
+    resultsEl.hidden = true;
+    surveyEl.hidden = true;
+    surveyEl.innerHTML = "";
+  }
+
+  function showAuthError(message) {
+    authErrorEl.hidden = !message;
+    authErrorEl.textContent = message || "";
+  }
+
+  function showSignedOut(message) {
+    currentUser = null;
+    hideQuizScreens();
+    authBarEl.hidden = true;
+    authEmailEl.textContent = "";
+    signInEl.hidden = false;
+    showAuthError(message || "");
+    setStatus("");
+  }
+
+  function showSignedIn(user) {
+    currentUser = user;
+    signInEl.hidden = true;
+    showAuthError("");
+    authBarEl.hidden = false;
+    authEmailEl.textContent = "Signed in as " + (user.email || "Google user");
+  }
+
   function showSetup() {
+    if (!currentUser) {
+      showSignedOut("Sign in with Google to open the quiz.");
+      return;
+    }
     resultsEl.hidden = true;
     surveyEl.hidden = true;
     surveyEl.innerHTML = "";
@@ -256,6 +301,217 @@
     updateMatchSummary();
     setStatus("");
     window.scrollTo(0, 0);
+  }
+
+  function redirectUrl() {
+    return window.location.origin + window.location.pathname;
+  }
+
+  function isLocalHost() {
+    var host = window.location.hostname;
+    return host === "localhost" || host === "127.0.0.1";
+  }
+
+  /* Test-only stub. It stays off unless the page is opened on localhost
+   * with ?authStub=1. It is not used for the owner's TEST PASS. */
+  function authStubRequested() {
+    var params = new URLSearchParams(window.location.search);
+    return isLocalHost() && params.get("authStub") === "1";
+  }
+
+  function readStubUser() {
+    if (!authStubRequested()) {
+      return null;
+    }
+    try {
+      var raw = window.sessionStorage.getItem(STUB_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeStubUser(user) {
+    if (user) {
+      window.sessionStorage.setItem(STUB_STORAGE_KEY, JSON.stringify(user));
+    } else {
+      window.sessionStorage.removeItem(STUB_STORAGE_KEY);
+    }
+  }
+
+  function readAuthErrorFromUrl() {
+    var search = new URLSearchParams(window.location.search);
+    var hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    var description = search.get("error_description") || hash.get("error_description");
+    var error = search.get("error") || hash.get("error");
+    if (!error && !description) {
+      return "";
+    }
+    return description || error || "Sign-in did not finish.";
+  }
+
+  function clearAuthParamsFromUrl() {
+    if (!window.history || !window.history.replaceState) {
+      return;
+    }
+    var clean = window.location.origin + window.location.pathname;
+    if (authStubRequested()) {
+      clean += "?authStub=1";
+    }
+    window.history.replaceState({}, document.title, clean);
+  }
+
+  function createSupabaseClient() {
+    var config = window.USCGA_CONFIG || {};
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      throw new Error("Supabase did not load. Check the network connection and reload the page.");
+    }
+    if (!config.supabaseUrl || !config.supabasePublishableKey) {
+      throw new Error("Supabase config is missing from js/config.js.");
+    }
+    return window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey);
+  }
+
+  function continueAfterSignIn(user) {
+    showSignedIn(user);
+    if (bankLoaded) {
+      if (setupEl.hidden && resultsEl.hidden && surveyEl.hidden) {
+        showSetup();
+      }
+      return;
+    }
+    if (!bankLoading) {
+      loadBank();
+    }
+  }
+
+  function startGoogleSignIn() {
+    showAuthError("");
+    setStatus("Redirecting to Google sign-in…");
+
+    if (authStubRequested()) {
+      var stubUser = { email: "stub.user@example.com" };
+      writeStubUser(stubUser);
+      continueAfterSignIn(stubUser);
+      return;
+    }
+
+    if (!supabaseClient) {
+      showSignedOut("Sign-in is not available. Reload the page and try again.");
+      return;
+    }
+
+    supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: redirectUrl(),
+        skipBrowserRedirect: true
+      }
+    }).then(function (result) {
+      if (result.error) {
+        showSignedOut(result.error.message || "Google sign-in could not start.");
+        return;
+      }
+      var authorizeUrl = result.data && result.data.url;
+      if (!authorizeUrl) {
+        showSignedOut("Google sign-in could not start.");
+        return;
+      }
+
+      /* Probe first so a disabled provider or other authorize error stays
+       * on this page instead of showing a raw Supabase error document. */
+      fetch(authorizeUrl, { method: "GET", redirect: "manual" })
+        .then(function (response) {
+          if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+            window.location.assign(authorizeUrl);
+            return null;
+          }
+          if (!response.ok) {
+            return response.json().then(function (body) {
+              var message = (body && (body.msg || body.error_description || body.error)) ||
+                "Google sign-in could not start.";
+              showSignedOut(message);
+            });
+          }
+          window.location.assign(authorizeUrl);
+          return null;
+        })
+        .catch(function () {
+          window.location.assign(authorizeUrl);
+        });
+    }).catch(function (error) {
+      showSignedOut(error.message || "Google sign-in could not start.");
+    });
+  }
+
+  function signOut() {
+    writeStubUser(null);
+    hideQuizScreens();
+
+    if (authStubRequested() || !supabaseClient) {
+      showSignedOut("");
+      return;
+    }
+
+    supabaseClient.auth.signOut().then(function (result) {
+      if (result.error) {
+        showSignedOut(result.error.message || "Sign-out did not finish. Reload the page.");
+        return;
+      }
+      showSignedOut("");
+    }).catch(function (error) {
+      showSignedOut(error.message || "Sign-out did not finish. Reload the page.");
+    });
+  }
+
+  function initAuth() {
+    var urlError = readAuthErrorFromUrl();
+
+    if (authStubRequested()) {
+      var stubUser = readStubUser();
+      if (stubUser) {
+        continueAfterSignIn(stubUser);
+      } else {
+        showSignedOut(urlError);
+      }
+      return;
+    }
+
+    try {
+      supabaseClient = createSupabaseClient();
+    } catch (error) {
+      showSignedOut(error.message);
+      return;
+    }
+
+    supabaseClient.auth.getSession().then(function (result) {
+      if (result.error) {
+        showSignedOut(result.error.message || urlError || "Could not restore the sign-in session.");
+        return;
+      }
+      var session = result.data && result.data.session;
+      if (session && session.user) {
+        clearAuthParamsFromUrl();
+        continueAfterSignIn(session.user);
+        return;
+      }
+      showSignedOut(urlError);
+    }).catch(function (error) {
+      showSignedOut(error.message || urlError || "Could not restore the sign-in session.");
+    });
+
+    supabaseClient.auth.onAuthStateChange(function (event, session) {
+      if (event === "INITIAL_SESSION") {
+        return;
+      }
+      if (event === "SIGNED_OUT") {
+        showSignedOut("");
+        return;
+      }
+      if (session && session.user) {
+        continueAfterSignIn(session.user);
+      }
+    });
   }
 
   function choiceText(choices, value) {
@@ -482,6 +738,10 @@
   }
 
   function startQuiz() {
+    if (!currentUser) {
+      showSignedOut("Sign in with Google to open the quiz.");
+      return;
+    }
     var matches = matchingQuestions();
     if (matches.length === 0) {
       updateMatchSummary();
@@ -509,6 +769,8 @@
       return;
     }
 
+    bankLoading = true;
+    setStatus("Loading the sample question bank…");
     fetch(QUESTION_BANK_URL)
       .then(function (response) {
         if (!response.ok) {
@@ -518,10 +780,13 @@
       })
       .then(function (data) {
         bank = data;
+        bankLoaded = true;
+        bankLoading = false;
         buildFilterControls();
         showSetup();
       })
       .catch(function (error) {
+        bankLoading = false;
         setStatus(
           error.message +
             ". Serve this folder with a local web server; opening index.html as a file can block fetch.",
@@ -540,5 +805,8 @@
     showSetup();
   });
 
-  document.addEventListener("DOMContentLoaded", loadBank);
+  signInButton.addEventListener("click", startGoogleSignIn);
+  signOutButton.addEventListener("click", signOut);
+
+  document.addEventListener("DOMContentLoaded", initAuth);
 })();

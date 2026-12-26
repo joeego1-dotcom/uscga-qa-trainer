@@ -136,3 +136,4 @@ A matching question is correct only when every row is matched correctly.
 - The score and review cover only the questions that were presented.
 - The review lists the given answer, the correct answer, the explanation, and the reference.
 - Answers are graded in the browser. Nothing is saved yet.
+- Step 3 adds a Google sign-in screen before the filters. That check is a UI gate only. The question JSON files remain public by design for the pilot.

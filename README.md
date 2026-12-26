@@ -8,7 +8,9 @@ This repository is a static site. It loads a sample question bank and runs a qui
 
 ## What the current site includes
 
-- `index.html`, `css/app.css`, and `js/app.js` render the setup screen and the quiz.
+- `index.html`, `css/app.css`, `js/config.js`, and `js/app.js` render sign-in, the setup screen, and the quiz.
+- Google sign-in uses Supabase Auth. After sign-in, the page shows the user's email and a **Sign out** button.
+- The quiz is gated behind sign-in in the UI only. The question files remain public by design for the pilot. The allowlist and data rules come in later steps.
 - Before the quiz starts, you can filter by qualification, difficulty, and topic. The option lists come from the values in the question bank.
 - `questions/sample.json` holds 14 sample questions: multiple choice, true/false, fill-in, and matching.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
@@ -41,6 +43,32 @@ python3 -m http.server 8000
 
 Then open [http://localhost:8000](http://localhost:8000).
 
+## Supabase and Google sign-in (test project)
+
+Step 3 uses the owner's Supabase **test** project. The browser loads `@supabase/supabase-js` v2 from a pinned CDN. Public settings live in `js/config.js`:
+
+- Project URL: `https://rzjshxlaggbxyajlvqjr.supabase.co`
+- Publishable key: the public `sb_publishable_…` key in `js/config.js`
+
+Never put a secret key or `service_role` key in this repository.
+
+The owner already configured the test project as follows. Repeat the same pattern later for a production project, with production URLs:
+
+1. Create a Supabase project and copy the project URL and publishable key into `js/config.js`.
+2. In Google Auth Platform, create an OAuth **Web** client.
+3. Add the authorized JavaScript origin `http://localhost:8000`.
+4. Add the Supabase callback URL as the Google redirect URI. For this test project that callback is `https://rzjshxlaggbxyajlvqjr.supabase.co/auth/v1/callback`.
+5. In Supabase, enable the Google provider and paste the Google client ID and client secret into the Supabase dashboard. Do not commit the Google client secret.
+6. Set the Supabase Site URL to `http://localhost:8000`.
+7. Add `http://localhost:8000/**` to the Supabase redirect URLs.
+8. Keep the Google app in Testing mode and list the Google accounts that may sign in.
+
+The **Sign in with Google** button calls `signInWithOAuth` with provider `google` and redirects back to the current origin and path. That keeps local testing on `http://localhost:8000` and will also work later on a GitHub Pages URL, after that Pages URL is added to the Google origin list and the Supabase Site URL / redirect URLs.
+
+While the Google app is in Testing mode, only listed test users can sign in. Other Google accounts are refused by Google.
+
+A localhost-only test stub exists for developers: open `http://localhost:8000/?authStub=1`. It stays off unless that query is present on localhost or `127.0.0.1`. The owner's TEST PASS uses real Google sign-in, not the stub.
+
 ## GitHub Pages (GitHub Free, public repo)
 
 Do not turn Pages on until the current step has a recorded **TEST PASS**. These settings are manual; this repository does not change them.
@@ -62,8 +90,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 ## Roadmap
 
 1. **Step 1:** static SurveyJS quiz, sample bank, score, and review.
-2. **Step 2 (this change):** filters by difficulty and qualification.
-3. Supabase Google sign-in plus a member allowlist.
+2. **Step 2:** filters by difficulty and qualification.
+3. **Step 3 (this change):** Supabase Google sign-in. The member allowlist comes next.
 4. Saved attempts.
 5. Progress and instructor views.
 6. Question import.
