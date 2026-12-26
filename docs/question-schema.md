@@ -1,6 +1,6 @@
 # Question bank schema
 
-This document describes the JSON files that the Q&A Trainer loads. Step 1 uses `questions/sample.json`.
+This document describes the JSON files that the Q&A Trainer loads. The trainer uses `questions/sample.json`.
 
 The sample bank is **example content**. It uses generic boating-safety facts and placeholder references such as `"Example reference"`. It is not official USCGA policy, exam material, or a manual citation.
 
@@ -32,7 +32,7 @@ Every question uses these fields:
 | `topic` | string | yes | Short topic label. |
 | `reference` | string | yes | Short citation or URL. Sample items use `"Example reference"`. |
 
-`difficulty`, `qualifications`, `topic`, and `reference` are stored now so later steps can filter and review questions. Step 1 shows them on the review screen and does not filter by them yet.
+Step 2 uses `difficulty`, `qualifications`, and `topic` to filter the quiz. The setup screen builds its option lists from the values actually present in the question bank. A question matches a qualification when that qualification appears in its `qualifications` array. **All** skips the qualification and topic filters.
 
 ## Types
 
@@ -128,8 +128,11 @@ A matching question is correct only when every row is matched correctly.
 }
 ```
 
-## Scoring in Step 1
+## Filtering and scoring in Step 2
 
-- Each question is worth 1 point.
+- The quiz includes only questions that match the selected qualification, difficulty levels, and topic.
+- An optional question limit shuffles the matching questions first, then keeps that many items.
+- Each presented question is worth 1 point.
+- The score and review cover only the questions that were presented.
 - The review lists the given answer, the correct answer, the explanation, and the reference.
 - Answers are graded in the browser. Nothing is saved yet.

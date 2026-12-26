@@ -1,18 +1,29 @@
-/* USCGA Q&A Trainer — Step 1
- * Loads questions/sample.json, maps each item to SurveyJS, then shows a score
- * and a per-question review. Plain JavaScript, no build step.
+/* USCGA Q&A Trainer — Step 2
+ * Loads questions/sample.json, lets the user filter by qualification,
+ * difficulty, and topic, then runs a SurveyJS quiz on the matching items.
  */
 
 (function () {
   var QUESTION_BANK_URL = "questions/sample.json";
+  var DIFFICULTY_ORDER = ["basic", "intermediate", "advanced"];
   var bank = null;
+  var activeQuestions = [];
 
   var statusEl = document.getElementById("status");
+  var setupEl = document.getElementById("setup");
   var surveyEl = document.getElementById("surveyContainer");
   var resultsEl = document.getElementById("results");
   var scoreLineEl = document.getElementById("scoreLine");
   var reviewListEl = document.getElementById("reviewList");
   var restartButton = document.getElementById("restartButton");
+  var filterForm = document.getElementById("filterForm");
+  var qualificationOptionsEl = document.getElementById("qualificationOptions");
+  var difficultyOptionsEl = document.getElementById("difficultyOptions");
+  var topicSelect = document.getElementById("topicSelect");
+  var limitSelect = document.getElementById("limitSelect");
+  var matchCountEl = document.getElementById("matchCount");
+  var emptyMessageEl = document.getElementById("emptyMessage");
+  var startButton = document.getElementById("startButton");
 
   function setStatus(message, isError) {
     statusEl.hidden = !message;
@@ -33,6 +44,218 @@
       .trim()
       .replace(/\s+/g, " ")
       .toLowerCase();
+  }
+
+  function uniqueValues(list) {
+    var seen = {};
+    var values = [];
+    for (var i = 0; i < list.length; i++) {
+      var value = list[i];
+      if (value && !seen[value]) {
+        seen[value] = true;
+        values.push(value);
+      }
+    }
+    return values;
+  }
+
+  function collectQualifications(questions) {
+    var values = [];
+    for (var i = 0; i < questions.length; i++) {
+      var quals = questions[i].qualifications || [];
+      for (var j = 0; j < quals.length; j++) {
+        values.push(quals[j]);
+      }
+    }
+    return uniqueValues(values).sort();
+  }
+
+  function collectDifficulties(questions) {
+    var raw = [];
+    for (var i = 0; i < questions.length; i++) {
+      raw.push(questions[i].difficulty);
+    }
+    var values = uniqueValues(raw);
+    values.sort(function (a, b) {
+      var aIndex = DIFFICULTY_ORDER.indexOf(a);
+      var bIndex = DIFFICULTY_ORDER.indexOf(b);
+      if (aIndex === -1) {
+        aIndex = DIFFICULTY_ORDER.length;
+      }
+      if (bIndex === -1) {
+        bIndex = DIFFICULTY_ORDER.length;
+      }
+      if (aIndex !== bIndex) {
+        return aIndex - bIndex;
+      }
+      return String(a).localeCompare(String(b));
+    });
+    return values;
+  }
+
+  function collectTopics(questions) {
+    var raw = [];
+    for (var i = 0; i < questions.length; i++) {
+      raw.push(questions[i].topic);
+    }
+    return uniqueValues(raw).sort();
+  }
+
+  function addRadio(container, name, value, label, checked) {
+    var id = name + "-" + value.replace(/\s+/g, "-");
+    var wrapper = document.createElement("label");
+    wrapper.setAttribute("for", id);
+    var input = document.createElement("input");
+    input.type = "radio";
+    input.name = name;
+    input.id = id;
+    input.value = value;
+    input.checked = checked;
+    wrapper.appendChild(input);
+    wrapper.appendChild(document.createTextNode(label));
+    container.appendChild(wrapper);
+  }
+
+  function addCheckbox(container, name, value, label, checked) {
+    var id = name + "-" + value.replace(/\s+/g, "-");
+    var wrapper = document.createElement("label");
+    wrapper.setAttribute("for", id);
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.name = name;
+    input.id = id;
+    input.value = value;
+    input.checked = checked;
+    wrapper.appendChild(input);
+    wrapper.appendChild(document.createTextNode(label));
+    container.appendChild(wrapper);
+  }
+
+  function addOption(select, value, label) {
+    var option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    select.appendChild(option);
+  }
+
+  function buildFilterControls() {
+    var questions = bank.questions || [];
+    qualificationOptionsEl.innerHTML = "";
+    difficultyOptionsEl.innerHTML = "";
+    topicSelect.innerHTML = "";
+
+    addRadio(qualificationOptionsEl, "qualification", "All", "All", true);
+    collectQualifications(questions).forEach(function (qualification) {
+      addRadio(qualificationOptionsEl, "qualification", qualification, qualification, false);
+    });
+
+    collectDifficulties(questions).forEach(function (difficulty) {
+      addCheckbox(difficultyOptionsEl, "difficulty", difficulty, difficulty, true);
+    });
+
+    addOption(topicSelect, "All", "All topics");
+    collectTopics(questions).forEach(function (topic) {
+      addOption(topicSelect, topic, topic);
+    });
+  }
+
+  function selectedQualification() {
+    var checked = filterForm.querySelector('input[name="qualification"]:checked');
+    return checked ? checked.value : "All";
+  }
+
+  function selectedDifficulties() {
+    var boxes = filterForm.querySelectorAll('input[name="difficulty"]:checked');
+    var values = [];
+    for (var i = 0; i < boxes.length; i++) {
+      values.push(boxes[i].value);
+    }
+    return values;
+  }
+
+  function questionMatches(question, qualification, difficulties, topic) {
+    var quals = question.qualifications || [];
+    var qualificationOk = qualification === "All" || quals.indexOf(qualification) !== -1;
+    var difficultyOk = difficulties.indexOf(question.difficulty) !== -1;
+    var topicOk = topic === "All" || question.topic === topic;
+    return qualificationOk && difficultyOk && topicOk;
+  }
+
+  function matchingQuestions() {
+    var qualification = selectedQualification();
+    var difficulties = selectedDifficulties();
+    var topic = topicSelect.value || "All";
+    var matches = [];
+    var questions = bank.questions || [];
+
+    for (var i = 0; i < questions.length; i++) {
+      if (questionMatches(questions[i], qualification, difficulties, topic)) {
+        matches.push(questions[i]);
+      }
+    }
+    return matches;
+  }
+
+  function shuffle(list) {
+    var copy = list.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var temp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = temp;
+    }
+    return copy;
+  }
+
+  function applyLimit(questions) {
+    var limitValue = limitSelect.value;
+    if (limitValue === "all") {
+      return questions.slice();
+    }
+    var limit = parseInt(limitValue, 10);
+    if (!limit || questions.length <= limit) {
+      return questions.slice();
+    }
+    return shuffle(questions).slice(0, limit);
+  }
+
+  function updateMatchSummary() {
+    var difficulties = selectedDifficulties();
+    var matches = matchingQuestions();
+    var count = matches.length;
+
+    if (difficulties.length === 0) {
+      matchCountEl.textContent = "0 questions match these filters.";
+      emptyMessageEl.hidden = false;
+      emptyMessageEl.textContent =
+        "Select at least one difficulty level. Then choose filters that match at least one sample question.";
+      startButton.disabled = true;
+      return;
+    }
+
+    matchCountEl.textContent =
+      count + (count === 1 ? " question matches" : " questions match") + " these filters.";
+
+    if (count === 0) {
+      emptyMessageEl.hidden = false;
+      emptyMessageEl.textContent =
+        "No sample questions match those filters. Try All qualifications, another difficulty, or All topics.";
+      startButton.disabled = true;
+    } else {
+      emptyMessageEl.hidden = true;
+      emptyMessageEl.textContent = "";
+      startButton.disabled = false;
+    }
+  }
+
+  function showSetup() {
+    resultsEl.hidden = true;
+    surveyEl.hidden = true;
+    surveyEl.innerHTML = "";
+    setupEl.hidden = false;
+    updateMatchSummary();
+    setStatus("");
+    window.scrollTo(0, 0);
   }
 
   function choiceText(choices, value) {
@@ -135,7 +358,6 @@
     return false;
   }
 
-  /* Map one bank question to a SurveyJS question object. */
   function toSurveyQuestion(question) {
     var common = {
       name: question.id,
@@ -174,20 +396,20 @@
     throw new Error("Unsupported question type: " + question.type);
   }
 
-  function toSurveyJson(questionBank) {
+  function toSurveyJson(questions) {
     var pages = [];
-    for (var i = 0; i < questionBank.questions.length; i++) {
-      var question = questionBank.questions[i];
+    for (var i = 0; i < questions.length; i++) {
+      var question = questions[i];
       pages.push({
         name: "page-" + question.id,
-        title: "Question " + (i + 1) + " of " + questionBank.questions.length,
+        title: "Question " + (i + 1) + " of " + questions.length,
         elements: [toSurveyQuestion(question)]
       });
     }
 
     return {
-      title: questionBank.title,
-      description: questionBank.description,
+      title: bank.title,
+      description: bank.description,
       showTitle: false,
       showProgressBar: "top",
       showQuestionNumbers: "off",
@@ -197,12 +419,12 @@
     };
   }
 
-  function gradeQuiz(questionBank, answers) {
+  function gradeQuiz(questions, answers) {
     var review = [];
     var score = 0;
 
-    for (var i = 0; i < questionBank.questions.length; i++) {
-      var question = questionBank.questions[i];
+    for (var i = 0; i < questions.length; i++) {
+      var question = questions[i];
       var given = answers[question.id];
       var correct = isCorrect(question, given);
       if (correct) {
@@ -215,7 +437,7 @@
       });
     }
 
-    return { score: score, total: questionBank.questions.length, review: review };
+    return { score: score, total: questions.length, review: review };
   }
 
   function renderReview(result) {
@@ -252,22 +474,33 @@
     }
 
     reviewListEl.innerHTML = html;
+    setupEl.hidden = true;
     surveyEl.hidden = true;
     resultsEl.hidden = false;
     setStatus("");
+    window.scrollTo(0, 0);
   }
 
   function startQuiz() {
+    var matches = matchingQuestions();
+    if (matches.length === 0) {
+      updateMatchSummary();
+      return;
+    }
+
+    activeQuestions = applyLimit(matches);
     resultsEl.hidden = true;
+    setupEl.hidden = true;
     surveyEl.hidden = false;
     reviewListEl.innerHTML = "";
 
-    var survey = new Survey.Model(toSurveyJson(bank));
+    var survey = new Survey.Model(toSurveyJson(activeQuestions));
     survey.onComplete.add(function (sender) {
-      renderReview(gradeQuiz(bank, sender.data));
+      renderReview(gradeQuiz(activeQuestions, sender.data));
     });
     survey.render(surveyEl);
     setStatus("");
+    window.scrollTo(0, 0);
   }
 
   function loadBank() {
@@ -285,7 +518,8 @@
       })
       .then(function (data) {
         bank = data;
-        startQuiz();
+        buildFilterControls();
+        showSetup();
       })
       .catch(function (error) {
         setStatus(
@@ -296,9 +530,14 @@
       });
   }
 
-  restartButton.addEventListener("click", function () {
+  filterForm.addEventListener("change", updateMatchSummary);
+  filterForm.addEventListener("submit", function (event) {
+    event.preventDefault();
     startQuiz();
-    window.scrollTo(0, 0);
+  });
+
+  restartButton.addEventListener("click", function () {
+    showSetup();
   });
 
   document.addEventListener("DOMContentLoaded", loadBank);

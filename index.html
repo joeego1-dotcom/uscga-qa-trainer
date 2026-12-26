@@ -25,17 +25,60 @@
 
   <main>
     <p id="status" class="status">Loading the sample question bank…</p>
-    <div id="surveyContainer"></div>
+
+    <section id="setup" class="setup" hidden>
+      <h2>Choose quiz filters</h2>
+      <p class="setup-help">
+        Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the sample bank.
+      </p>
+
+      <form id="filterForm">
+        <fieldset>
+          <legend>Qualification</legend>
+          <div id="qualificationOptions" class="option-list"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Difficulty</legend>
+          <div id="difficultyOptions" class="option-list"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Topic</legend>
+          <label class="select-label" for="topicSelect">Topic</label>
+          <select id="topicSelect"></select>
+        </fieldset>
+
+        <fieldset>
+          <legend>Number of questions</legend>
+          <label class="select-label" for="limitSelect">Limit</label>
+          <select id="limitSelect">
+            <option value="all">All matching questions</option>
+            <option value="3">3 questions</option>
+            <option value="5">5 questions</option>
+            <option value="10">10 questions</option>
+          </select>
+          <p class="setup-help">If you choose a limit, matching questions are shuffled first.</p>
+        </fieldset>
+
+        <p id="matchCount" class="match-count"></p>
+        <p id="emptyMessage" class="empty-message" hidden></p>
+        <button type="submit" id="startButton" class="restart-button">Start quiz</button>
+      </form>
+    </section>
+
+    <div id="surveyContainer" hidden></div>
+
     <section id="results" class="results" hidden>
       <h2>Quiz results</h2>
       <p id="scoreLine" class="score-line"></p>
       <div id="reviewList"></div>
-      <button type="button" id="restartButton" class="restart-button">Take the sample quiz again</button>
+      <button type="button" id="restartButton" class="restart-button">Back to filters</button>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>Step 1 prototype. Questions load from <code>questions/sample.json</code>.</p>
+    <p>Step 2 prototype. Questions load from <code>questions/sample.json</code>.</p>
   </footer>
 
   <script src="js/app.js"></script>

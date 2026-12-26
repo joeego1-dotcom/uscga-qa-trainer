@@ -1,6 +1,6 @@
 {
   "title": "USCGA Q&A Trainer — Sample Quiz",
-  "description": "EXAMPLE CONTENT. Generic boating-safety practice questions for the Step 1 prototype. Not official USCGA policy, exam items, or manual citations.",
+  "description": "EXAMPLE CONTENT. Generic boating-safety practice questions for the trainer prototype. Not official USCGA policy, exam items, or manual citations.",
   "exampleContent": true,
   "questions": [
     {
@@ -29,6 +29,61 @@
       "difficulty": "basic",
       "qualifications": ["Crew", "Coxswain"],
       "topic": "Safe operation",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-mc-lookout",
+      "type": "multiple-choice",
+      "prompt": "Why should someone keep a lookout while a boat is moving?",
+      "choices": [
+        { "value": "see", "text": "To see other boats, people, and hazards in time to react" },
+        { "value": "radio", "text": "To keep the radio turned off" },
+        { "value": "anchor", "text": "To drop anchor while underway" },
+        { "value": "speed", "text": "To go as fast as possible" }
+      ],
+      "correctAnswer": "see",
+      "explanation": "A lookout watches for traffic, swimmers, and obstacles so the operator can slow down or change course before a close call.",
+      "difficulty": "basic",
+      "qualifications": ["Crew", "Coxswain", "Aircrew"],
+      "topic": "Lookout",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-fill-starboard",
+      "type": "fill-in",
+      "prompt": "When you face the bow (front) of a boat, the right side is called the ____.",
+      "correctAnswer": ["starboard", "the starboard side", "starboard side"],
+      "explanation": "Facing forward, the right side is starboard and the left side is port.",
+      "difficulty": "basic",
+      "qualifications": ["Crew"],
+      "topic": "Boat terminology",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-match-sides",
+      "type": "matching",
+      "prompt": "Match each boat-direction term to its meaning when you face the bow.",
+      "choices": {
+        "rows": [
+          { "value": "port", "text": "Port" },
+          { "value": "starboard", "text": "Starboard" },
+          { "value": "bow", "text": "Bow" }
+        ],
+        "columns": [
+          { "value": "left", "text": "Left side" },
+          { "value": "right", "text": "Right side" },
+          { "value": "front", "text": "Front of the boat" }
+        ]
+      },
+      "correctAnswer": {
+        "port": "left",
+        "starboard": "right",
+        "bow": "front"
+      },
+      "explanation": "Facing the bow, port is left, starboard is right, and the bow is the front of the boat.",
+      "difficulty": "basic",
+      "qualifications": ["Crew", "Aircrew"],
+      "topic": "Boat terminology",
       "reference": "Example reference"
     },
     {
@@ -70,6 +125,51 @@
       "reference": "Example reference"
     },
     {
+      "id": "sample-tf-weather",
+      "type": "true-false",
+      "prompt": "A small-boat operator should check the weather forecast before getting underway.",
+      "correctAnswer": true,
+      "explanation": "Wind, waves, and storms can build quickly. Checking the forecast helps the operator decide whether the trip is reasonable.",
+      "difficulty": "intermediate",
+      "qualifications": ["Coxswain"],
+      "topic": "Weather",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-mc-vhf",
+      "type": "multiple-choice",
+      "prompt": "On a marine VHF radio in the United States, which channel is commonly used for distress, safety, and calling?",
+      "choices": [
+        { "value": "16", "text": "Channel 16" },
+        { "value": "7", "text": "Channel 7" },
+        { "value": "1", "text": "Channel 1" },
+        { "value": "88", "text": "Channel 88 only" }
+      ],
+      "correctAnswer": "16",
+      "explanation": "Channel 16 is the common hailing and distress channel on marine VHF radio. After contact, stations usually move to a working channel.",
+      "difficulty": "intermediate",
+      "qualifications": ["Coxswain", "Aircrew"],
+      "topic": "Communications",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-mc-coldwater",
+      "type": "multiple-choice",
+      "prompt": "If someone falls into cold water, what is a useful first action while help is on the way?",
+      "choices": [
+        { "value": "float", "text": "Keep a life jacket on and limit unnecessary swimming" },
+        { "value": "clothes", "text": "Remove all clothing immediately" },
+        { "value": "dive", "text": "Dive repeatedly to stay warm" },
+        { "value": "drink", "text": "Drink seawater" }
+      ],
+      "correctAnswer": "float",
+      "explanation": "A life jacket helps the person float with less effort. Extra swimming uses energy and can speed heat loss in cold water.",
+      "difficulty": "intermediate",
+      "qualifications": ["Crew", "Aircrew"],
+      "topic": "Cold water",
+      "reference": "Example reference"
+    },
+    {
       "id": "sample-mc-buoys",
       "type": "multiple-choice",
       "prompt": "In U.S. waters that use the IALA-B buoyage system, which memory aid describes how to pass red nun buoys when returning from sea?",
@@ -83,6 +183,52 @@
       "explanation": "In the U.S. IALA-B system, a common memory aid is \"red, right, returning.\" When returning from sea, red buoys are kept on the vessel's right (starboard) side.",
       "difficulty": "advanced",
       "qualifications": ["Coxswain", "Aircrew"],
+      "topic": "Aids to navigation",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-tf-night",
+      "type": "true-false",
+      "prompt": "At night, a boat operator should slow down if visibility or background lights make it hard to see other vessels.",
+      "correctAnswer": true,
+      "explanation": "Night travel needs extra caution. Slowing down gives more time to identify lights and avoid a collision.",
+      "difficulty": "advanced",
+      "qualifications": ["Coxswain"],
+      "topic": "Night operations",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-fill-mayday",
+      "type": "fill-in",
+      "prompt": "The spoken distress call used on marine radio for grave and imminent danger is ____.",
+      "correctAnswer": ["mayday", "may day"],
+      "explanation": "Mayday is the spoken distress call for grave and imminent danger. It is repeated so nearby stations can hear it clearly.",
+      "difficulty": "advanced",
+      "qualifications": ["Coxswain", "Aircrew"],
+      "topic": "Communications",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-match-buoys",
+      "type": "matching",
+      "prompt": "Match each common U.S. lateral buoy description to the side it usually marks when returning from sea.",
+      "choices": {
+        "rows": [
+          { "value": "red-nun", "text": "Red nun buoy" },
+          { "value": "green-can", "text": "Green can buoy" }
+        ],
+        "columns": [
+          { "value": "starboard", "text": "Keep to starboard when returning from sea" },
+          { "value": "port", "text": "Keep to port when returning from sea" }
+        ]
+      },
+      "correctAnswer": {
+        "red-nun": "starboard",
+        "green-can": "port"
+      },
+      "explanation": "When returning from sea in the U.S. IALA-B system, red buoys are kept to starboard and green buoys are kept to port.",
+      "difficulty": "advanced",
+      "qualifications": ["Coxswain"],
       "topic": "Aids to navigation",
       "reference": "Example reference"
     }
