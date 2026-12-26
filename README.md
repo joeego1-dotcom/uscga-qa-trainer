@@ -2,15 +2,18 @@
 
 A free, browser-based question-and-answer training aid for the U.S. Coast Guard Auxiliary.
 
-This repository is a static site. Step 1 loads a sample question bank and runs a quiz with the SurveyJS Form Library (`survey-core` and `survey-js-ui`, MIT license, loaded from a CDN). There is no build step.
+This repository is a static site. It loads a sample question bank and runs a quiz with the SurveyJS Form Library (`survey-core` and `survey-js-ui`, MIT license, loaded from a CDN). There is no build step.
 
 **The questions in `questions/sample.json` are example content.** They use generic boating-safety facts and placeholder references. They are not official USCGA policy, exam items, or manual citations.
 
-## What Step 1 includes
+## What the current site includes
 
-- `index.html`, `css/app.css`, and `js/app.js` render the quiz.
-- `questions/sample.json` holds 5 sample questions: multiple choice, true/false, fill-in, and matching.
-- After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
+- `index.html`, `css/app.css`, and `js/app.js` render the setup screen and the quiz.
+- Before the quiz starts, you can filter by qualification, difficulty, and topic. The option lists come from the values in the question bank.
+- `questions/sample.json` holds 14 sample questions: multiple choice, true/false, fill-in, and matching.
+- Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
+- If no questions match, the page shows a friendly message instead of an empty quiz.
+- You can optionally limit the number of questions. The matching questions are shuffled first.
 - `docs/question-schema.md` documents the JSON schema.
 - `docs/TEST-PASS.md` is the manual browser checklist.
 
@@ -21,13 +24,13 @@ The page uses `fetch` to load `questions/sample.json`. Opening `index.html` dire
 ### Windows (PowerShell)
 
 ```powershell
-cd $HOME\uscga-qa-trainer
+cd C:\Users\jmego\src\uscga-qa-trainer
 python -m http.server 8000
 ```
 
 If `python` is not recognized, use `py -m http.server 8000`. Then open [http://localhost:8000](http://localhost:8000). Leave the PowerShell window open while you test. Press `Ctrl+C` to stop the server.
 
-Use the folder that actually contains `index.html` if the clone is not in `$HOME\uscga-qa-trainer`. Full checklist: [docs/TEST-PASS.md](docs/TEST-PASS.md).
+Full checklist: [docs/TEST-PASS.md](docs/TEST-PASS.md).
 
 ### macOS or Linux
 
@@ -40,7 +43,7 @@ Then open [http://localhost:8000](http://localhost:8000).
 
 ## GitHub Pages (GitHub Free, public repo)
 
-Do not turn Pages on until Step 1 has a recorded **TEST PASS**. These settings are manual; this repository does not change them.
+Do not turn Pages on until the current step has a recorded **TEST PASS**. These settings are manual; this repository does not change them.
 
 Recommended approach: publish the `main` branch root. The site is static files, so GitHub Pages can serve it as-is.
 
@@ -54,12 +57,12 @@ Recommended approach: publish the `main` branch root. The site is static files, 
 
 The `.nojekyll` file tells GitHub Pages to serve the files as a plain static site.
 
-An optional later approach is a GitHub Actions workflow that deploys Pages. It is not required for Step 1.
+An optional later approach is a GitHub Actions workflow that deploys Pages. It is not required.
 
 ## Roadmap
 
-1. **Step 1 (this change):** static SurveyJS quiz, sample bank, score, and review.
-2. Filters by difficulty and qualification.
+1. **Step 1:** static SurveyJS quiz, sample bank, score, and review.
+2. **Step 2 (this change):** filters by difficulty and qualification.
 3. Supabase Google sign-in plus a member allowlist.
 4. Saved attempts.
 5. Progress and instructor views.
