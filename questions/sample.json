@@ -1,0 +1,90 @@
+{
+  "title": "USCGA Q&A Trainer — Sample Quiz",
+  "description": "EXAMPLE CONTENT. Generic boating-safety practice questions for the Step 1 prototype. Not official USCGA policy, exam items, or manual citations.",
+  "exampleContent": true,
+  "questions": [
+    {
+      "id": "sample-mc-pfd",
+      "type": "multiple-choice",
+      "prompt": "On a typical recreational boat, what should every person wear while the boat is underway?",
+      "choices": [
+        { "value": "pfd", "text": "A properly fitted personal flotation device (life jacket)" },
+        { "value": "hat", "text": "A baseball cap only" },
+        { "value": "sunglasses", "text": "Sunglasses only" },
+        { "value": "jacket", "text": "A rain jacket only" }
+      ],
+      "correctAnswer": "pfd",
+      "explanation": "A properly fitted life jacket helps keep a person afloat if they fall overboard. Hats, sunglasses, and rain jackets do not replace a PFD.",
+      "difficulty": "basic",
+      "qualifications": ["Crew"],
+      "topic": "Personal flotation",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-tf-alcohol",
+      "type": "true-false",
+      "prompt": "Alcohol can impair judgment, balance, and reaction time while boating.",
+      "correctAnswer": true,
+      "explanation": "Alcohol affects coordination and decision-making. Those effects are dangerous on the water, where conditions can change quickly.",
+      "difficulty": "basic",
+      "qualifications": ["Crew", "Coxswain"],
+      "topic": "Safe operation",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-fill-port",
+      "type": "fill-in",
+      "prompt": "When you face the bow (front) of a boat, the left side is called the ____.",
+      "correctAnswer": ["port", "the port side", "port side"],
+      "explanation": "Facing forward, the left side is port and the right side is starboard. These names stay the same no matter which way a person is looking on deck.",
+      "difficulty": "intermediate",
+      "qualifications": ["Crew", "Coxswain"],
+      "topic": "Boat terminology",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-match-lights",
+      "type": "matching",
+      "prompt": "Match each navigation light to its usual color on a typical power-driven recreational boat.",
+      "choices": {
+        "rows": [
+          { "value": "port", "text": "Port sidelight" },
+          { "value": "starboard", "text": "Starboard sidelight" },
+          { "value": "stern", "text": "Stern light" }
+        ],
+        "columns": [
+          { "value": "red", "text": "Red" },
+          { "value": "green", "text": "Green" },
+          { "value": "white", "text": "White" }
+        ]
+      },
+      "correctAnswer": {
+        "port": "red",
+        "starboard": "green",
+        "stern": "white"
+      },
+      "explanation": "A common arrangement is a red light on the port side, a green light on the starboard side, and a white stern light. These colors help other boats tell which way a vessel is heading at night.",
+      "difficulty": "intermediate",
+      "qualifications": ["Crew", "Coxswain", "Aircrew"],
+      "topic": "Navigation lights",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-mc-buoys",
+      "type": "multiple-choice",
+      "prompt": "In U.S. waters that use the IALA-B buoyage system, which memory aid describes how to pass red nun buoys when returning from sea?",
+      "choices": [
+        { "value": "rrr", "text": "Red, right, returning: keep red buoys to starboard when returning from sea" },
+        { "value": "left", "text": "Keep red buoys to port when returning from sea" },
+        { "value": "ignore", "text": "Red buoys may be ignored in daylight" },
+        { "value": "anchor", "text": "Tie up to the first red buoy you see" }
+      ],
+      "correctAnswer": "rrr",
+      "explanation": "In the U.S. IALA-B system, a common memory aid is \"red, right, returning.\" When returning from sea, red buoys are kept on the vessel's right (starboard) side.",
+      "difficulty": "advanced",
+      "qualifications": ["Coxswain", "Aircrew"],
+      "topic": "Aids to navigation",
+      "reference": "Example reference"
+    }
+  ]
+}
