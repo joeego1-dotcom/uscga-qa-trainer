@@ -9,8 +9,10 @@ This repository is a static site. It loads a sample question bank and runs a qui
 ## What the current site includes
 
 - `index.html`, `css/app.css`, `js/config.js`, and `js/app.js` render sign-in, the setup screen, and the quiz.
-- Google sign-in uses Supabase Auth. After sign-in, the page shows the user's email and a **Sign out** button.
-- The quiz is gated behind sign-in in the UI only. The question files remain public by design for the pilot. The allowlist and data rules come in later steps.
+- Google sign-in uses Supabase Auth. After sign-in, the page shows the display name or role and a **Sign out** button.
+- After sign-in, the app reads the user's own `members` row. If there is no active allowlist row, it shows a clear refusal and signs the user out.
+- The Before User Created hook blocks new sign-ups that are not on the active allowlist. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
+- The question files remain public by design for the pilot. Saved attempts and later data rules come in later steps.
 - Before the quiz starts, you can filter by qualification, difficulty, and topic. The option lists come from the values in the question bank.
 - `questions/sample.json` holds 14 sample questions: multiple choice, true/false, fill-in, and matching.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
@@ -67,7 +69,13 @@ The **Sign in with Google** button calls `signInWithOAuth` with provider `google
 
 While the Google app is in Testing mode, only listed test users can sign in. Other Google accounts are refused by Google.
 
-A localhost-only test stub exists for developers: open `http://localhost:8000/?authStub=1`. It stays off unless that query is present on localhost or `127.0.0.1`. The owner's TEST PASS uses real Google sign-in, not the stub.
+A localhost-only test stub exists for developers: open `http://localhost:8000/?authStub=1`. Add `&allowlist=deny` to stub a refused allowlist check. The stub stays off unless `authStub=1` is present on localhost or `127.0.0.1`. The owner's TEST PASS uses real Google sign-in, not the stub.
+
+## Member allowlist
+
+Step 4 adds `public.members` and a Before User Created hook. Run the SQL and enable the hook yourself in the Supabase dashboard. Follow [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
+
+The hook only blocks **new** account creation. The app still checks the allowlist after every sign-in, so an existing Google user with no active row is refused and signed out.
 
 ## GitHub Pages (GitHub Free, public repo)
 
@@ -91,10 +99,11 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 
 1. **Step 1:** static SurveyJS quiz, sample bank, score, and review.
 2. **Step 2:** filters by difficulty and qualification.
-3. **Step 3 (this change):** Supabase Google sign-in. The member allowlist comes next.
-4. Saved attempts.
-5. Progress and instructor views.
-6. Question import.
+3. **Step 3:** Supabase Google sign-in.
+4. **Step 4 (this change):** USCGA member allowlist.
+5. Saved attempts.
+6. Progress and instructor views.
+7. Question import.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
