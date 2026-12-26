@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>USCGA Q&amp;A Trainer — Sample Quiz</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230b3a5b'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/survey-core@3.5.0/survey-core.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+  <script src="https://unpkg.com/survey-core@3.5.0/survey.core.min.js"></script>
+  <script src="https://unpkg.com/survey-js-ui@3.5.0/survey-js-ui.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <p class="eyebrow">U.S. Coast Guard Auxiliary training aid</p>
+    <h1>Q&amp;A Trainer</h1>
+    <p class="banner" id="exampleBanner">
+      Example content only. These sample questions use generic boating-safety facts.
+      They are not official USCGA policy, exam items, or manual citations.
+    </p>
+  </header>
+
+  <main>
+    <p id="status" class="status">Loading the sample question bank…</p>
+    <div id="surveyContainer"></div>
+    <section id="results" class="results" hidden>
+      <h2>Quiz results</h2>
+      <p id="scoreLine" class="score-line"></p>
+      <div id="reviewList"></div>
+      <button type="button" id="restartButton" class="restart-button">Take the sample quiz again</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Step 1 prototype. Questions load from <code>questions/sample.json</code>.</p>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
