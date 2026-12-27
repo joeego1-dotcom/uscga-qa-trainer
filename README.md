@@ -17,7 +17,9 @@ This repository is a static site. It loads a sample question bank and runs a qui
 - Before the quiz starts, you can filter by qualification, difficulty, topic, and reference. The option lists come from the values in the question bank and `references/references.json`.
 - The signed-in setup screen uses **Quiz**, **My progress**, and, for admins, **Admin** tabs.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching.
+- `questions/index.json` lists the question files the quiz loads. The quiz merges those files and skips a missing file or a duplicate question id.
 - `references/references.json` holds the approved reference library. Sample titles are prefixed **Example:**.
+- `tools/csv_to_questions.py` converts a Google Sheets CSV export into a question JSON file. `templates/questions-template.csv` is the starter sheet.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
@@ -30,7 +32,7 @@ This repository is a static site. It loads a sample question bank and runs a qui
 
 ## Run locally
 
-The page uses `fetch` to load `questions/sample.json`. Opening `index.html` directly from disk may block that request, so use a local web server.
+The page uses `fetch` to load `questions/index.json` and the question files it lists. Opening `index.html` directly from disk may block that request, so use a local web server.
 
 ### Windows (PowerShell)
 
@@ -102,6 +104,41 @@ Step 8 adds **My progress** for active members and **Member progress** for admin
 
 New attempts store topic, difficulty, and qualifications on each answer. Older attempts without that detail still count in totals.
 
+## Question import
+
+Step 11 can add questions in two ways: convert a CSV export, or list another JSON file in `questions/index.json`. No database change is required.
+
+### Convert a Google Sheet or CSV
+
+Copy `templates/questions-template.csv`, or in Google Sheets use **File > Import** and choose that template. Keep the header row. Then download the sheet with **File > Download > CSV**.
+
+Column rules:
+
+- Required columns: `id`, `type`, `prompt`, `correctAnswer`, `explanation`, `difficulty`, `qualifications`, `topic`.
+- `type` is `multiple-choice`, `true-false`, `fill-in`, or `matching`.
+- Separate list values with `|`, for example `Crew|Coxswain`.
+- Multiple-choice `choices` use `value=text|value=text`. `correctAnswer` is the correct choice value.
+- True/false `correctAnswer` is `true` or `false`.
+- Fill-in `correctAnswer` is one answer, or several accepted answers separated by `|`.
+- Matching `choices` are the left items as `value=text|...`. `matchColumns` are the right items. `correctAnswer` uses `left=right|...`.
+- `imageSrc` must be a file under `images/`. `imageAlt` is required when an image is set.
+
+Windows PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+python tools\csv_to_questions.py templates\questions-template.csv -o questions\example-import.json --add-to-index
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py` in place of `python`. The converter prints row-numbered errors and does not write a JSON file when a row is invalid. `--add-to-index` adds the output file to `questions/index.json` if it is not already listed.
+
+Then open [http://localhost:8000](http://localhost:8000).
+
+### Load more than one JSON file
+
+Add the new file name to the `files` list in `questions/index.json`. Keep `sample.json` in that list unless you mean to stop loading it. The quiz merges every listed file. If one file is missing or invalid, the others still load and the Quiz tab shows a short notice. A repeated question id is skipped.
+
 ## Reference filter
 
 Step 10 adds a Reference dropdown. Questions point at `references/references.json` with `referenceId`. The review screen shows the reference title and optional detail. No database change is required.
@@ -139,8 +176,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 7. **Step 7:** access requests.
 8. **Step 8:** progress views.
 9. **Step 9:** compact layout with tabs.
-10. **Step 10 (this change):** reference filter.
-11. Question import.
+10. **Step 10:** reference filter.
+11. **Step 11 (this change):** question import.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

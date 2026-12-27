@@ -1,10 +1,25 @@
 # Question bank schema
 
-This document describes the JSON files that the Q&A Trainer loads. The trainer uses `questions/sample.json`.
+This document describes the JSON files that the Q&A Trainer loads. `questions/index.json` lists the question files. The sample bank is `questions/sample.json`. A CSV export can be converted with `tools/csv_to_questions.py`.
 
 The sample bank is **example content**. It uses generic boating-safety facts and placeholder references such as `"Example: Boat Crew Handbook"`. It is not official USCGA policy, exam material, or a manual citation.
 
 The app does not feed this JSON to SurveyJS unchanged. `js/app.js` maps each question into a SurveyJS question, then grades the answers after the quiz is finished.
+
+## Question file index
+
+`questions/index.json` lists the JSON banks to load:
+
+```json
+{
+  "files": [
+    "sample.json",
+    "example-import.json"
+  ]
+}
+```
+
+File names are relative to `questions/`. The quiz merges the `questions` arrays in list order. If two files use the same question `id`, the later copy is skipped. A missing or invalid file does not stop the other files from loading.
 
 ## Bank file
 

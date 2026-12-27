@@ -1,4 +1,4 @@
-# TEST PASS — Step 10 reference filter
+# TEST PASS — Step 11 question import
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -6,7 +6,7 @@ The sample questions are example content, not official USCGA material.
 
 Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001`, `0002`, `0003`, and `0004`, and add your own allowlist row with `role = 'admin'`. While the Google OAuth app is in Testing mode, only listed Google test users can sign in.
 
-The current sample bank has **16** questions. Filter option lists are built from the values in `questions/sample.json`. With the current bank, the setup screen should show:
+The sample file `questions/sample.json` has **16** questions. With `questions/example-import.json` also listed in `questions/index.json`, the merged bank has **21** questions. Filter option lists are built from the merged question files. With the current files, the setup screen should show:
 
 - Qualifications: All, Aircrew, Coxswain, Crew
 - Difficulties: basic, intermediate, advanced
@@ -431,6 +431,54 @@ Sign in with an allowlisted Google account.
 ### Earlier checks still pass
 
 - [ ] Quiz start, score, review, images, lightbox, saved attempts, progress, tabs, access requests, and the Difficulty panel close behavior still pass.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 11 — question import
+
+Stay on this branch for the Step 11 checks. GitHub Pages stays off. No new migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/question-import-8ee1
+python tools\csv_to_questions.py templates\questions-template.csv -o questions\example-import.json --add-to-index
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py` in place of `python`. Leave the server window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+A Google Sheet can be made from the template with **File > Import**. Download that sheet with **File > Download > CSV** before converting it.
+
+### Converter
+
+- [ ] The template conversion finishes and writes `questions/example-import.json`.
+- [ ] The output file has 5 example questions covering multiple choice, true/false, fill-in, matching, and one image question.
+- [ ] A CSV with a bad `correctAnswer`, unknown `referenceId`, or missing image prints a row number and does not write a new JSON file.
+
+### Merged question files
+
+Sign in with an allowlisted Google account.
+
+- [ ] `questions/index.json` lists `sample.json` and `example-import.json`.
+- [ ] With **All references**, the page says **21 questions match these filters.**
+- [ ] Qualification, Topic, Reference, Difficulty, and **# of Questions** still filter the merged set.
+- [ ] Start a short quiz, finish it, and confirm the attempt still saves.
+- [ ] The review screen still shows the explanation and reference.
+
+### Missing file and duplicate id
+
+These checks temporarily edit local files. Put the files back afterward.
+
+- [ ] Add `"missing-bank.json"` to `questions/index.json`, reload, and confirm the quiz still opens. A short notice says that file could not be loaded.
+- [ ] Add a second copy of an existing question id in a listed file, reload, and confirm the quiz still opens. The duplicate id is skipped, and the match count does not increase.
+- [ ] Restore `questions/index.json` and the edited question file.
+
+### Earlier checks still pass
+
+- [ ] Reference filter, compact tabs, quiz start, score, review, images, lightbox, saved attempts, progress, access requests, and the Difficulty panel close behavior still pass.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

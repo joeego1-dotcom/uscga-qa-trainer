@@ -1,10 +1,11 @@
-/* USCGA Q&A Trainer — Step 10
+/* USCGA Q&A Trainer — Step 11
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
  * saved attempts, question images, progress views, compact tabs,
- * and a reference filter.
+ * a reference filter, and loading more than one question file.
  */
 
 (function () {
+  var QUESTION_INDEX_URL = "questions/index.json";
   var QUESTION_BANK_URL = "questions/sample.json";
   var REFERENCES_URL = "references/references.json";
   var UNASSIGNED_REFERENCE = "unassigned";
@@ -58,6 +59,7 @@
   var limitSelect = document.getElementById("limitSelect");
   var matchCountEl = document.getElementById("matchCount");
   var emptyMessageEl = document.getElementById("emptyMessage");
+  var bankNoticeEl = document.getElementById("bankNotice");
   var startButton = document.getElementById("startButton");
   var signInEl = document.getElementById("signIn");
   var signInButton = document.getElementById("signInButton");
@@ -2292,6 +2294,129 @@
     window.scrollTo(0, 0);
   }
 
+  function questionFileUrl(name) {
+    var cleaned = String(name || "").replace(/\\/g, "/").replace(/^\.\//, "");
+    if (cleaned.indexOf("questions/") === 0) {
+      return cleaned;
+    }
+    return "questions/" + cleaned.replace(/^\/+/, "");
+  }
+
+  function fetchJson(url) {
+    return fetch(url).then(function (response) {
+      if (!response.ok) {
+        throw new Error("Could not load " + url + " (HTTP " + response.status + ")");
+      }
+      return response.json();
+    });
+  }
+
+  function loadOneQuestionFile(url) {
+    return fetchJson(url)
+      .then(function (data) {
+        if (!data || !Array.isArray(data.questions)) {
+          throw new Error(url + " is missing a questions array");
+        }
+        return { url: url, data: data };
+      })
+      .catch(function (error) {
+        return { url: url, error: error.message || String(error) };
+      });
+  }
+
+  function mergeQuestionBanks(results) {
+    var merged = {
+      title: "USCGA Q&A Trainer",
+      description: "",
+      questions: []
+    };
+    var seen = {};
+    var notices = [];
+    var loadedFiles = 0;
+    var i;
+    var j;
+
+    for (i = 0; i < results.length; i++) {
+      var result = results[i];
+      if (result.error) {
+        console.warn(result.error);
+        notices.push(result.url + " could not be loaded.");
+        continue;
+      }
+      loadedFiles += 1;
+      if (!merged.description && result.data.description) {
+        merged.description = result.data.description;
+      }
+      if (result.data.title && merged.title === "USCGA Q&A Trainer") {
+        merged.title = result.data.title;
+      }
+      var questions = result.data.questions || [];
+      for (j = 0; j < questions.length; j++) {
+        var question = questions[j] || {};
+        var questionId = String(question.id || "").trim();
+        if (!questionId) {
+          console.warn("Skipped a question with no id in " + result.url + ".");
+          notices.push("A question with no id in " + result.url + " was skipped.");
+          continue;
+        }
+        if (seen[questionId]) {
+          console.warn(
+            "Duplicate question id " + questionId + " in " + result.url +
+              "; keeping the copy from " + seen[questionId] + "."
+          );
+          notices.push("Duplicate question id " + questionId + " was skipped.");
+          continue;
+        }
+        seen[questionId] = result.url;
+        merged.questions.push(question);
+      }
+    }
+
+    return {
+      bank: merged,
+      loadedFiles: loadedFiles,
+      notices: notices
+    };
+  }
+
+  function showBankNotice(notices) {
+    if (!bankNoticeEl) {
+      return;
+    }
+    if (!notices.length) {
+      bankNoticeEl.hidden = true;
+      bankNoticeEl.textContent = "";
+      return;
+    }
+    bankNoticeEl.hidden = false;
+    bankNoticeEl.textContent =
+      "Some question files had problems. " + notices.join(" ") +
+      " The quiz still uses the questions that loaded.";
+  }
+
+  function loadQuestionBanks() {
+    return fetchJson(QUESTION_INDEX_URL)
+      .then(function (index) {
+        var files = (index && index.files) || [];
+        if (!files.length) {
+          throw new Error("questions/index.json does not list any question files");
+        }
+        return Promise.all(files.map(function (name) {
+          return loadOneQuestionFile(questionFileUrl(name));
+        }));
+      })
+      .catch(function (error) {
+        console.warn(
+          (error && error.message ? error.message : "Could not load questions/index.json") +
+            ". Falling back to questions/sample.json."
+        );
+        return loadOneQuestionFile(QUESTION_BANK_URL).then(function (result) {
+          result.indexFallback = true;
+          return [result];
+        });
+      });
+  }
+
   function loadBank() {
     if (typeof Survey === "undefined") {
       setStatus("SurveyJS did not load. Check the network connection and reload the page.", true);
@@ -2299,29 +2424,24 @@
     }
 
     bankLoading = true;
-    setStatus("Loading the sample question bank…");
+    setStatus("Loading the question bank…");
     Promise.all([
-      fetch(QUESTION_BANK_URL).then(function (response) {
-        if (!response.ok) {
-          throw new Error("Could not load " + QUESTION_BANK_URL + " (HTTP " + response.status + ")");
-        }
-        return response.json();
-      }),
-      fetch(REFERENCES_URL).then(function (response) {
-        if (!response.ok) {
-          throw new Error("Could not load " + REFERENCES_URL + " (HTTP " + response.status + ")");
-        }
-        return response.json();
-      })
+      loadQuestionBanks(),
+      fetchJson(REFERENCES_URL)
     ])
       .then(function (results) {
-        bank = results[0];
+        var merged = mergeQuestionBanks(results[0]);
+        if (!merged.loadedFiles || !merged.bank.questions.length) {
+          throw new Error("No question files could be loaded");
+        }
+        bank = merged.bank;
         referenceLibrary = (results[1] && results[1].references) || [];
         bankLoaded = true;
         bankLoading = false;
         validateQuestionImages(bank.questions || []);
         validateQuestionReferences(bank.questions || []);
         buildFilterControls();
+        showBankNotice(merged.notices);
         showSetup();
       })
       .catch(function (error) {

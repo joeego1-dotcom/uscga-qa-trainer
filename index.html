@@ -85,8 +85,9 @@
       <div id="panelQuiz" class="setup-panel" role="tabpanel" aria-labelledby="tabQuiz">
         <h2>Choose quiz filters</h2>
         <p class="setup-help">
-          Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the sample bank.
+          Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the loaded question files.
         </p>
+        <p id="bankNotice" class="bank-notice" hidden></p>
 
         <form id="filterForm">
           <div class="filter-row">
@@ -182,7 +183,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 10 prototype. Questions load from <code>questions/sample.json</code>.</p>
+    <p>Step 11 prototype. Questions load from the files listed in <code>questions/index.json</code>.</p>
   </footer>
 
   <script src="js/app.js"></script>
