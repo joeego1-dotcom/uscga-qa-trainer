@@ -410,6 +410,7 @@ Sign in with an allowlisted Google account.
 
 - [ ] The compact filter row includes a **Reference** dropdown that matches the other filter fields.
 - [ ] Qualification, Topic, Reference, Difficulty, **# of Questions**, and **Start quiz** have even gaps. No field overlaps another, and no chevron is clipped.
+- [ ] The Difficulty trigger and its open checkbox options use the same font as the Topic select.
 - [ ] The question-count filter label is **# of Questions**.
 - [ ] The default choice is **All references**.
 - [ ] The dropdown lists **Example: Aircrew Guide**, **Example: Boat Crew Handbook**, and **Example: Navigation Rules**.
