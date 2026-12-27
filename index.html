@@ -36,11 +36,43 @@
     <section id="signIn" class="setup" hidden>
       <h2>Sign in</h2>
       <p class="setup-help">
-        Sign in with Google to open the sample quiz. Only active USCGA members on the allowlist can continue.
+        Sign in with Google. Anyone may sign in, but only active USCGA members can open quizzes.
         The question files stay public by design for the pilot.
       </p>
       <p id="authError" class="empty-message" hidden></p>
       <button type="button" id="signInButton" class="restart-button">Sign in with Google</button>
+    </section>
+
+    <section id="accessGate" class="setup" hidden>
+      <h2>Access needed</h2>
+      <p id="accessGateMessage" class="setup-help"></p>
+      <p id="accessEmailLine" class="setup-help"></p>
+
+      <form id="accessRequestForm" hidden>
+        <label class="field-label" for="accessFullName">Full name</label>
+        <input id="accessFullName" name="full_name" type="text" maxlength="100" required>
+
+        <label class="field-label" for="accessMemberId">Member ID (optional)</label>
+        <input id="accessMemberId" name="member_id" type="text" maxlength="20">
+
+        <label class="field-label" for="accessFlotilla">Flotilla (optional)</label>
+        <input id="accessFlotilla" name="flotilla" type="text" maxlength="50">
+
+        <fieldset>
+          <legend>Requested qualifications</legend>
+          <div class="option-list">
+            <label><input type="checkbox" name="requested_qualifications" value="Crew"> Crew</label>
+            <label><input type="checkbox" name="requested_qualifications" value="Coxswain"> Coxswain</label>
+            <label><input type="checkbox" name="requested_qualifications" value="Aircrew"> Aircrew</label>
+          </div>
+        </fieldset>
+
+        <label class="field-label" for="accessNote">Note (optional)</label>
+        <textarea id="accessNote" name="note" maxlength="500" rows="3"></textarea>
+
+        <p id="accessFormError" class="empty-message" hidden></p>
+        <button type="submit" class="restart-button">Request access</button>
+      </form>
     </section>
 
     <section id="setup" class="setup" hidden>
@@ -83,6 +115,12 @@
         <button type="submit" id="startButton" class="restart-button">Start quiz</button>
       </form>
 
+      <section id="adminRequests" class="recent-attempts" hidden>
+        <h3 id="adminRequestsTitle">Pending requests (0)</h3>
+        <p id="adminRequestsNote" class="setup-help"></p>
+        <div id="adminRequestsList"></div>
+      </section>
+
       <section id="recentAttempts" class="recent-attempts">
         <h3>My recent attempts</h3>
         <p id="recentAttemptsNote" class="setup-help"></p>
@@ -111,7 +149,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 6 prototype. Questions load from <code>questions/sample.json</code>.</p>
+    <p>Step 7 prototype. Questions load from <code>questions/sample.json</code>.</p>
   </footer>
 
   <script src="js/app.js"></script>

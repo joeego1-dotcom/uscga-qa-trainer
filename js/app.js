@@ -1,6 +1,6 @@
-/* USCGA Q&A Trainer — Step 6
- * Google sign-in, members allowlist, SurveyJS quiz, saved attempts,
- * and optional question images.
+/* USCGA Q&A Trainer — Step 7
+ * Google sign-in, members allowlist, access requests, SurveyJS quiz,
+ * saved attempts, and optional question images.
  */
 
 (function () {
@@ -8,7 +8,9 @@
   var DIFFICULTY_ORDER = ["basic", "intermediate", "advanced"];
   var STUB_STORAGE_KEY = "uscga-qa-trainer-auth-stub";
   var STUB_ATTEMPTS_KEY = "uscga-qa-trainer-stub-attempts";
-  var ALLOWLIST_MESSAGE = "Your account isn't on the USCGA member allowlist. Contact your admin.";
+  var STUB_REQUESTS_KEY = "uscga-qa-trainer-stub-requests";
+  var INACTIVE_MESSAGE = "Your account isn't on the USCGA member allowlist. Contact your admin.";
+  var ALLOWED_QUALIFICATIONS = ["Crew", "Coxswain", "Aircrew"];
   var bank = null;
   var activeQuestions = [];
   var supabaseClient = null;
@@ -51,6 +53,19 @@
   var imageLightboxCaptionEl = document.getElementById("imageLightboxCaption");
   var imageLightboxCloseEl = document.getElementById("imageLightboxClose");
   var lightboxOpener = null;
+  var accessGateEl = document.getElementById("accessGate");
+  var accessGateMessageEl = document.getElementById("accessGateMessage");
+  var accessEmailLineEl = document.getElementById("accessEmailLine");
+  var accessRequestForm = document.getElementById("accessRequestForm");
+  var accessFullNameEl = document.getElementById("accessFullName");
+  var accessMemberIdEl = document.getElementById("accessMemberId");
+  var accessFlotillaEl = document.getElementById("accessFlotilla");
+  var accessNoteEl = document.getElementById("accessNote");
+  var accessFormErrorEl = document.getElementById("accessFormError");
+  var adminRequestsEl = document.getElementById("adminRequests");
+  var adminRequestsTitleEl = document.getElementById("adminRequestsTitle");
+  var adminRequestsNoteEl = document.getElementById("adminRequestsNote");
+  var adminRequestsListEl = document.getElementById("adminRequestsList");
 
   function setStatus(message, isError) {
     statusEl.hidden = !message;
@@ -287,7 +302,14 @@
     setupEl.hidden = true;
     resultsEl.hidden = true;
     surveyEl.hidden = true;
+    if (accessGateEl) {
+      accessGateEl.hidden = true;
+    }
     disposeSurvey();
+  }
+
+  function isActiveMember(member) {
+    return !!(member && member.active === true);
   }
 
   function showAuthError(message) {
@@ -300,6 +322,9 @@
     currentMember = null;
     allowlistChecking = false;
     hideQuizScreens();
+    if (adminRequestsEl) {
+      adminRequestsEl.hidden = true;
+    }
     authBarEl.hidden = true;
     authEmailEl.textContent = "";
     signInEl.hidden = false;
@@ -327,16 +352,18 @@
   }
 
   function showSetup() {
-    if (!currentUser || !currentMember) {
+    if (!currentUser || !isActiveMember(currentMember)) {
       showSignedOut("Sign in with Google to open the quiz.");
       return;
     }
     resultsEl.hidden = true;
     surveyEl.hidden = true;
+    accessGateEl.hidden = true;
     disposeSurvey();
     setupEl.hidden = false;
     updateMatchSummary();
     loadRecentAttempts();
+    loadAdminRequests();
     setStatus("");
     window.scrollTo(0, 0);
   }
@@ -410,9 +437,55 @@
     return window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey);
   }
 
+  function stubParam(name) {
+    return new URLSearchParams(window.location.search).get(name);
+  }
+
   function stubAllowlistDenied() {
-    var params = new URLSearchParams(window.location.search);
-    return authStubRequested() && params.get("allowlist") === "deny";
+    return authStubRequested() && stubParam("allowlist") === "deny";
+  }
+
+  function stubInactiveMember() {
+    return authStubRequested() && stubParam("member") === "inactive";
+  }
+
+  function stubAdmin() {
+    return authStubRequested() && stubParam("role") === "admin";
+  }
+
+  function readStubRequests() {
+    try {
+      var raw = window.sessionStorage.getItem(STUB_REQUESTS_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeStubRequests(requests) {
+    window.sessionStorage.setItem(STUB_REQUESTS_KEY, JSON.stringify(requests));
+  }
+
+  function seedStubAdminRequest() {
+    if (window.sessionStorage.getItem(STUB_REQUESTS_KEY)) {
+      return;
+    }
+    var requests = [];
+    requests.push({
+      id: "stub-request-1",
+      user_id: "stub-requester",
+      email: "requester@example.com",
+      full_name: "Stub Requester",
+      member_id: "1234567",
+      flotilla: "12-34",
+      requested_qualifications: ["Crew", "Coxswain"],
+      note: "Please add me for boat crew practice.",
+      status: "pending",
+      created_at: new Date().toISOString(),
+      review_note: null
+    });
+    writeStubRequests(requests);
   }
 
   function readOwnMember(user) {
@@ -420,10 +493,18 @@
       if (stubAllowlistDenied()) {
         return Promise.resolve(null);
       }
+      if (stubInactiveMember()) {
+        return Promise.resolve({
+          email: (user.email || "stub.user@example.com").toLowerCase(),
+          display_name: "Inactive Member",
+          role: "member",
+          active: false
+        });
+      }
       return Promise.resolve({
         email: (user.email || "stub.user@example.com").toLowerCase(),
-        display_name: "Stub Member",
-        role: "member",
+        display_name: stubAdmin() ? "Stub Admin" : "Stub Member",
+        role: stubAdmin() ? "admin" : "member",
         active: true
       });
     }
@@ -435,6 +516,7 @@
     return supabaseClient
       .from("members")
       .select("email, display_name, role, active")
+      .eq("email", (user.email || "").toLowerCase())
       .maybeSingle()
       .then(function (result) {
         if (result.error) {
@@ -444,24 +526,350 @@
       });
   }
 
-  function refuseAllowlist(message) {
-    signOutMessage = message || ALLOWLIST_MESSAGE;
-    writeStubUser(null);
-    window.sessionStorage.removeItem(STUB_ATTEMPTS_KEY);
-    hideQuizScreens();
+  function selectedQualifications(root) {
+    var boxes = root.querySelectorAll('input[name="requested_qualifications"]:checked, input[name="admin_qualifications"]:checked');
+    var values = [];
+    var i;
+    for (i = 0; i < boxes.length; i++) {
+      if (ALLOWED_QUALIFICATIONS.indexOf(boxes[i].value) !== -1) {
+        values.push(boxes[i].value);
+      }
+    }
+    return values;
+  }
 
-    if (authStubRequested() || !supabaseClient) {
-      showSignedOut(signOutMessage);
-      signOutMessage = "";
+  function showAccessFormError(message) {
+    accessFormErrorEl.hidden = !message;
+    accessFormErrorEl.textContent = message || "";
+  }
+
+  function resetAccessForm() {
+    accessRequestForm.reset();
+    showAccessFormError("");
+  }
+
+  function showAccessGate(user, options) {
+    currentUser = user;
+    currentMember = null;
+    hideQuizScreens();
+    signInEl.hidden = true;
+    showAuthError("");
+    authBarEl.hidden = false;
+    authEmailEl.textContent = "Signed in as " + (user.email || "Google user");
+    accessGateEl.hidden = false;
+    accessGateMessageEl.textContent = options.message || "";
+    accessEmailLineEl.textContent = "Verified Google email: " + (user.email || "Google user");
+    accessRequestForm.hidden = !options.showForm;
+    if (options.showForm) {
+      resetAccessForm();
+    }
+    setStatus("");
+    window.scrollTo(0, 0);
+  }
+
+  function latestOwnRequest(requests) {
+    var latest = null;
+    var i;
+    for (i = 0; i < requests.length; i++) {
+      if (!latest || new Date(requests[i].created_at) > new Date(latest.created_at)) {
+        latest = requests[i];
+      }
+    }
+    return latest;
+  }
+
+  function readOwnRequests() {
+    if (authStubRequested()) {
+      var email = (currentUser && currentUser.email) || "stub.user@example.com";
+      var requests = readStubRequests();
+      var own = [];
+      var i;
+      for (i = 0; i < requests.length; i++) {
+        if ((requests[i].email || "").toLowerCase() === email.toLowerCase()) {
+          own.push(requests[i]);
+        }
+      }
+      var preset = stubParam("request");
+      if (!own.length && preset === "pending") {
+        own.push({
+          email: email,
+          status: "pending",
+          created_at: new Date().toISOString()
+        });
+      }
+      if (!own.length && preset === "denied") {
+        own.push({
+          email: email,
+          status: "denied",
+          created_at: new Date().toISOString(),
+          review_note: "Please include your flotilla and try again."
+        });
+      }
+      return Promise.resolve(own);
+    }
+
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Sign-in is not available. Reload the page and try again."));
+    }
+
+    return supabaseClient
+      .from("access_requests")
+      .select("id, email, full_name, status, created_at, review_note")
+      .order("created_at", { ascending: false })
+      .then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not load your access request.");
+        }
+        return result.data || [];
+      });
+  }
+
+  function showRequestState(user, requests) {
+    var latest = latestOwnRequest(requests);
+    if (latest && latest.status === "pending") {
+      showAccessGate(user, {
+        message: "Request pending since " + formatAttemptDate(latest.created_at) + ".",
+        showForm: false
+      });
+      return;
+    }
+    if (latest && latest.status === "denied") {
+      showAccessGate(user, {
+        message: "Your access request was denied." +
+          (latest.review_note ? " Review note: " + latest.review_note : "") +
+          " You may submit a new request.",
+        showForm: true
+      });
+      return;
+    }
+    showAccessGate(user, {
+      message: "You are signed in, but this Google account is not an active USCGA member. Request access below.",
+      showForm: true
+    });
+  }
+
+  function submitAccessRequest(event) {
+    event.preventDefault();
+    if (!currentUser) {
       return;
     }
 
-    supabaseClient.auth.signOut().then(function () {
-      showSignedOut(signOutMessage);
-      signOutMessage = "";
-    }).catch(function () {
-      showSignedOut(signOutMessage);
-      signOutMessage = "";
+    var fullName = (accessFullNameEl.value || "").trim();
+    var memberId = (accessMemberIdEl.value || "").trim();
+    var flotilla = (accessFlotillaEl.value || "").trim();
+    var note = (accessNoteEl.value || "").trim();
+    var qualifications = selectedQualifications(accessRequestForm);
+
+    if (!fullName) {
+      showAccessFormError("Enter your full name.");
+      return;
+    }
+    if (fullName.length > 100 || memberId.length > 20 || flotilla.length > 50 || note.length > 500) {
+      showAccessFormError("One or more fields are too long.");
+      return;
+    }
+
+    showAccessFormError("");
+    setStatus("Sending your access request…");
+
+    var payload = {
+      full_name: fullName,
+      member_id: memberId || null,
+      flotilla: flotilla || null,
+      requested_qualifications: qualifications,
+      note: note || null
+    };
+
+    var save;
+    if (authStubRequested()) {
+      var requests = readStubRequests();
+      var i;
+      for (i = 0; i < requests.length; i++) {
+        if (requests[i].status === "pending" &&
+            (requests[i].email || "").toLowerCase() === (currentUser.email || "").toLowerCase()) {
+          save = Promise.reject(new Error("You already have a pending request."));
+          break;
+        }
+      }
+      if (!save) {
+        payload.id = "stub-" + Date.now();
+        payload.user_id = "stub-user";
+        payload.email = (currentUser.email || "stub.user@example.com").toLowerCase();
+        payload.status = "pending";
+        payload.created_at = new Date().toISOString();
+        requests.push(payload);
+        writeStubRequests(requests);
+        save = Promise.resolve();
+      }
+    } else if (!supabaseClient) {
+      save = Promise.reject(new Error("Sign-in is not available. Reload the page and try again."));
+    } else {
+      save = supabaseClient.from("access_requests").insert(payload).then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not submit the access request.");
+        }
+      });
+    }
+
+    save.then(function () {
+      return readOwnRequests();
+    }).then(function (requests) {
+      showRequestState(currentUser, requests);
+    }).catch(function (error) {
+      setStatus("");
+      showAccessFormError(error.message || "Could not submit the access request.");
+    });
+  }
+
+  function isAdminMember(member) {
+    return isActiveMember(member) && member.role === "admin";
+  }
+
+  function renderAdminRequests(requests, note) {
+    if (!isAdminMember(currentMember)) {
+      adminRequestsEl.hidden = true;
+      return;
+    }
+
+    adminRequestsEl.hidden = false;
+    adminRequestsTitleEl.textContent = "Pending requests (" + requests.length + ")";
+    adminRequestsNoteEl.textContent = note || (requests.length ? "" : "No pending access requests.");
+
+    var html = "";
+    var i;
+    for (i = 0; i < requests.length; i++) {
+      var req = requests[i];
+      var quals = req.requested_qualifications || [];
+      html += '<article class="admin-request" data-request-id="' + escapeHtml(req.id) + '">';
+      html += "<p><strong>" + escapeHtml(req.full_name || "") + "</strong></p>";
+      html += "<p>Email: " + escapeHtml(req.email || "") + "</p>";
+      html += "<p>Member ID: " + escapeHtml(req.member_id || "(none)") + "</p>";
+      html += "<p>Flotilla: " + escapeHtml(req.flotilla || "(none)") + "</p>";
+      html += "<p>Requested: " + escapeHtml(quals.join(", ") || "(none)") + "</p>";
+      html += "<p>Note: " + escapeHtml(req.note || "(none)") + "</p>";
+      html += "<p>Submitted: " + escapeHtml(formatAttemptDate(req.created_at)) + "</p>";
+      html += '<fieldset><legend>Qualifications to grant</legend><div class="option-list">';
+      var q;
+      for (q = 0; q < ALLOWED_QUALIFICATIONS.length; q++) {
+        var value = ALLOWED_QUALIFICATIONS[q];
+        html += '<label><input type="checkbox" name="admin_qualifications" value="' + value + '"' +
+          (quals.indexOf(value) !== -1 ? " checked" : "") + "> " + value + "</label>";
+      }
+      html += "</div></fieldset>";
+      html += '<label class="field-label">Role <select name="admin_role">' +
+        '<option value="member">member</option>' +
+        '<option value="instructor">instructor</option>' +
+        '<option value="admin">admin</option>' +
+        "</select></label>";
+      html += '<label class="field-label">Deny note (optional) <input type="text" name="admin_review_note" maxlength="500"></label>';
+      html += '<div class="admin-actions">' +
+        '<button type="button" class="restart-button" data-admin-action="approve">Approve</button>' +
+        '<button type="button" class="restart-button" data-admin-action="deny">Deny</button>' +
+        "</div></article>";
+    }
+    adminRequestsListEl.innerHTML = html;
+  }
+
+  function loadAdminRequests() {
+    if (!isAdminMember(currentMember)) {
+      adminRequestsEl.hidden = true;
+      return;
+    }
+
+    if (authStubRequested()) {
+      seedStubAdminRequest();
+      var pending = [];
+      var requests = readStubRequests();
+      var i;
+      for (i = 0; i < requests.length; i++) {
+        if (requests[i].status === "pending") {
+          pending.push(requests[i]);
+        }
+      }
+      renderAdminRequests(pending, "");
+      return;
+    }
+
+    if (!supabaseClient) {
+      renderAdminRequests([], "Could not load pending requests.");
+      return;
+    }
+
+    supabaseClient
+      .from("access_requests")
+      .select("id, email, full_name, member_id, flotilla, requested_qualifications, note, status, created_at")
+      .eq("status", "pending")
+      .order("created_at", { ascending: true })
+      .then(function (result) {
+        if (result.error) {
+          renderAdminRequests([], result.error.message || "Could not load pending requests.");
+          return;
+        }
+        renderAdminRequests(result.data || [], "");
+      })
+      .catch(function () {
+        renderAdminRequests([], "Could not load pending requests.");
+      });
+  }
+
+  function reviewAccessRequest(card, action) {
+    var requestId = card.getAttribute("data-request-id");
+    var qualifications = selectedQualifications(card);
+    var roleSelect = card.querySelector('select[name="admin_role"]');
+    var noteInput = card.querySelector('input[name="admin_review_note"]');
+    var role = roleSelect ? roleSelect.value : "member";
+    var reviewNote = noteInput ? noteInput.value : "";
+    var confirmText = action === "approve"
+      ? "Approve this access request and add the member to the allowlist?"
+      : "Deny this access request?";
+
+    if (!window.confirm(confirmText)) {
+      return;
+    }
+
+    setStatus(action === "approve" ? "Approving request…" : "Denying request…");
+
+    var work;
+    if (authStubRequested()) {
+      var requests = readStubRequests();
+      var i;
+      for (i = 0; i < requests.length; i++) {
+        if (requests[i].id === requestId && requests[i].status === "pending") {
+          requests[i].status = action === "approve" ? "approved" : "denied";
+          requests[i].review_note = action === "deny" ? (reviewNote || null) : null;
+          requests[i].reviewed_at = new Date().toISOString();
+        }
+      }
+      writeStubRequests(requests);
+      work = Promise.resolve();
+    } else if (!supabaseClient) {
+      work = Promise.reject(new Error("Sign-in is not available. Reload the page and try again."));
+    } else if (action === "approve") {
+      work = supabaseClient.rpc("approve_access_request", {
+        request_id: requestId,
+        qualifications: qualifications,
+        role: role
+      }).then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not approve the request.");
+        }
+      });
+    } else {
+      work = supabaseClient.rpc("deny_access_request", {
+        request_id: requestId,
+        review_note: reviewNote
+      }).then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not deny the request.");
+        }
+      });
+    }
+
+    work.then(function () {
+      setStatus("");
+      loadAdminRequests();
+    }).catch(function (error) {
+      setStatus(error.message || "Could not update the request.", true);
     });
   }
 
@@ -469,7 +877,7 @@
     if (allowlistChecking) {
       return;
     }
-    if (currentUser && currentMember && currentUser.email === user.email && bankLoaded) {
+    if (currentUser && isActiveMember(currentMember) && currentUser.email === user.email && bankLoaded) {
       if (setupEl.hidden && resultsEl.hidden && surveyEl.hidden) {
         showSetup();
       }
@@ -483,9 +891,18 @@
     readOwnMember(user)
       .then(function (member) {
         allowlistChecking = false;
-        if (!member || member.active !== true) {
-          refuseAllowlist(ALLOWLIST_MESSAGE);
+        if (member && member.active === false) {
+          showAccessGate(user, {
+            message: INACTIVE_MESSAGE,
+            showForm: false
+          });
           return;
+        }
+        if (!isActiveMember(member)) {
+          currentUser = user;
+          return readOwnRequests().then(function (requests) {
+            showRequestState(user, requests);
+          });
         }
         showSignedIn(user, member);
         if (bankLoaded) {
@@ -498,7 +915,10 @@
       })
       .catch(function (error) {
         allowlistChecking = false;
-        refuseAllowlist(error.message || "Could not check the member allowlist.");
+        showAccessGate(user, {
+          message: error.message || "Could not check the member allowlist.",
+          showForm: false
+        });
       });
   }
 
@@ -1230,7 +1650,7 @@
   }
 
   function startQuiz() {
-    if (!currentUser || !currentMember) {
+    if (!currentUser || !isActiveMember(currentMember)) {
       showSignedOut("Sign in with Google to open the quiz.");
       return;
     }
@@ -1305,6 +1725,18 @@
 
   signInButton.addEventListener("click", startGoogleSignIn);
   signOutButton.addEventListener("click", signOut);
+  accessRequestForm.addEventListener("submit", submitAccessRequest);
+  adminRequestsListEl.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest("[data-admin-action]") : null;
+    if (!button) {
+      return;
+    }
+    var card = button.closest(".admin-request");
+    if (!card) {
+      return;
+    }
+    reviewAccessRequest(card, button.getAttribute("data-admin-action"));
+  });
 
   imageLightboxCloseEl.addEventListener("click", closeImageLightbox);
   imageLightboxEl.addEventListener("click", function (event) {

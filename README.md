@@ -10,8 +10,9 @@ This repository is a static site. It loads a sample question bank and runs a qui
 
 - `index.html`, `css/app.css`, `js/config.js`, and `js/app.js` render sign-in, the setup screen, and the quiz.
 - Google sign-in uses Supabase Auth. After sign-in, the page shows the display name or role and a **Sign out** button.
-- After sign-in, the app reads the user's own `members` row. If there is no active allowlist row, it shows a clear refusal and signs the user out.
-- The Before User Created hook blocks new sign-ups that are not on the active allowlist. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
+- After sign-in, the app reads the user's own `members` row. An active member can open quizzes. A signed-in non-member stays on an access-request screen. An inactive member sees a refusal and is told to contact an admin.
+- Access requests use the verified Google email from the signed-in session. An admin can approve or deny pending requests on the setup screen.
+- After migration `0003`, the Before User Created hook always allows sign-up so the existing dashboard hook config does not break. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 - The question files remain public by design for the pilot.
 - Before the quiz starts, you can filter by qualification, difficulty, and topic. The option lists come from the values in the question bank.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching.
@@ -21,7 +22,7 @@ This repository is a static site. It loads a sample question bank and runs a qui
 - You can optionally limit the number of questions. The matching questions are shuffled first.
 - When a quiz finishes, the app saves one attempt and lists the last 10 attempts on the setup screen.
 - `docs/question-schema.md` documents the JSON schema.
-- `docs/SUPABASE-SETUP.md` documents the allowlist and attempts migrations.
+- `docs/SUPABASE-SETUP.md` documents the allowlist, attempts, and access-request migrations.
 - `docs/TEST-PASS.md` is the manual browser checklist.
 
 ## Run locally
@@ -72,19 +73,25 @@ The **Sign in with Google** button calls `signInWithOAuth` with provider `google
 
 While the Google app is in Testing mode, only listed test users can sign in. Other Google accounts are refused by Google.
 
-A localhost-only test stub exists for developers: open `http://localhost:8000/?authStub=1`. Add `&allowlist=deny` to stub a refused allowlist check. The stub stays off unless `authStub=1` is present on localhost or `127.0.0.1`. The owner's TEST PASS uses real Google sign-in, not the stub.
+A localhost-only test stub exists for developers: open `http://localhost:8000/?authStub=1`. Add `&allowlist=deny` to stub a signed-in non-member, `&member=inactive` for a deactivated member, `&request=pending` or `&request=denied` for those request states, and `&role=admin` for the admin pending-requests panel. The stub stays off unless `authStub=1` is present on localhost or `127.0.0.1`. The owner's TEST PASS uses real Google sign-in, not the stub.
 
 ## Member allowlist
 
 Step 4 adds `public.members` and a Before User Created hook. Run the SQL and enable the hook yourself in the Supabase dashboard. Follow [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 
-The hook only blocks **new** account creation. The app still checks the allowlist after every sign-in, so an existing Google user with no active row is refused and signed out.
+The app still checks the allowlist after every sign-in. An active member can continue. Anyone else stays signed in without quizzes.
 
 ## Saved attempts
 
 Step 5 adds `public.quiz_attempts`. Run `supabase/migrations/0002_quiz_attempts.sql` in the SQL Editor after the allowlist migration. Follow [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 
 A finished quiz inserts one row for the signed-in user. The setup screen lists that user's last 10 attempts. If the save fails, the score and review still appear.
+
+## Access requests
+
+Step 7 adds `public.access_requests`. Run `supabase/migrations/0003_access_requests.sql` in the SQL Editor after the earlier migrations. Follow [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
+
+A signed-in non-member can request access. The request email comes from the verified Google session. An admin reviews pending requests on the setup screen.
 
 ## GitHub Pages (GitHub Free, public repo)
 
@@ -111,9 +118,10 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 3. **Step 3:** Supabase Google sign-in.
 4. **Step 4:** USCGA member allowlist.
 5. **Step 5:** saved quiz attempts.
-6. **Step 6 (this change):** question images.
-7. Progress and instructor views.
-8. Question import.
+6. **Step 6:** question images.
+7. **Step 7 (this change):** access requests.
+8. Progress and instructor views.
+9. Question import.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

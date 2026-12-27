@@ -142,9 +142,38 @@ main,
 
 .setup select {
   min-width: 16rem;
-  max-width: 100%;
+}
+
+.setup select,
+.setup input[type="text"],
+.setup textarea {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0.25rem 0 0.75rem;
   padding: 0.4rem 0.5rem;
   font: inherit;
+}
+
+.field-label {
+  display: block;
+  font-weight: 600;
+}
+
+.admin-request {
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 0;
+}
+
+.admin-request p {
+  margin: 0.2rem 0;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
 }
 
 .match-count {

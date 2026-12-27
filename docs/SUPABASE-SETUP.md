@@ -1,10 +1,12 @@
-# Supabase setup — member allowlist and quiz attempts
+# Supabase setup — member allowlist, quiz attempts, and access requests
 
-The owner runs the SQL and turns on the Auth hook in the dashboard. This repository does not use a secret key or `service_role` key, and it does not change Supabase settings by itself.
+The owner runs the SQL and, if needed, updates Auth hooks in the dashboard. This repository does not use a secret key or `service_role` key, and it does not change Supabase settings by itself.
+
+While the Google OAuth app is in **Testing** mode, only Google accounts listed as test users can sign in. Other Google accounts are refused by Google until the OAuth app is published. That limit is separate from the USCGA allowlist.
 
 ## Step 4 — member allowlist
 
-The Before User Created hook blocks **new** account creation. An existing Google user, including the owner's current test account, can still sign in until the app checks `public.members`. After Step 4, the app also refuses a signed-in user who has no active allowlist row.
+After Step 7, the Before User Created hook no longer blocks new accounts. Quiz access is decided after sign-in: only an active `public.members` row can open quizzes or save attempts.
 
 ### 1. Run the allowlist migration
 
@@ -24,20 +26,20 @@ This creates `public.members`, turns on Row Level Security, and creates `public.
 
 The seed stores the email in lowercase. `role` can be `member`, `instructor`, or `admin`. The example uses `admin` for the owner.
 
-### 3. Enable the Before User Created hook
+### 3. Before User Created hook
+
+If the hook is already enabled from Step 4, leave it in place until you run migration `0003`. After `0003`, the same function always allows sign-up, so the dashboard hook config does not break.
+
+Joe may optionally disable the hook:
 
 1. In the Supabase dashboard, open **Authentication**.
 2. Open **Hooks**.
 3. Find **Before User Created**.
-4. Enable the hook.
-5. Choose the Postgres function `public.hook_uscga_allowlist_before_user_created`.
-6. Save.
-
-Until this hook is on, a new Google user can still create an Auth account. The app will still refuse that user after sign-in if there is no active `members` row.
+4. Disable the hook, or leave it enabled after `0003`.
 
 ### 4. Add or deactivate members
 
-Admins manage rows in the dashboard **Table Editor** or the SQL Editor. The app cannot insert, update, or delete members.
+Admins can approve access requests in the app after Step 7. Members can still be managed in the dashboard **Table Editor** or the SQL Editor.
 
 Add a member:
 
@@ -67,9 +69,10 @@ Use lowercase emails. The table also lowercases email on insert or update.
 ### What the app does after sign-in
 
 1. The user signs in with Google.
-2. The app reads that user's own `members` row. RLS allows a signed-in user to select only the row whose email matches `lower(auth.jwt()->>'email')`.
-3. If there is no row, or `active` is false, the app shows: **Your account isn't on the USCGA member allowlist. Contact your admin.** Then it signs the user out.
-4. If there is an active row, the app shows the display name or role and continues to the filters and quiz.
+2. The app reads that user's own `members` row. RLS allows a signed-in user to select the row whose email matches `lower(auth.jwt()->>'email')`. An admin can also select the full roster.
+3. If there is no row, the app keeps the user signed in and shows the access-request screen. Quizzes and attempts stay hidden.
+4. If a row exists and `active` is false, the app shows: **Your account isn't on the USCGA member allowlist. Contact your admin.** The request form is not shown.
+5. If there is an active row, the app shows the display name or role and continues to the filters and quiz.
 
 ## Step 5 — saved quiz attempts
 
@@ -125,6 +128,37 @@ Then sign in as the second user in the app. **My recent attempts** should list o
 
 A dashboard or SQL Editor query as the project owner can see every row. That is expected. The app uses the signed-in user's session, so RLS still hides other users' rows.
 
+## Step 7 — access requests
+
+Run this after migrations `0001` and `0002`. The owner applies it in the SQL Editor.
+
+### 6. Run the access-request migration
+
+1. Open **SQL Editor**.
+2. Paste the contents of `supabase/migrations/0003_access_requests.sql`.
+3. Click **Run**.
+4. Confirm the result is success. The file is safe to run again.
+
+This migration:
+
+- replaces `public.hook_uscga_allowlist_before_user_created` so it always allows sign-up
+- creates `public.access_requests`
+- creates `public.is_admin()`
+- lets a signed-in non-member insert and read only their own requests
+- lets an admin read every request and the member roster
+- adds `approve_access_request` and `deny_access_request` for admins
+
+The request email is taken from the verified Google JWT (`auth.jwt()->>'email'`), not from a typed field.
+
+### What the app does with requests
+
+1. A signed-in user with no `members` row sees **Request access**.
+2. After submit, the same user sees **Request pending since** and the date in ET.
+3. An admin sees **Pending requests (N)** on the setup screen and can approve or deny.
+4. Approval upserts an active `members` row. After reload, the requester can open quizzes.
+5. Denial stores an optional review note. The requester can submit a new request.
+6. An inactive member still sees the refusal message and is told to contact an admin.
+
 ## Production later
 
-Repeat the same steps on a production Supabase project: run both migrations, add real member rows, enable the same hook, and keep using the publishable key in `js/config.js`. Never put a secret or `service_role` key in this repository.
+Repeat the same steps on a production Supabase project: run all three migrations, add real member rows, and keep using the publishable key in `js/config.js`. Never put a secret or `service_role` key in this repository.
