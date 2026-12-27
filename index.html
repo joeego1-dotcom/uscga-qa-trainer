@@ -76,68 +76,84 @@
     </section>
 
     <section id="setup" class="setup" hidden>
-      <h2>Choose quiz filters</h2>
-      <p class="setup-help">
-        Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the sample bank.
-      </p>
+      <div id="setupTabs" class="setup-tabs" role="tablist" aria-label="Setup sections">
+        <button type="button" class="setup-tab" id="tabQuiz" role="tab" aria-controls="panelQuiz" aria-selected="true" tabindex="0">Quiz</button>
+        <button type="button" class="setup-tab" id="tabProgress" role="tab" aria-controls="panelProgress" aria-selected="false" tabindex="-1">My progress</button>
+        <button type="button" class="setup-tab" id="tabAdmin" role="tab" aria-controls="panelAdmin" aria-selected="false" tabindex="-1" hidden>Admin</button>
+      </div>
 
-      <form id="filterForm">
-        <fieldset>
-          <legend>Qualification</legend>
-          <div id="qualificationOptions" class="option-list"></div>
-        </fieldset>
+      <div id="panelQuiz" class="setup-panel" role="tabpanel" aria-labelledby="tabQuiz">
+        <h2>Choose quiz filters</h2>
+        <p class="setup-help">
+          Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the sample bank.
+        </p>
 
-        <fieldset>
-          <legend>Difficulty</legend>
-          <div id="difficultyOptions" class="option-list"></div>
-        </fieldset>
+        <form id="filterForm">
+          <div class="filter-row">
+            <label class="compact-field" for="qualificationSelect">
+              <span>Qualification</span>
+              <select id="qualificationSelect"></select>
+            </label>
 
-        <fieldset>
-          <legend>Topic</legend>
-          <label class="select-label" for="topicSelect">Topic</label>
-          <select id="topicSelect"></select>
-        </fieldset>
+            <label class="compact-field" for="topicSelect">
+              <span>Topic</span>
+              <select id="topicSelect"></select>
+            </label>
 
-        <fieldset>
-          <legend>Number of questions</legend>
-          <label class="select-label" for="limitSelect">Limit</label>
-          <select id="limitSelect">
-            <option value="all">All matching questions</option>
-            <option value="3">3 questions</option>
-            <option value="5">5 questions</option>
-            <option value="10">10 questions</option>
-          </select>
+            <div class="compact-field">
+              <span id="difficultyLabel">Difficulty</span>
+              <details id="difficultyDetails" class="compact-details">
+                <summary id="difficultySummary" aria-expanded="false" aria-controls="difficultyOptions">All difficulties</summary>
+                <div id="difficultyOptions" class="option-list" aria-labelledby="difficultyLabel"></div>
+              </details>
+            </div>
+
+            <label class="compact-field" for="limitSelect">
+              <span># of Questions</span>
+              <select id="limitSelect" aria-label="# of Questions">
+                <option value="all">All matching</option>
+                <option value="3">3 questions</option>
+                <option value="5">5 questions</option>
+                <option value="10">10 questions</option>
+              </select>
+            </label>
+
+            <button type="submit" id="startButton" class="restart-button">Start quiz</button>
+          </div>
           <p class="setup-help">If you choose a limit, matching questions are shuffled first.</p>
-        </fieldset>
+          <p id="matchCount" class="match-count"></p>
+          <p id="emptyMessage" class="empty-message" hidden></p>
+        </form>
+      </div>
 
-        <p id="matchCount" class="match-count"></p>
-        <p id="emptyMessage" class="empty-message" hidden></p>
-        <button type="submit" id="startButton" class="restart-button">Start quiz</button>
-      </form>
+      <div id="panelProgress" class="setup-panel" role="tabpanel" aria-labelledby="tabProgress" hidden>
+        <section id="myProgress" class="recent-attempts">
+          <h3>My progress</h3>
+          <p id="myProgressNote" class="setup-help"></p>
+          <div id="myProgressBody"></div>
+        </section>
 
-      <section id="adminRequests" class="recent-attempts" hidden>
-        <h3 id="adminRequestsTitle">Pending requests (0)</h3>
-        <p id="adminRequestsNote" class="setup-help"></p>
-        <div id="adminRequestsList"></div>
-      </section>
+        <section id="recentAttempts" class="recent-attempts">
+          <h3>My recent attempts</h3>
+          <p id="recentAttemptsNote" class="setup-help"></p>
+          <div id="recentAttemptsList"></div>
+          <button type="button" id="attemptsMoreButton" class="restart-button" hidden>Show more</button>
+        </section>
+      </div>
 
-      <section id="adminProgress" class="recent-attempts" hidden>
-        <h3>Member progress</h3>
-        <p id="adminProgressNote" class="setup-help"></p>
-        <div id="adminProgressList"></div>
-      </section>
+      <div id="panelAdmin" class="setup-panel" role="tabpanel" aria-labelledby="tabAdmin" hidden>
+        <section id="adminRequests" class="recent-attempts">
+          <h3 id="adminRequestsTitle">Pending requests (0)</h3>
+          <p id="adminRequestsNote" class="setup-help"></p>
+          <div id="adminRequestsList"></div>
+        </section>
 
-      <section id="myProgress" class="recent-attempts">
-        <h3>My progress</h3>
-        <p id="myProgressNote" class="setup-help"></p>
-        <div id="myProgressBody"></div>
-      </section>
-
-      <section id="recentAttempts" class="recent-attempts">
-        <h3>My recent attempts</h3>
-        <p id="recentAttemptsNote" class="setup-help"></p>
-        <div id="recentAttemptsList"></div>
-      </section>
+        <section id="adminProgress" class="recent-attempts">
+          <h3>Member progress</h3>
+          <p id="adminProgressNote" class="setup-help"></p>
+          <div id="adminProgressList"></div>
+        </section>
+      </div>
     </section>
 
     <div id="surveyContainer" hidden></div>
@@ -161,7 +177,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 8 prototype. Questions load from <code>questions/sample.json</code>.</p>
+    <p>Step 9 prototype. Questions load from <code>questions/sample.json</code>.</p>
   </footer>
 
   <script src="js/app.js"></script>

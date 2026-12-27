@@ -1,4 +1,4 @@
-# TEST PASS — Step 8 progress views
+# TEST PASS — Step 9 compact layout (tabs)
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -12,7 +12,7 @@ The current sample bank has **16** questions. Filter option lists are built from
 - Difficulties: basic, intermediate, advanced
 - Topics: All topics, plus the topic names present in the bank
 
-Leave **Number of questions** on **All matching questions** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
+Leave **# of Questions** on **All matching** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
 
 Use Google accounts that are listed as test users on the Google OAuth app. The Google app is in Testing mode.
 
@@ -104,7 +104,7 @@ Use a second Google account that is a Google OAuth test user, but is **not** in 
 
 Stay signed in as the admin owner in another browser or after signing out of the requester account.
 
-- [ ] The admin setup screen shows **Pending requests (N)** with the requester's details.
+- [ ] Open the **Admin** tab. The admin setup screen shows **Pending requests (N)** with the requester's details.
 - [ ] Qualification checkboxes are prefilled from the request.
 - [ ] Approve asks for confirmation, then refreshes the pending list.
 - [ ] The requester reloads and can open **Choose quiz filters**.
@@ -305,6 +305,74 @@ order by email;
 ```
 
 The SQL Editor can see every row because it runs as the project owner. The app uses each signed-in session, so `auxair.d07@gmail.com` still cannot read another member's attempts.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 9 — compact layout (tabs)
+
+Stay on this branch for the Step 9 checks. GitHub Pages stays off. No new migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/compact-layout-tabs-8ee1
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+### Tabs appear
+
+Sign in with your admin Google account.
+
+- [ ] The signed-in setup screen shows tabs **Quiz**, **My progress**, and **Admin**.
+- [ ] The default tab is **Quiz**.
+- [ ] **Quiz** shows the compact filter row and **Start quiz**.
+- [ ] **My progress** shows **My progress** and **My recent attempts**.
+- [ ] **Admin** shows **Pending requests** and **Member progress**.
+- [ ] If there is at least one pending request, the Admin tab reads **Admin (N)**.
+- [ ] Arrow keys move between the tabs.
+
+### Admin tab only for admin
+
+Use `auxair.d07@gmail.com`. That account must already be an active non-admin member.
+
+- [ ] Sign out, then sign in as `auxair.d07@gmail.com`.
+- [ ] The setup screen shows **Quiz** and **My progress**.
+- [ ] The **Admin** tab is hidden.
+- [ ] The request-access and inactive-member screens still have no tabs.
+
+### Tab remembered after reload
+
+- [ ] Open **My progress**, then reload with **Ctrl+F5**.
+- [ ] The page returns to **My progress**.
+- [ ] Finish a short quiz and use **Back to filters**. The page lands on the **Quiz** tab, and **My progress** is refreshed.
+
+### Compact filter row
+
+- [ ] Qualification, topic, difficulty, and **# of Questions** sit on one compact row with **Start quiz**.
+- [ ] On a typical laptop screen, the Quiz tab fits without scrolling.
+- [ ] On a narrow phone-width window, the filter row wraps and remains usable.
+- [ ] Changing a filter still updates the match count.
+- [ ] An empty match still shows the friendly message and keeps **Start quiz** disabled.
+- [ ] The Difficulty trigger matches the other filter fields: same border, radius, height, padding, font, background, chevron, and focus ring.
+- [ ] The question-count filter label is **# of Questions**.
+- [ ] Open the Difficulty panel, then click Qualification, Topic, # of Questions, **Start quiz**, or a blank area. The Difficulty panel closes. Toggling a checkbox inside the panel leaves it open. Esc closes the panel and returns focus to the Difficulty control.
+
+### Show more
+
+- [ ] Finish enough quizzes to save more than 3 attempts.
+- [ ] **My recent attempts** shows the last 3 attempts.
+- [ ] **Show more** reveals up to 10 attempts.
+
+### Earlier checks still pass
+
+- [ ] Quiz start, score, and review still work.
+- [ ] Question images and the in-page lightbox still work.
+- [ ] Finished quizzes still save, and progress still updates.
+- [ ] Access-request, pending, approval, and denial checks from Step 7 still pass.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

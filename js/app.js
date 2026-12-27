@@ -1,6 +1,6 @@
-/* USCGA Q&A Trainer — Step 8
+/* USCGA Q&A Trainer — Step 9
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
- * saved attempts, question images, and progress views.
+ * saved attempts, question images, progress views, and compact tabs.
  */
 
 (function () {
@@ -10,6 +10,10 @@
   var STUB_ATTEMPTS_KEY = "uscga-qa-trainer-stub-attempts";
   var STUB_REQUESTS_KEY = "uscga-qa-trainer-stub-requests";
   var STUB_ADMIN_PROGRESS_KEY = "uscga-qa-trainer-stub-admin-progress";
+  var SETUP_TAB_KEY = "uscga-qa-trainer-setup-tab";
+  var recentAttemptsCache = [];
+  var attemptsExpanded = false;
+  var pendingRequestCount = 0;
   var INACTIVE_MESSAGE = "Your account isn't on the USCGA member allowlist. Contact your admin.";
   var ALLOWED_QUALIFICATIONS = ["Crew", "Coxswain", "Aircrew"];
   var bank = null;
@@ -33,8 +37,18 @@
   var reviewListEl = document.getElementById("reviewList");
   var restartButton = document.getElementById("restartButton");
   var filterForm = document.getElementById("filterForm");
-  var qualificationOptionsEl = document.getElementById("qualificationOptions");
+  var qualificationSelect = document.getElementById("qualificationSelect");
   var difficultyOptionsEl = document.getElementById("difficultyOptions");
+  var difficultySummaryEl = document.getElementById("difficultySummary");
+  var difficultyDetailsEl = document.getElementById("difficultyDetails");
+  var setupTabsEl = document.getElementById("setupTabs");
+  var tabQuizEl = document.getElementById("tabQuiz");
+  var tabProgressEl = document.getElementById("tabProgress");
+  var tabAdminEl = document.getElementById("tabAdmin");
+  var panelQuizEl = document.getElementById("panelQuiz");
+  var panelProgressEl = document.getElementById("panelProgress");
+  var panelAdminEl = document.getElementById("panelAdmin");
+  var attemptsMoreButton = document.getElementById("attemptsMoreButton");
   var topicSelect = document.getElementById("topicSelect");
   var limitSelect = document.getElementById("limitSelect");
   var matchCountEl = document.getElementById("matchCount");
@@ -149,21 +163,6 @@
     return uniqueValues(raw).sort();
   }
 
-  function addRadio(container, name, value, label, checked) {
-    var id = name + "-" + value.replace(/\s+/g, "-");
-    var wrapper = document.createElement("label");
-    wrapper.setAttribute("for", id);
-    var input = document.createElement("input");
-    input.type = "radio";
-    input.name = name;
-    input.id = id;
-    input.value = value;
-    input.checked = checked;
-    wrapper.appendChild(input);
-    wrapper.appendChild(document.createTextNode(label));
-    container.appendChild(wrapper);
-  }
-
   function addCheckbox(container, name, value, label, checked) {
     var id = name + "-" + value.replace(/\s+/g, "-");
     var wrapper = document.createElement("label");
@@ -186,20 +185,60 @@
     select.appendChild(option);
   }
 
+  function customDropdowns() {
+    return document.querySelectorAll("details.compact-details");
+  }
+
+  function syncDropdownExpanded(details) {
+    var summary = details.querySelector("summary");
+    if (summary) {
+      summary.setAttribute("aria-expanded", details.open ? "true" : "false");
+    }
+  }
+
+  function closeCustomDropdowns(except) {
+    var list = customDropdowns();
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i] !== except && list[i].open) {
+        list[i].open = false;
+      }
+      syncDropdownExpanded(list[i]);
+    }
+  }
+
+  function dropdownContains(details, node) {
+    return !!(details && node && details.contains(node));
+  }
+
+  function updateDifficultySummary() {
+    var selected = selectedDifficulties();
+    if (!selected.length) {
+      difficultySummaryEl.textContent = "None selected";
+      return;
+    }
+    if (selected.length === collectDifficulties((bank && bank.questions) || []).length) {
+      difficultySummaryEl.textContent = "All difficulties";
+      return;
+    }
+    difficultySummaryEl.textContent = selected.join(", ");
+  }
+
   function buildFilterControls() {
     var questions = bank.questions || [];
-    qualificationOptionsEl.innerHTML = "";
+    qualificationSelect.innerHTML = "";
     difficultyOptionsEl.innerHTML = "";
     topicSelect.innerHTML = "";
 
-    addRadio(qualificationOptionsEl, "qualification", "All", "All", true);
+    addOption(qualificationSelect, "All", "All");
     collectQualifications(questions).forEach(function (qualification) {
-      addRadio(qualificationOptionsEl, "qualification", qualification, qualification, false);
+      addOption(qualificationSelect, qualification, qualification);
     });
 
     collectDifficulties(questions).forEach(function (difficulty) {
       addCheckbox(difficultyOptionsEl, "difficulty", difficulty, difficulty, true);
     });
+    updateDifficultySummary();
 
     addOption(topicSelect, "All", "All topics");
     collectTopics(questions).forEach(function (topic) {
@@ -208,8 +247,7 @@
   }
 
   function selectedQualification() {
-    var checked = filterForm.querySelector('input[name="qualification"]:checked');
-    return checked ? checked.value : "All";
+    return qualificationSelect.value || "All";
   }
 
   function selectedDifficulties() {
@@ -375,8 +413,67 @@
     loadMyProgress();
     loadAdminRequests();
     loadAdminProgress();
+    applySetupTab(showSetup.forceQuizTab ? "quiz" : readSavedSetupTab());
+    showSetup.forceQuizTab = false;
     setStatus("");
     window.scrollTo(0, 0);
+  }
+
+  function visibleSetupTabs() {
+    var tabs = [tabQuizEl, tabProgressEl];
+    if (isAdminMember(currentMember)) {
+      tabs.push(tabAdminEl);
+    }
+    return tabs;
+  }
+
+  function readSavedSetupTab() {
+    try {
+      return window.localStorage.getItem(SETUP_TAB_KEY) || "quiz";
+    } catch (error) {
+      return "quiz";
+    }
+  }
+
+  function saveSetupTab(tabName) {
+    try {
+      window.localStorage.setItem(SETUP_TAB_KEY, tabName);
+    } catch (error) {
+      /* Ignore storage failures; the default tab still works. */
+    }
+  }
+
+  function updateAdminTabLabel() {
+    tabAdminEl.textContent = pendingRequestCount ? "Admin (" + pendingRequestCount + ")" : "Admin";
+  }
+
+  function applySetupTab(tabName) {
+    var admin = isAdminMember(currentMember);
+    tabAdminEl.hidden = !admin;
+    if (tabName === "admin" && !admin) {
+      tabName = "quiz";
+    }
+    if (!admin) {
+      pendingRequestCount = 0;
+    }
+    if (tabName !== "quiz" && tabName !== "progress" && tabName !== "admin") {
+      tabName = "quiz";
+    }
+
+    var selectedTab = tabName === "progress" ? tabProgressEl : tabName === "admin" ? tabAdminEl : tabQuizEl;
+    var tabs = [tabQuizEl, tabProgressEl, tabAdminEl];
+    var i;
+    for (i = 0; i < tabs.length; i++) {
+      var selected = tabs[i] === selectedTab;
+      tabs[i].setAttribute("aria-selected", selected ? "true" : "false");
+      tabs[i].tabIndex = selected ? 0 : -1;
+    }
+
+    panelQuizEl.hidden = tabName !== "quiz";
+    panelProgressEl.hidden = tabName !== "progress";
+    panelAdminEl.hidden = tabName !== "admin";
+    saveSetupTab(tabName);
+    updateAdminTabLabel();
   }
 
   function redirectUrl() {
@@ -743,6 +840,8 @@
     }
 
     adminRequestsEl.hidden = false;
+    pendingRequestCount = requests.length;
+    updateAdminTabLabel();
     adminRequestsTitleEl.textContent = "Pending requests (" + requests.length + ")";
     adminRequestsNoteEl.textContent = note || (requests.length ? "" : "No pending access requests.");
 
@@ -1563,15 +1662,18 @@
   }
 
   function renderRecentAttempts(attempts, note) {
+    recentAttemptsCache = attempts || [];
     recentAttemptsNoteEl.textContent = note || "";
-    if (!attempts.length) {
+    if (!recentAttemptsCache.length) {
       recentAttemptsListEl.innerHTML = "<p class=\"setup-help\">No saved attempts yet.</p>";
+      attemptsMoreButton.hidden = true;
       return;
     }
 
+    var visibleCount = attemptsExpanded ? Math.min(recentAttemptsCache.length, 10) : Math.min(recentAttemptsCache.length, 3);
     var html = "";
-    for (var i = 0; i < attempts.length; i++) {
-      var attempt = attempts[i];
+    for (var i = 0; i < visibleCount; i++) {
+      var attempt = recentAttemptsCache[i];
       html += '<article class="attempt-item">';
       html += "<p><strong>" + escapeHtml(formatAttemptDate(attempt.completed_at)) + "</strong></p>";
       html += "<p>" + escapeHtml(formatAttemptFilters(attempt.filters)) + "</p>";
@@ -1580,6 +1682,8 @@
       html += "</article>";
     }
     recentAttemptsListEl.innerHTML = html;
+    attemptsMoreButton.hidden = recentAttemptsCache.length <= 3;
+    attemptsMoreButton.textContent = attemptsExpanded ? "Show fewer" : "Show more";
   }
 
   function emptyBucketMap() {
@@ -2109,14 +2213,124 @@
       });
   }
 
-  filterForm.addEventListener("change", updateMatchSummary);
+  filterForm.addEventListener("change", function () {
+    updateDifficultySummary();
+    updateMatchSummary();
+  });
+
+  function watchCustomDropdown(details) {
+    function syncOpenState() {
+      if (details.open) {
+        closeCustomDropdowns(details);
+      }
+      syncDropdownExpanded(details);
+    }
+    details.addEventListener("toggle", syncOpenState);
+    if (window.MutationObserver) {
+      new MutationObserver(syncOpenState).observe(details, {
+        attributes: true,
+        attributeFilter: ["open"]
+      });
+    }
+  }
+
+  watchCustomDropdown(difficultyDetailsEl);
+
+  document.addEventListener("pointerdown", function (event) {
+    var list = customDropdowns();
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].open && !dropdownContains(list[i], event.target)) {
+        list[i].open = false;
+        syncDropdownExpanded(list[i]);
+      }
+    }
+  });
+
+  document.addEventListener("focusin", function (event) {
+    var list = customDropdowns();
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].open && !dropdownContains(list[i], event.target)) {
+        list[i].open = false;
+        syncDropdownExpanded(list[i]);
+      }
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") {
+      return;
+    }
+    var list = customDropdowns();
+    var i;
+    var closed = false;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].open) {
+        var summary = list[i].querySelector("summary");
+        list[i].open = false;
+        syncDropdownExpanded(list[i]);
+        if (summary) {
+          summary.focus();
+        }
+        closed = true;
+      }
+    }
+    if (closed) {
+      event.preventDefault();
+    }
+  });
   filterForm.addEventListener("submit", function (event) {
     event.preventDefault();
     startQuiz();
   });
 
   restartButton.addEventListener("click", function () {
+    showSetup.forceQuizTab = true;
     showSetup();
+  });
+
+  setupTabsEl.addEventListener("click", function (event) {
+    var tab = event.target.closest ? event.target.closest("[role='tab']") : null;
+    if (!tab || tab.hidden) {
+      return;
+    }
+    if (tab === tabProgressEl) {
+      applySetupTab("progress");
+    } else if (tab === tabAdminEl) {
+      applySetupTab("admin");
+    } else {
+      applySetupTab("quiz");
+    }
+  });
+
+  setupTabsEl.addEventListener("keydown", function (event) {
+    var tabs = visibleSetupTabs();
+    var current = document.activeElement;
+    var index = tabs.indexOf(current);
+    if (index === -1) {
+      return;
+    }
+    var next = index;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = tabs.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  });
+
+  attemptsMoreButton.addEventListener("click", function () {
+    attemptsExpanded = !attemptsExpanded;
+    renderRecentAttempts(recentAttemptsCache, recentAttemptsNoteEl.textContent);
   });
 
   signInButton.addEventListener("click", startGoogleSignIn);
