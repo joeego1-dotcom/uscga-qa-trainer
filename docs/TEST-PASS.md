@@ -1,10 +1,10 @@
-# TEST PASS — Step 7 access requests
+# TEST PASS — Step 8 progress views
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
 The sample questions are example content, not official USCGA material.
 
-Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001`, `0002`, and `0003`, and add your own allowlist row with `role = 'admin'`. While the Google OAuth app is in Testing mode, only listed Google test users can sign in.
+Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001`, `0002`, `0003`, and `0004`, and add your own allowlist row with `role = 'admin'`. While the Google OAuth app is in Testing mode, only listed Google test users can sign in.
 
 The current sample bank has **16** questions. Filter option lists are built from the values in `questions/sample.json`. With the current bank, the setup screen should show:
 
@@ -31,7 +31,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql
+dir index.html, questions\sample.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql
 ```
 
 5. Start a local web server:
@@ -248,6 +248,65 @@ The SQL Editor can see both users' rows because it runs as the project owner. Th
 
 - [ ] The deactivated-account refusal still works, and a non-member still cannot open quizzes.
 - [ ] The filter counts, empty-match messages, quiz review, question limits, saved attempts, and image lightbox checks above still pass.
+
+## Step 8 — progress views
+
+Stay on this branch for the Step 8 checks. GitHub Pages stays off.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/progress-views-8ee1
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Apply `supabase/migrations/0004_progress_views.sql` in the Supabase SQL Editor before these checks. The file is safe to run again.
+
+### Member sees own progress
+
+Sign in with your admin Google account.
+
+- [ ] After sign-in, the setup screen shows **My progress**.
+- [ ] Finish a short quiz, such as **Aircrew + basic only**, then use **Back to filters**.
+- [ ] **My progress** shows attempt count, last attempt date in ET, best score, and latest score.
+- [ ] **My progress** shows accuracy by topic, by qualification, and by difficulty.
+- [ ] The weakest topic is highlighted.
+- [ ] Older attempts saved before Step 8 still count in the attempt totals. If an older attempt has no per-question topic detail, the page says those attempts count toward totals only.
+
+### Admin sees all members
+
+Stay signed in as the admin.
+
+- [ ] The setup screen shows **Member progress**.
+- [ ] The list includes each member's display name or email, qualifications, attempt count, average %, and last attempt.
+- [ ] **Show topic breakdown** expands one member and shows that member's by-topic accuracy.
+- [ ] A non-admin member does not see **Member progress**.
+
+### Second account cannot see others' data
+
+Use `auxair.d07@gmail.com`. That account must already be an active member.
+
+- [ ] Sign out, then sign in as `auxair.d07@gmail.com`.
+- [ ] **My progress** shows only that account's attempts.
+- [ ] **Member progress** is hidden.
+- [ ] The other member's attempts and topic breakdown do not appear.
+
+Optional SQL check as the project owner, for comparison only:
+
+```sql
+select email, count(*) as attempts, round(avg(score_pct), 1) as average_pct, max(completed_at) as last_attempt
+from public.quiz_attempts
+group by email
+order by email;
+```
+
+The SQL Editor can see every row because it runs as the project owner. The app uses each signed-in session, so `auxair.d07@gmail.com` still cannot read another member's attempts.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
 ## After TEST PASS
 
