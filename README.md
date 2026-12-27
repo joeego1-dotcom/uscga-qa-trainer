@@ -15,12 +15,13 @@ This repository is a static site. It loads a sample question bank and runs a qui
 - After migration `0003`, the Before User Created hook always allows sign-up so the existing dashboard hook config does not break. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 - The question files remain public by design for the pilot.
 - Before the quiz starts, you can filter by qualification, difficulty, and topic. The option lists come from the values in the question bank.
+- The signed-in setup screen uses **Quiz**, **My progress**, and, for admins, **Admin** tabs.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
 - You can optionally limit the number of questions. The matching questions are shuffled first.
-- When a quiz finishes, the app saves one attempt and lists the last 10 attempts on the setup screen.
+- When a quiz finishes, the app saves one attempt and lists the last 3 attempts, with **Show more** for up to 10.
 - Active members see **My progress**. Admins also see **Member progress**.
 - `docs/question-schema.md` documents the JSON schema.
 - `docs/SUPABASE-SETUP.md` documents the allowlist, attempts, and access-request migrations.
@@ -100,6 +101,10 @@ Step 8 adds **My progress** for active members and **Member progress** for admin
 
 New attempts store topic, difficulty, and qualifications on each answer. Older attempts without that detail still count in totals.
 
+## Compact layout
+
+Step 9 puts the signed-in setup screen on tabs and a compact filter row so the main page needs less scrolling. No database change is required.
+
 ## GitHub Pages (GitHub Free, public repo)
 
 Do not turn Pages on until the current step has a recorded **TEST PASS**. These settings are manual; this repository does not change them.
@@ -127,8 +132,9 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 5. **Step 5:** saved quiz attempts.
 6. **Step 6:** question images.
 7. **Step 7:** access requests.
-8. **Step 8 (this change):** progress views.
-9. Question import.
+8. **Step 8:** progress views.
+9. **Step 9 (this change):** compact layout with tabs.
+10. Question import.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

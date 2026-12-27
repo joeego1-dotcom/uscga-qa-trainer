@@ -28,11 +28,11 @@ main,
 .site-footer {
   max-width: 880px;
   margin: 0 auto;
-  padding: 1.25rem 1rem;
+  padding: 0.75rem 1rem;
 }
 
 .site-header h1 {
-  margin: 0.2rem 0 0.75rem;
+  margin: 0.15rem 0 0.5rem;
   color: var(--navy-dark);
 }
 
@@ -68,7 +68,7 @@ main,
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 1.25rem;
+  padding: 1rem;
 }
 
 .auth-bar {
@@ -140,8 +140,93 @@ main,
   clip: rect(0, 0, 0, 0);
 }
 
-.setup select {
-  min-width: 16rem;
+.setup-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.setup-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+}
+
+.setup-tab[aria-selected="true"] {
+  background: var(--paper);
+  border-color: var(--border);
+  color: var(--navy-dark);
+}
+
+.setup-tab:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.setup-panel[hidden] {
+  display: none;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.compact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 9.5rem;
+  flex: 1 1 9.5rem;
+  font-weight: 600;
+}
+
+.compact-details {
+  position: relative;
+}
+
+.compact-details summary {
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.5rem;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 400;
+}
+
+.compact-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.compact-details[open] .option-list {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.65rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(7, 38, 60, 0.12);
+}
+
+.filter-row .restart-button {
+  margin: 0;
+  flex: 0 0 auto;
 }
 
 .setup select,
@@ -153,6 +238,12 @@ main,
   margin: 0.25rem 0 0.75rem;
   padding: 0.4rem 0.5rem;
   font: inherit;
+}
+
+.filter-row select {
+  max-width: none;
+  min-width: 0;
+  margin: 0;
 }
 
 .field-label {
