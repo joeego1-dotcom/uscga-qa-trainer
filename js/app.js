@@ -1,5 +1,6 @@
-/* USCGA Q&A Trainer — Step 5
- * Google sign-in, members allowlist, SurveyJS quiz, and saved attempts.
+/* USCGA Q&A Trainer — Step 6
+ * Google sign-in, members allowlist, SurveyJS quiz, saved attempts,
+ * and optional question images.
  */
 
 (function () {
@@ -728,6 +729,153 @@
     return false;
   }
 
+  function questionImageList(question) {
+    if (question.images && question.images.length) {
+      return question.images;
+    }
+    if (question.image) {
+      return [question.image];
+    }
+    return [];
+  }
+
+  function isSafeImageSrc(src) {
+    return typeof src === "string" &&
+      src.indexOf("images/") === 0 &&
+      src.indexOf("..") === -1 &&
+      src.indexOf("\\") === -1;
+  }
+
+  function validateQuestionImages(questions) {
+    for (var i = 0; i < questions.length; i++) {
+      var images = questionImageList(questions[i]);
+      for (var j = 0; j < images.length; j++) {
+        if (!images[j] || !images[j].alt) {
+          console.warn(
+            "Question " + questions[i].id + " has an image without alt text."
+          );
+        }
+        if (images[j] && images[j].src && !isSafeImageSrc(images[j].src)) {
+          console.warn(
+            "Question " + questions[i].id + " has an image src outside images/."
+          );
+        }
+      }
+    }
+  }
+
+  function findQuestionById(questionId) {
+    var questions = (bank && bank.questions) || [];
+    for (var i = 0; i < questions.length; i++) {
+      if (questions[i].id === questionId) {
+        return questions[i];
+      }
+    }
+    return null;
+  }
+
+  function bindImageFallback(img, fallback) {
+    img.addEventListener("error", function () {
+      img.hidden = true;
+      fallback.hidden = false;
+    });
+  }
+
+  function buildImageFigure(image) {
+    var figure = document.createElement("figure");
+    figure.className = "question-image";
+
+    var alt = (image && image.alt) || "Question image";
+    var fallback = document.createElement("p");
+    fallback.className = "question-image-missing";
+    fallback.hidden = true;
+    fallback.textContent = alt + ". The image file is missing, but the quiz can continue.";
+
+    if (!image || !isSafeImageSrc(image.src)) {
+      fallback.hidden = false;
+      figure.appendChild(fallback);
+      return figure;
+    }
+
+    var link = document.createElement("a");
+    link.className = "question-image-link";
+    link.href = image.src;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.setAttribute("aria-label", "Open full-size image: " + alt);
+
+    var img = document.createElement("img");
+    img.src = image.src;
+    img.alt = alt;
+    bindImageFallback(img, fallback);
+    link.appendChild(img);
+    figure.appendChild(link);
+
+    if (image.caption) {
+      var caption = document.createElement("figcaption");
+      caption.textContent = image.caption;
+      figure.appendChild(caption);
+    }
+    var creditText = image.credit || image.source;
+    if (creditText) {
+      var credit = document.createElement("p");
+      credit.className = "question-image-credit";
+      credit.textContent = creditText;
+      figure.appendChild(credit);
+    }
+
+    figure.appendChild(fallback);
+    return figure;
+  }
+
+  function imageFigureHtml(image) {
+    var alt = (image && image.alt) || "Question image";
+    if (!image || !isSafeImageSrc(image.src)) {
+      return '<figure class="question-image"><p class="question-image-missing">' +
+        escapeHtml(alt) + ". The image file is missing, but the quiz can continue.</p></figure>";
+    }
+
+    var html = '<figure class="question-image">';
+    html += '<a class="question-image-link" href="' + escapeHtml(image.src) +
+      '" target="_blank" rel="noopener" aria-label="Open full-size image: ' + escapeHtml(alt) + '">';
+    html += '<img src="' + escapeHtml(image.src) + '" alt="' + escapeHtml(alt) + '">';
+    html += "</a>";
+    html += '<p class="question-image-missing" hidden>' + escapeHtml(alt) +
+      ". The image file is missing, but the quiz can continue.</p>";
+    if (image.caption) {
+      html += "<figcaption>" + escapeHtml(image.caption) + "</figcaption>";
+    }
+    var creditText = image.credit || image.source;
+    if (creditText) {
+      html += '<p class="question-image-credit">' + escapeHtml(creditText) + "</p>";
+    }
+    html += "</figure>";
+    return html;
+  }
+
+  function attachQuestionImages(survey) {
+    survey.onAfterRenderQuestion.add(function (sender, options) {
+      var question = findQuestionById(options.question.name);
+      if (!question) {
+        return;
+      }
+      var images = questionImageList(question);
+      if (!images.length) {
+        return;
+      }
+      var host = options.htmlElement;
+      var header = host.querySelector(".sd-question__header") || host.querySelector(".sd-title") || host;
+      for (var i = 0; i < images.length; i++) {
+        var figure = buildImageFigure(images[i]);
+        if (header.nextSibling) {
+          header.parentNode.insertBefore(figure, header.nextSibling);
+        } else {
+          header.parentNode.appendChild(figure);
+        }
+      }
+    });
+  }
+
   function toSurveyQuestion(question) {
     var common = {
       name: question.id,
@@ -984,6 +1132,10 @@
       var q = item.question;
       html += '<article class="review-item">';
       html += "<h3>Question " + (i + 1) + ": " + escapeHtml(q.prompt) + "</h3>";
+      var reviewImages = questionImageList(q);
+      for (var imageIndex = 0; imageIndex < reviewImages.length; imageIndex++) {
+        html += imageFigureHtml(reviewImages[imageIndex]);
+      }
       html +=
         '<p class="review-meta">' +
         escapeHtml(q.type) + " · " +
@@ -1007,6 +1159,15 @@
     }
 
     reviewListEl.innerHTML = html;
+    var reviewImgs = reviewListEl.querySelectorAll(".question-image img");
+    for (var r = 0; r < reviewImgs.length; r++) {
+      (function (img) {
+        var fallback = img.parentNode.nextElementSibling;
+        if (fallback) {
+          bindImageFallback(img, fallback);
+        }
+      })(reviewImgs[r]);
+    }
     setupEl.hidden = true;
     surveyEl.hidden = true;
     resultsEl.hidden = false;
@@ -1037,6 +1198,7 @@
 
     disposeSurvey();
     currentSurvey = new Survey.Model(toSurveyJson(activeQuestions));
+    attachQuestionImages(currentSurvey);
     currentSurvey.onComplete.add(function (sender) {
       renderReview(gradeQuiz(activeQuestions, sender.data));
     });
@@ -1064,6 +1226,7 @@
         bank = data;
         bankLoaded = true;
         bankLoading = false;
+        validateQuestionImages(bank.questions || []);
         buildFilterControls();
         showSetup();
       })

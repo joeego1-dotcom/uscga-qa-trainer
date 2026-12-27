@@ -1,4 +1,4 @@
-# TEST PASS — Step 5 saved quiz attempts
+# TEST PASS — Step 6 question images
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -6,7 +6,7 @@ The sample questions are example content, not official USCGA material.
 
 Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001` and `0002`, add your own allowlist row, and enable the Before User Created hook.
 
-The current sample bank has **14** questions. Filter option lists are built from the values in `questions/sample.json`. With the current bank, the setup screen should show:
+The current sample bank has **16** questions. Filter option lists are built from the values in `questions/sample.json`. With the current bank, the setup screen should show:
 
 - Qualifications: All, Aircrew, Coxswain, Crew
 - Difficulties: basic, intermediate, advanced
@@ -31,7 +31,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, js\app.js, js\config.js, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql
+dir index.html, questions\sample.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql
 ```
 
 5. Start a local web server:
@@ -109,26 +109,27 @@ Use a second Google account that is a Google OAuth test user, but is **not** in 
 - [ ] The page loads `questions/sample.json` and shows **Choose quiz filters**.
 - [ ] Qualification choices include **All**, **Aircrew**, **Coxswain**, and **Crew**.
 - [ ] Difficulty choices include **basic**, **intermediate**, and **advanced**, and all three start checked.
-- [ ] With the default filters, the page says **14 questions match these filters.**
+- [ ] With the default filters, the page says **16 questions match these filters.**
 
 ### Exact filter counts
 
 Use **Start quiz**, confirm the first page says **Question 1 of N**, then use the browser Back button or finish/abandon and return to filters as needed. After a finished quiz, **Back to filters** returns to the setup screen.
 
-- [ ] All + all difficulties → **14** questions
-- [ ] Crew + all difficulties → **8** questions
-- [ ] Coxswain + all difficulties → **10** questions
-- [ ] Aircrew + all difficulties → **7** questions
+- [ ] All + all difficulties → **16** questions
+- [ ] Crew + all difficulties → **9** questions
+- [ ] Coxswain + all difficulties → **12** questions
+- [ ] Aircrew + all difficulties → **8** questions
 - [ ] All + basic only → **5** questions
-- [ ] All + intermediate only → **5** questions
-- [ ] All + advanced only → **4** questions
+- [ ] All + intermediate only → **6** questions
+- [ ] All + advanced only → **5** questions
 - [ ] Crew + basic only → **5** questions
 - [ ] Aircrew + basic only → **2** questions
-- [ ] Aircrew + advanced only → **2** questions
-- [ ] Coxswain + advanced only → **4** questions
+- [ ] Aircrew + advanced only → **3** questions
+- [ ] Coxswain + advanced only → **5** questions
 - [ ] All + all difficulties + topic **Personal flotation** → **1** question
 - [ ] Coxswain + intermediate only + topic **Weather** → **1** question
-- [ ] All + basic and intermediate (advanced unchecked) → **10** questions
+- [ ] All + basic and intermediate (advanced unchecked) → **11** questions
+- [ ] All + all difficulties + topic **Aids to navigation** → **4** questions
 
 ### Empty matches
 
@@ -148,7 +149,7 @@ Use **Start quiz**, confirm the first page says **Question 1 of N**, then use th
 ### Question limit
 
 - [ ] All + all difficulties + limit **5 questions** starts a quiz with **5** questions.
-- [ ] Crew + all difficulties + limit **10 questions** starts a quiz with **8** questions, because only 8 Crew questions match.
+- [ ] Crew + all difficulties + limit **10 questions** starts a quiz with **9** questions, because only 9 Crew questions match.
 
 ### After the quiz
 
@@ -187,10 +188,21 @@ order by completed_at desc;
 
 The SQL Editor can see both users' rows because it runs as the project owner. The app uses each signed-in session, so the second user still cannot see the first user's rows.
 
+### Question images
+
+- [ ] Start **All + all difficulties + topic Aids to navigation**. The quiz has **4** questions.
+- [ ] At least one question shows a buoy diagram above the choices.
+- [ ] The image fits the quiz width on a desktop window and on a narrow phone-width window.
+- [ ] Click or tap the image, or focus it and press Enter. The full-size file opens in a new tab.
+- [ ] Finish the quiz. The review shows the same image with the question.
+- [ ] Temporarily rename `images/red-nun-buoy.svg`, reload, and open the red-nun image question. The quiz still works and shows the alt text plus a missing-image note.
+- [ ] Restore the file name `images/red-nun-buoy.svg` after that check.
+- [ ] Saved attempts still save, and **My recent attempts** still lists the finished quiz.
+
 ### Existing checks still pass
 
 - [ ] The allowlist refusal still works for a deactivated or non-allowlisted account.
-- [ ] The filter counts, empty-match messages, quiz review, and question limits above still pass after a saved attempt.
+- [ ] The filter counts, empty-match messages, quiz review, question limits, and saved attempts above still pass.
 
 ## After TEST PASS
 

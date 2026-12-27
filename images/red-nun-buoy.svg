@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240" role="img" aria-labelledby="title desc">
+  <title id="title">Example red nun buoy diagram</title>
+  <desc id="desc">A simple original diagram of a red cone-shaped nun buoy floating on blue water.</desc>
+  <rect width="320" height="240" fill="#d6eef8"/>
+  <rect y="150" width="320" height="90" fill="#4f93b8"/>
+  <polygon points="160,36 214,156 106,156" fill="#c0392b" stroke="#7b241c" stroke-width="4"/>
+  <rect x="148" y="28" width="24" height="12" rx="2" fill="#7b241c"/>
+  <text x="160" y="196" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#ffffff">Example red nun buoy</text>
+  <text x="160" y="220" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#eaf4fa">Original sample diagram</text>
+</svg>

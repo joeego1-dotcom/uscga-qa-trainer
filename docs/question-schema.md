@@ -31,6 +31,8 @@ Every question uses these fields:
 | `qualifications` | array of strings | yes | Example values: `"Crew"`, `"Coxswain"`, `"Aircrew"`. |
 | `topic` | string | yes | Short topic label. |
 | `reference` | string | yes | Short citation or URL. Sample items use `"Example reference"`. |
+| `image` | object | no | Optional diagram or photo shown with the question. See **Question images**. |
+| `images` | array | no | Optional list of image objects. Use this only when one question needs more than one picture. |
 
 Step 2 uses `difficulty`, `qualifications`, and `topic` to filter the quiz. The setup screen builds its option lists from the values actually present in the question bank. A question matches a qualification when that qualification appears in its `qualifications` array. **All** skips the qualification and topic filters.
 
@@ -128,6 +130,56 @@ A matching question is correct only when every row is matched correctly.
 }
 ```
 
+## Question images
+
+A question may include one `image` object, or an `images` array of the same objects.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `src` | string | yes | Relative path under `images/`, such as `images/red-nun-buoy.svg`. |
+| `alt` | string | yes | Short text description for people who cannot see the image. |
+| `caption` | string | no | Optional caption under the image. |
+| `credit` | string | no | Optional credit or source line. `source` is accepted as the same field. |
+
+```json
+{
+  "id": "sample-mc-red-nun-image",
+  "type": "multiple-choice",
+  "prompt": "Look at the diagram. When returning from sea in the U.S. IALA-B system, where should this red nun buoy usually be kept?",
+  "image": {
+    "src": "images/red-nun-buoy.svg",
+    "alt": "Diagram of a red cone-shaped nun buoy floating on the water",
+    "caption": "Example diagram of a red nun buoy.",
+    "credit": "Original sample diagram"
+  },
+  "choices": [
+    { "value": "starboard", "text": "To starboard" },
+    { "value": "port", "text": "To port" }
+  ],
+  "correctAnswer": "starboard",
+  "explanation": "When returning from sea in the U.S. IALA-B system, red buoys are usually kept to starboard.",
+  "difficulty": "advanced",
+  "qualifications": ["Coxswain", "Aircrew"],
+  "topic": "Aids to navigation",
+  "reference": "Example reference"
+}
+```
+
+How to add an image:
+
+1. Create an original file, or a file you have the right to publish.
+2. Put it in the repo `images/` folder.
+3. Add an `image` object to the question with `src` and `alt`.
+4. Keep the file small. Aim for under 500 KB. PNG, JPG, SVG, and WebP are fine.
+5. Write alt text that describes what the picture shows, not just "image" or "diagram".
+6. Reload the quiz. Click or tap the image, or focus it and press Enter, to open the full-size file in a new tab.
+
+If the file is missing, the quiz still works and shows the alt text plus a short note.
+
+This repository is public. Question images are public in the same way as the question JSON. Do not add private photos, member information, or copyrighted pictures you cannot republish.
+
+The app warns in the browser console if an image is missing `alt`.
+
 ## Filtering and scoring in Step 2
 
 - The quiz includes only questions that match the selected qualification, difficulty levels, and topic.
@@ -139,3 +191,4 @@ A matching question is correct only when every row is matched correctly.
 - Step 3 adds a Google sign-in screen before the filters.
 - Step 4 checks the signed-in user's `members` allowlist row before the filters. The question JSON files remain public by design for the pilot.
 - Step 5 stores each finished quiz as a `quiz_attempts` row. Each saved answer keeps `id`, `correct`, and `given`. Later image questions can add optional keys without changing that shape.
+- Step 6 shows an optional question image in the quiz and again on the review screen. Saved attempts still store only the answer fields.

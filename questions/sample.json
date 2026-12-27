@@ -231,6 +231,52 @@
       "qualifications": ["Coxswain"],
       "topic": "Aids to navigation",
       "reference": "Example reference"
+    },
+    {
+      "id": "sample-mc-red-nun-image",
+      "type": "multiple-choice",
+      "prompt": "Look at the diagram. When returning from sea in the U.S. IALA-B system, where should this red nun buoy usually be kept?",
+      "image": {
+        "src": "images/red-nun-buoy.svg",
+        "alt": "Diagram of a red cone-shaped nun buoy floating on the water",
+        "caption": "Example diagram of a red nun buoy.",
+        "credit": "Original sample diagram"
+      },
+      "choices": [
+        { "value": "starboard", "text": "To starboard" },
+        { "value": "port", "text": "To port" },
+        { "value": "ahead", "text": "Dead ahead only" },
+        { "value": "ignore", "text": "It may be ignored in daylight" }
+      ],
+      "correctAnswer": "starboard",
+      "explanation": "When returning from sea in the U.S. IALA-B system, red buoys are usually kept to starboard.",
+      "difficulty": "advanced",
+      "qualifications": ["Coxswain", "Aircrew"],
+      "topic": "Aids to navigation",
+      "reference": "Example reference"
+    },
+    {
+      "id": "sample-mc-green-can-image",
+      "type": "multiple-choice",
+      "prompt": "Look at the diagram. When returning from sea in the U.S. IALA-B system, where should this green can buoy usually be kept?",
+      "image": {
+        "src": "images/green-can-buoy.svg",
+        "alt": "Diagram of a green cylinder-shaped can buoy floating on the water",
+        "caption": "Example diagram of a green can buoy.",
+        "credit": "Original sample diagram"
+      },
+      "choices": [
+        { "value": "port", "text": "To port" },
+        { "value": "starboard", "text": "To starboard" },
+        { "value": "anchor", "text": "Tie up to the buoy" },
+        { "value": "ignore", "text": "It may be ignored in daylight" }
+      ],
+      "correctAnswer": "port",
+      "explanation": "When returning from sea in the U.S. IALA-B system, green buoys are usually kept to port.",
+      "difficulty": "intermediate",
+      "qualifications": ["Crew", "Coxswain"],
+      "topic": "Aids to navigation",
+      "reference": "Example reference"
     }
   ]
 }
