@@ -165,6 +165,38 @@ main,
   color: var(--navy-dark);
 }
 
+.save-status {
+  margin: 0.5rem 0 1rem;
+  font-weight: 600;
+}
+
+.save-status.saved {
+  color: var(--ok);
+}
+
+.save-status.failed {
+  color: var(--bad);
+}
+
+.recent-attempts {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.recent-attempts h3 {
+  margin: 0 0 0.4rem;
+}
+
+.attempt-item {
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.attempt-item p {
+  margin: 0.15rem 0;
+}
+
 .review-item {
   border-top: 1px solid var(--border);
   padding: 1rem 0;

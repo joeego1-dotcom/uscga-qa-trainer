@@ -12,13 +12,15 @@ This repository is a static site. It loads a sample question bank and runs a qui
 - Google sign-in uses Supabase Auth. After sign-in, the page shows the display name or role and a **Sign out** button.
 - After sign-in, the app reads the user's own `members` row. If there is no active allowlist row, it shows a clear refusal and signs the user out.
 - The Before User Created hook blocks new sign-ups that are not on the active allowlist. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
-- The question files remain public by design for the pilot. Saved attempts and later data rules come in later steps.
+- The question files remain public by design for the pilot.
 - Before the quiz starts, you can filter by qualification, difficulty, and topic. The option lists come from the values in the question bank.
 - `questions/sample.json` holds 14 sample questions: multiple choice, true/false, fill-in, and matching.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
 - You can optionally limit the number of questions. The matching questions are shuffled first.
+- When a quiz finishes, the app saves one attempt and lists the last 10 attempts on the setup screen.
 - `docs/question-schema.md` documents the JSON schema.
+- `docs/SUPABASE-SETUP.md` documents the allowlist and attempts migrations.
 - `docs/TEST-PASS.md` is the manual browser checklist.
 
 ## Run locally
@@ -77,6 +79,12 @@ Step 4 adds `public.members` and a Before User Created hook. Run the SQL and ena
 
 The hook only blocks **new** account creation. The app still checks the allowlist after every sign-in, so an existing Google user with no active row is refused and signed out.
 
+## Saved attempts
+
+Step 5 adds `public.quiz_attempts`. Run `supabase/migrations/0002_quiz_attempts.sql` in the SQL Editor after the allowlist migration. Follow [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
+
+A finished quiz inserts one row for the signed-in user. The setup screen lists that user's last 10 attempts. If the save fails, the score and review still appear.
+
 ## GitHub Pages (GitHub Free, public repo)
 
 Do not turn Pages on until the current step has a recorded **TEST PASS**. These settings are manual; this repository does not change them.
@@ -100,8 +108,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 1. **Step 1:** static SurveyJS quiz, sample bank, score, and review.
 2. **Step 2:** filters by difficulty and qualification.
 3. **Step 3:** Supabase Google sign-in.
-4. **Step 4 (this change):** USCGA member allowlist.
-5. Saved attempts.
+4. **Step 4:** USCGA member allowlist.
+5. **Step 5 (this change):** saved quiz attempts.
 6. Progress and instructor views.
 7. Question import.
 

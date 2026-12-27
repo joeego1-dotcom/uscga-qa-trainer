@@ -1,12 +1,12 @@
-/* USCGA Q&A Trainer — Step 4
- * Google sign-in through Supabase Auth, then a members allowlist check,
- * then the existing filter screen and SurveyJS quiz.
+/* USCGA Q&A Trainer — Step 5
+ * Google sign-in, members allowlist, SurveyJS quiz, and saved attempts.
  */
 
 (function () {
   var QUESTION_BANK_URL = "questions/sample.json";
   var DIFFICULTY_ORDER = ["basic", "intermediate", "advanced"];
   var STUB_STORAGE_KEY = "uscga-qa-trainer-auth-stub";
+  var STUB_ATTEMPTS_KEY = "uscga-qa-trainer-stub-attempts";
   var ALLOWLIST_MESSAGE = "Your account isn't on the USCGA member allowlist. Contact your admin.";
   var bank = null;
   var activeQuestions = [];
@@ -17,6 +17,9 @@
   var bankLoading = false;
   var allowlistChecking = false;
   var signOutMessage = "";
+  var quizStartedAt = null;
+  var activeFilters = null;
+  var currentSurvey = null;
 
   var statusEl = document.getElementById("status");
   var setupEl = document.getElementById("setup");
@@ -39,6 +42,9 @@
   var authBarEl = document.getElementById("authBar");
   var authEmailEl = document.getElementById("authEmail");
   var authErrorEl = document.getElementById("authError");
+  var saveStatusEl = document.getElementById("saveStatus");
+  var recentAttemptsNoteEl = document.getElementById("recentAttemptsNote");
+  var recentAttemptsListEl = document.getElementById("recentAttemptsList");
 
   function setStatus(message, isError) {
     statusEl.hidden = !message;
@@ -263,11 +269,19 @@
     }
   }
 
+  function disposeSurvey() {
+    if (currentSurvey && typeof currentSurvey.dispose === "function") {
+      currentSurvey.dispose();
+    }
+    currentSurvey = null;
+    /* SurveyJS 3 will not render again after this container's innerHTML is cleared. */
+  }
+
   function hideQuizScreens() {
     setupEl.hidden = true;
     resultsEl.hidden = true;
     surveyEl.hidden = true;
-    surveyEl.innerHTML = "";
+    disposeSurvey();
   }
 
   function showAuthError(message) {
@@ -313,9 +327,10 @@
     }
     resultsEl.hidden = true;
     surveyEl.hidden = true;
-    surveyEl.innerHTML = "";
+    disposeSurvey();
     setupEl.hidden = false;
     updateMatchSummary();
+    loadRecentAttempts();
     setStatus("");
     window.scrollTo(0, 0);
   }
@@ -426,6 +441,7 @@
   function refuseAllowlist(message) {
     signOutMessage = message || ALLOWLIST_MESSAGE;
     writeStubUser(null);
+    window.sessionStorage.removeItem(STUB_ATTEMPTS_KEY);
     hideQuizScreens();
 
     if (authStubRequested() || !supabaseClient) {
@@ -542,6 +558,7 @@
   function signOut() {
     signOutMessage = "";
     writeStubUser(null);
+    window.sessionStorage.removeItem(STUB_ATTEMPTS_KEY);
     hideQuizScreens();
 
     if (authStubRequested() || !supabaseClient) {
@@ -793,6 +810,169 @@
     return { score: score, total: questions.length, review: review };
   }
 
+  function currentFilterSnapshot() {
+    return {
+      qualification: selectedQualification(),
+      difficulty: selectedDifficulties(),
+      topic: topicSelect.value || "All",
+      limit: limitSelect.value || "all"
+    };
+  }
+
+  function formatAttemptDate(value) {
+    var date = value ? new Date(value) : new Date();
+    if (isNaN(date.getTime())) {
+      return "(unknown date)";
+    }
+    return date.toLocaleString("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    }) + " ET";
+  }
+
+  function formatAttemptFilters(filters) {
+    var data = filters || {};
+    var difficulty = Array.isArray(data.difficulty) ? data.difficulty.join(", ") : (data.difficulty || "all");
+    var limit = data.limit && data.limit !== "all" ? data.limit : "all";
+    return (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") + " · limit " + limit;
+  }
+
+  function buildAttemptPayload(result) {
+    var answers = [];
+    for (var i = 0; i < result.review.length; i++) {
+      var item = result.review[i];
+      answers.push({
+        id: item.question.id,
+        correct: item.correct,
+        given: item.given == null ? null : item.given
+      });
+    }
+
+    var total = result.total || 0;
+    var scorePct = total ? Math.round((result.score / total) * 1000) / 10 : 0;
+
+    return {
+      email: currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : null,
+      started_at: quizStartedAt,
+      completed_at: new Date().toISOString(),
+      filters: activeFilters || currentFilterSnapshot(),
+      question_count: total,
+      correct_count: result.score,
+      score_pct: scorePct,
+      answers: answers
+    };
+  }
+
+  function readStubAttempts() {
+    try {
+      var raw = window.sessionStorage.getItem(STUB_ATTEMPTS_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeStubAttempts(attempts) {
+    window.sessionStorage.setItem(STUB_ATTEMPTS_KEY, JSON.stringify(attempts.slice(0, 10)));
+  }
+
+  function setSaveStatus(message, kind) {
+    saveStatusEl.hidden = !message;
+    saveStatusEl.textContent = message || "";
+    saveStatusEl.className = "save-status" + (kind ? " " + kind : "");
+  }
+
+  function saveAttempt(result) {
+    var payload = buildAttemptPayload(result);
+    setSaveStatus("Saving attempt…", "");
+
+    if (authStubRequested()) {
+      var stubAttempts = readStubAttempts();
+      stubAttempts.unshift(payload);
+      writeStubAttempts(stubAttempts);
+      setSaveStatus("Stub attempt saved locally. This is not written to Supabase.", "saved");
+      return;
+    }
+
+    if (!supabaseClient) {
+      setSaveStatus("Could not save this attempt. Your score is still shown below.", "failed");
+      return;
+    }
+
+    supabaseClient
+      .from("quiz_attempts")
+      .insert(payload)
+      .then(function (insertResult) {
+        if (insertResult.error) {
+          setSaveStatus("Could not save this attempt. Your score is still shown below.", "failed");
+          return;
+        }
+        setSaveStatus("Attempt saved.", "saved");
+      })
+      .catch(function () {
+        setSaveStatus("Could not save this attempt. Your score is still shown below.", "failed");
+      });
+  }
+
+  function renderRecentAttempts(attempts, note) {
+    recentAttemptsNoteEl.textContent = note || "";
+    if (!attempts.length) {
+      recentAttemptsListEl.innerHTML = "<p class=\"setup-help\">No saved attempts yet.</p>";
+      return;
+    }
+
+    var html = "";
+    for (var i = 0; i < attempts.length; i++) {
+      var attempt = attempts[i];
+      html += '<article class="attempt-item">';
+      html += "<p><strong>" + escapeHtml(formatAttemptDate(attempt.completed_at)) + "</strong></p>";
+      html += "<p>" + escapeHtml(formatAttemptFilters(attempt.filters)) + "</p>";
+      html += "<p>Score: " + escapeHtml(String(attempt.correct_count)) + " out of " +
+        escapeHtml(String(attempt.question_count)) + " (" + escapeHtml(String(attempt.score_pct)) + "%)</p>";
+      html += "</article>";
+    }
+    recentAttemptsListEl.innerHTML = html;
+  }
+
+  function loadRecentAttempts() {
+    if (authStubRequested()) {
+      renderRecentAttempts(
+        readStubAttempts(),
+        "Stub attempts stay in this browser tab only. They are not saved to Supabase."
+      );
+      return;
+    }
+
+    if (!supabaseClient) {
+      renderRecentAttempts([], "Recent attempts are unavailable until sign-in is ready.");
+      return;
+    }
+
+    recentAttemptsNoteEl.textContent = "Loading recent attempts…";
+    recentAttemptsListEl.innerHTML = "";
+
+    supabaseClient
+      .from("quiz_attempts")
+      .select("completed_at, filters, question_count, correct_count, score_pct")
+      .order("completed_at", { ascending: false })
+      .limit(10)
+      .then(function (result) {
+        if (result.error) {
+          renderRecentAttempts([], "Could not load recent attempts.");
+          return;
+        }
+        renderRecentAttempts(result.data || [], "");
+      })
+      .catch(function () {
+        renderRecentAttempts([], "Could not load recent attempts.");
+      });
+  }
+
   function renderReview(result) {
     scoreLineEl.textContent =
       "Score: " + result.score + " out of " + result.total +
@@ -831,6 +1011,7 @@
     surveyEl.hidden = true;
     resultsEl.hidden = false;
     setStatus("");
+    saveAttempt(result);
     window.scrollTo(0, 0);
   }
 
@@ -846,16 +1027,20 @@
     }
 
     activeQuestions = applyLimit(matches);
+    activeFilters = currentFilterSnapshot();
+    quizStartedAt = new Date().toISOString();
     resultsEl.hidden = true;
     setupEl.hidden = true;
     surveyEl.hidden = false;
     reviewListEl.innerHTML = "";
+    setSaveStatus("", "");
 
-    var survey = new Survey.Model(toSurveyJson(activeQuestions));
-    survey.onComplete.add(function (sender) {
+    disposeSurvey();
+    currentSurvey = new Survey.Model(toSurveyJson(activeQuestions));
+    currentSurvey.onComplete.add(function (sender) {
       renderReview(gradeQuiz(activeQuestions, sender.data));
     });
-    survey.render(surveyEl);
+    currentSurvey.render(surveyEl);
     setStatus("");
     window.scrollTo(0, 0);
   }
