@@ -1,10 +1,10 @@
-# TEST PASS — Step 4 member allowlist
+# TEST PASS — Step 5 saved quiz attempts
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
 The sample questions are example content, not official USCGA material.
 
-Complete `docs/SUPABASE-SETUP.md` first: run the migration, add your own allowlist row, and enable the Before User Created hook.
+Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001` and `0002`, add your own allowlist row, and enable the Before User Created hook.
 
 The current sample bank has **14** questions. Filter option lists are built from the values in `questions/sample.json`. With the current bank, the setup screen should show:
 
@@ -31,7 +31,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, js\app.js, js\config.js, supabase\migrations\0001_members_allowlist.sql
+dir index.html, questions\sample.json, js\app.js, js\config.js, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql
 ```
 
 5. Start a local web server:
@@ -154,6 +154,43 @@ Use **Start quiz**, confirm the first page says **Question 1 of N**, then use th
 
 - [ ] **Back to filters** returns to the setup screen.
 - [ ] **Sign out** from the setup screen returns to **Sign in with Google**.
+
+### Saved attempts
+
+- [ ] Finish a short quiz, such as **Aircrew + basic only**.
+- [ ] The results screen still shows the score and review.
+- [ ] The results screen shows **Attempt saved.**
+- [ ] In the Supabase **Table Editor**, `public.quiz_attempts` has a new row for your user with the score, filters, and answers.
+- [ ] **Back to filters** shows that attempt in **My recent attempts**, with the date in ET, the filters, and the score.
+- [ ] Take a second quiz. **My recent attempts** lists the newest attempt first and keeps at most 10 rows.
+
+### Second user cannot see the first user's attempts
+
+Use two allowlisted Google test users. Each user finishes at least one quiz.
+
+- [ ] Signed in as the second user, **My recent attempts** lists only that user's attempts.
+- [ ] The first user's attempts do not appear for the second user.
+
+SQL check, using the project owner's SQL Editor after both users have saved attempts. Replace the emails with the two test accounts:
+
+```sql
+select id, email, score_pct, completed_at
+from public.quiz_attempts
+where email = 'first.user@example.com'
+order by completed_at desc;
+
+select id, email, score_pct, completed_at
+from public.quiz_attempts
+where email = 'second.user@example.com'
+order by completed_at desc;
+```
+
+The SQL Editor can see both users' rows because it runs as the project owner. The app uses each signed-in session, so the second user still cannot see the first user's rows.
+
+### Existing checks still pass
+
+- [ ] The allowlist refusal still works for a deactivated or non-allowlisted account.
+- [ ] The filter counts, empty-match messages, quiz review, and question limits above still pass after a saved attempt.
 
 ## After TEST PASS
 

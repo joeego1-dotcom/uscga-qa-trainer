@@ -138,3 +138,4 @@ A matching question is correct only when every row is matched correctly.
 - Answers are graded in the browser. Nothing is saved yet.
 - Step 3 adds a Google sign-in screen before the filters.
 - Step 4 checks the signed-in user's `members` allowlist row before the filters. The question JSON files remain public by design for the pilot.
+- Step 5 stores each finished quiz as a `quiz_attempts` row. Each saved answer keeps `id`, `correct`, and `given`. Later image questions can add optional keys without changing that shape.
