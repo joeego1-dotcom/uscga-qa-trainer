@@ -14,9 +14,10 @@ This repository is a static site. It loads a sample question bank and runs a qui
 - Access requests use the verified Google email from the signed-in session. An admin can approve or deny pending requests on the setup screen.
 - After migration `0003`, the Before User Created hook always allows sign-up so the existing dashboard hook config does not break. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 - The question files remain public by design for the pilot.
-- Before the quiz starts, you can filter by qualification, difficulty, and topic. The option lists come from the values in the question bank.
+- Before the quiz starts, you can filter by qualification, difficulty, topic, and reference. The option lists come from the values in the question bank and `references/references.json`.
 - The signed-in setup screen uses **Quiz**, **My progress**, and, for admins, **Admin** tabs.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching.
+- `references/references.json` holds the approved reference library. Sample titles are prefixed **Example:**.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
@@ -101,6 +102,10 @@ Step 8 adds **My progress** for active members and **Member progress** for admin
 
 New attempts store topic, difficulty, and qualifications on each answer. Older attempts without that detail still count in totals.
 
+## Reference filter
+
+Step 10 adds a Reference dropdown. Questions point at `references/references.json` with `referenceId`. The review screen shows the reference title and optional detail. No database change is required.
+
 ## Compact layout
 
 Step 9 puts the signed-in setup screen on tabs and a compact filter row so the main page needs less scrolling. No database change is required.
@@ -133,8 +138,9 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 6. **Step 6:** question images.
 7. **Step 7:** access requests.
 8. **Step 8:** progress views.
-9. **Step 9 (this change):** compact layout with tabs.
-10. Question import.
+9. **Step 9:** compact layout with tabs.
+10. **Step 10 (this change):** reference filter.
+11. Question import.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

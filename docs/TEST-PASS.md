@@ -1,4 +1,4 @@
-# TEST PASS — Step 9 compact layout (tabs)
+# TEST PASS — Step 10 reference filter
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -11,8 +11,9 @@ The current sample bank has **16** questions. Filter option lists are built from
 - Qualifications: All, Aircrew, Coxswain, Crew
 - Difficulties: basic, intermediate, advanced
 - Topics: All topics, plus the topic names present in the bank
+- References: All references, plus the titles used by the bank
 
-Leave **Number of questions** on **All matching questions** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
+Leave **Number of questions** on **All matching questions** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave **Reference** on **All references** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
 
 Use Google accounts that are listed as test users on the Google OAuth app. The Google app is in Testing mode.
 
@@ -31,7 +32,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql
+dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql
 ```
 
 5. Start a local web server:
@@ -371,6 +372,60 @@ Use `auxair.d07@gmail.com`. That account must already be an active non-admin mem
 - [ ] Question images and the in-page lightbox still work.
 - [ ] Finished quizzes still save, and progress still updates.
 - [ ] Access-request, pending, approval, and denial checks from Step 7 still pass.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 10 — reference filter
+
+Stay on this branch for the Step 10 checks. GitHub Pages stays off. No new migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/reference-filter-8ee1
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Count the sample questions by reference:
+
+```powershell
+(Get-Content .\questions\sample.json -Raw | ConvertFrom-Json).questions | Group-Object referenceId | Select Name,Count
+```
+
+The current sample bank should show:
+
+- `example-boat-crew`: **8**
+- `example-nav-rules`: **6**
+- `example-aircrew`: **2**
+
+### Reference dropdown
+
+Sign in with an allowlisted Google account.
+
+- [ ] The compact filter row includes a **Reference** dropdown.
+- [ ] The default choice is **All references**.
+- [ ] The dropdown lists **Example: Aircrew Guide**, **Example: Boat Crew Handbook**, and **Example: Navigation Rules**.
+- [ ] With **All references**, the page still says **16 questions match these filters.**
+- [ ] **Example: Boat Crew Handbook** shows **8 questions match these filters.**
+- [ ] **Example: Navigation Rules** shows **6 questions match these filters.**
+- [ ] **Example: Aircrew Guide** shows **2 questions match these filters.**
+- [ ] **Example: Aircrew Guide** plus qualification **Crew** shows **0 questions match these filters.** The friendly empty-match message appears, and **Start quiz** stays disabled.
+- [ ] On a typical laptop screen, the Quiz tab still fits without scrolling.
+- [ ] On a narrow phone-width window, the filter row wraps and remains usable.
+
+### Review screen
+
+- [ ] Start a quiz with **Example: Navigation Rules**.
+- [ ] Finish the quiz. Each review item shows **Example: Navigation Rules** and the question's `referenceDetail`.
+- [ ] The Navigation Rules title is a link.
+
+### Earlier checks still pass
+
+- [ ] Quiz start, score, review, images, lightbox, saved attempts, progress, tabs, access requests, and the Difficulty panel close behavior still pass.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

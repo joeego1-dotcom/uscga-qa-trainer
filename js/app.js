@@ -1,10 +1,13 @@
-/* USCGA Q&A Trainer — Step 9
+/* USCGA Q&A Trainer — Step 10
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
- * saved attempts, question images, progress views, and compact tabs.
+ * saved attempts, question images, progress views, compact tabs,
+ * and a reference filter.
  */
 
 (function () {
   var QUESTION_BANK_URL = "questions/sample.json";
+  var REFERENCES_URL = "references/references.json";
+  var UNASSIGNED_REFERENCE = "unassigned";
   var DIFFICULTY_ORDER = ["basic", "intermediate", "advanced"];
   var STUB_STORAGE_KEY = "uscga-qa-trainer-auth-stub";
   var STUB_ATTEMPTS_KEY = "uscga-qa-trainer-stub-attempts";
@@ -17,6 +20,7 @@
   var INACTIVE_MESSAGE = "Your account isn't on the USCGA member allowlist. Contact your admin.";
   var ALLOWED_QUALIFICATIONS = ["Crew", "Coxswain", "Aircrew"];
   var bank = null;
+  var referenceLibrary = [];
   var activeQuestions = [];
   var supabaseClient = null;
   var currentUser = null;
@@ -50,6 +54,7 @@
   var panelAdminEl = document.getElementById("panelAdmin");
   var attemptsMoreButton = document.getElementById("attemptsMoreButton");
   var topicSelect = document.getElementById("topicSelect");
+  var referenceSelect = document.getElementById("referenceSelect");
   var limitSelect = document.getElementById("limitSelect");
   var matchCountEl = document.getElementById("matchCount");
   var emptyMessageEl = document.getElementById("emptyMessage");
@@ -224,11 +229,104 @@
     difficultySummaryEl.textContent = selected.join(", ");
   }
 
+  function findReference(referenceId) {
+    var i;
+    for (i = 0; i < referenceLibrary.length; i++) {
+      if (referenceLibrary[i].id === referenceId) {
+        return referenceLibrary[i];
+      }
+    }
+    return null;
+  }
+
+  function questionReferenceId(question) {
+    if (question && question.referenceId && findReference(question.referenceId)) {
+      return question.referenceId;
+    }
+    return UNASSIGNED_REFERENCE;
+  }
+
+  function usedReferenceOptions(questions) {
+    var seen = {};
+    var options = [];
+    var hasUnassigned = false;
+    var i;
+    for (i = 0; i < questions.length; i++) {
+      var refId = questionReferenceId(questions[i]);
+      if (refId === UNASSIGNED_REFERENCE) {
+        hasUnassigned = true;
+        continue;
+      }
+      if (!seen[refId]) {
+        seen[refId] = true;
+        options.push(findReference(refId));
+      }
+    }
+    options.sort(function (a, b) {
+      return String(a.title || a.id).localeCompare(String(b.title || b.id));
+    });
+    return { options: options, hasUnassigned: hasUnassigned };
+  }
+
+  function formatQuestionReference(question) {
+    var ref = question && question.referenceId ? findReference(question.referenceId) : null;
+    var detail = question && question.referenceDetail ? String(question.referenceDetail) : "";
+    if (ref) {
+      return {
+        title: ref.title || ref.id,
+        url: ref.url || "",
+        detail: detail,
+        fallback: ""
+      };
+    }
+    return {
+      title: "",
+      url: "",
+      detail: detail,
+      fallback: (question && question.reference) || "Unassigned"
+    };
+  }
+
+  function referenceHtml(question) {
+    var info = formatQuestionReference(question);
+    var html = "";
+    if (info.title) {
+      if (info.url) {
+        html += '<a href="' + escapeHtml(info.url) + '" target="_blank" rel="noopener noreferrer">' +
+          escapeHtml(info.title) + "</a>";
+      } else {
+        html += escapeHtml(info.title);
+      }
+      if (info.detail) {
+        html += " · " + escapeHtml(info.detail);
+      }
+      return html;
+    }
+    html += escapeHtml(info.fallback);
+    if (info.detail) {
+      html += " · " + escapeHtml(info.detail);
+    }
+    return html;
+  }
+
+  function validateQuestionReferences(questions) {
+    var i;
+    for (i = 0; i < questions.length; i++) {
+      var question = questions[i];
+      if (question.referenceId && !findReference(question.referenceId)) {
+        console.warn(
+          "Question " + question.id + " has unknown referenceId " + question.referenceId + "."
+        );
+      }
+    }
+  }
+
   function buildFilterControls() {
     var questions = bank.questions || [];
     qualificationSelect.innerHTML = "";
     difficultyOptionsEl.innerHTML = "";
     topicSelect.innerHTML = "";
+    referenceSelect.innerHTML = "";
 
     addOption(qualificationSelect, "All", "All");
     collectQualifications(questions).forEach(function (qualification) {
@@ -244,6 +342,15 @@
     collectTopics(questions).forEach(function (topic) {
       addOption(topicSelect, topic, topic);
     });
+
+    addOption(referenceSelect, "All", "All references");
+    var used = usedReferenceOptions(questions);
+    used.options.forEach(function (ref) {
+      addOption(referenceSelect, ref.id, ref.title || ref.id);
+    });
+    if (used.hasUnassigned) {
+      addOption(referenceSelect, UNASSIGNED_REFERENCE, "Unassigned");
+    }
   }
 
   function selectedQualification() {
@@ -259,23 +366,25 @@
     return values;
   }
 
-  function questionMatches(question, qualification, difficulties, topic) {
+  function questionMatches(question, qualification, difficulties, topic, referenceId) {
     var quals = question.qualifications || [];
     var qualificationOk = qualification === "All" || quals.indexOf(qualification) !== -1;
     var difficultyOk = difficulties.indexOf(question.difficulty) !== -1;
     var topicOk = topic === "All" || question.topic === topic;
-    return qualificationOk && difficultyOk && topicOk;
+    var referenceOk = referenceId === "All" || questionReferenceId(question) === referenceId;
+    return qualificationOk && difficultyOk && topicOk && referenceOk;
   }
 
   function matchingQuestions() {
     var qualification = selectedQualification();
     var difficulties = selectedDifficulties();
     var topic = topicSelect.value || "All";
+    var referenceId = referenceSelect.value || "All";
     var matches = [];
     var questions = bank.questions || [];
 
     for (var i = 0; i < questions.length; i++) {
-      if (questionMatches(questions[i], qualification, difficulties, topic)) {
+      if (questionMatches(questions[i], qualification, difficulties, topic, referenceId)) {
         matches.push(questions[i]);
       }
     }
@@ -325,7 +434,7 @@
     if (count === 0) {
       emptyMessageEl.hidden = false;
       emptyMessageEl.textContent =
-        "No sample questions match those filters. Try All qualifications, another difficulty, or All topics.";
+        "No sample questions match those filters. Try All qualifications, another difficulty, All topics, or All references.";
       startButton.disabled = true;
     } else {
       emptyMessageEl.hidden = true;
@@ -1554,6 +1663,7 @@
       qualification: selectedQualification(),
       difficulty: selectedDifficulties(),
       topic: topicSelect.value || "All",
+      reference: referenceSelect.value || "All",
       limit: limitSelect.value || "all"
     };
   }
@@ -1577,7 +1687,8 @@
     var data = filters || {};
     var difficulty = Array.isArray(data.difficulty) ? data.difficulty.join(", ") : (data.difficulty || "all");
     var limit = data.limit && data.limit !== "all" ? data.limit : "all";
-    return (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") + " · limit " + limit;
+    return (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") +
+      " · " + (data.reference || "All") + " · limit " + limit;
   }
 
   function buildAttemptPayload(result) {
@@ -1590,7 +1701,8 @@
         given: item.given == null ? null : item.given,
         topic: item.question.topic || null,
         difficulty: item.question.difficulty || null,
-        qualifications: item.question.qualifications || []
+        qualifications: item.question.qualifications || [],
+        referenceId: item.question.referenceId || null
       });
     }
 
@@ -2135,7 +2247,7 @@
       html += "<p><span class=\"review-label\">Explanation:</span> " +
         escapeHtml(q.explanation) + "</p>";
       html += "<p><span class=\"review-label\">Reference:</span> " +
-        escapeHtml(q.reference) + "</p>";
+        referenceHtml(q) + "</p>";
       html += "</article>";
     }
 
@@ -2188,18 +2300,27 @@
 
     bankLoading = true;
     setStatus("Loading the sample question bank…");
-    fetch(QUESTION_BANK_URL)
-      .then(function (response) {
+    Promise.all([
+      fetch(QUESTION_BANK_URL).then(function (response) {
         if (!response.ok) {
           throw new Error("Could not load " + QUESTION_BANK_URL + " (HTTP " + response.status + ")");
         }
         return response.json();
+      }),
+      fetch(REFERENCES_URL).then(function (response) {
+        if (!response.ok) {
+          throw new Error("Could not load " + REFERENCES_URL + " (HTTP " + response.status + ")");
+        }
+        return response.json();
       })
-      .then(function (data) {
-        bank = data;
+    ])
+      .then(function (results) {
+        bank = results[0];
+        referenceLibrary = (results[1] && results[1].references) || [];
         bankLoaded = true;
         bankLoading = false;
         validateQuestionImages(bank.questions || []);
+        validateQuestionReferences(bank.questions || []);
         buildFilterControls();
         showSetup();
       })
