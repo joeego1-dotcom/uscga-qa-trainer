@@ -172,7 +172,7 @@ How to add an image:
 3. Add an `image` object to the question with `src` and `alt`.
 4. Keep the file small. Aim for under 500 KB. PNG, JPG, SVG, and WebP are fine.
 5. Write alt text that describes what the picture shows, not just "image" or "diagram".
-6. Reload the quiz. Click or tap the image, or focus it and press Enter, to open the full-size file in a new tab.
+6. Reload the quiz. Click or tap the image, or focus it and press Enter, to open an in-page lightbox. Close it with the X button, Esc, or the dark backdrop.
 
 If the file is missing, the quiz still works and shows the alt text plus a short note.
 

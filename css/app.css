@@ -218,11 +218,87 @@ main,
 .question-image-link {
   display: block;
   max-width: 420px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
 }
 
 .question-image-link:focus {
   outline: 3px solid var(--gold);
   outline-offset: 3px;
+}
+
+body.lightbox-open {
+  overflow: hidden;
+}
+
+.image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.image-lightbox[hidden] {
+  display: none;
+}
+
+.image-lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 38, 60, 0.78);
+}
+
+.image-lightbox-dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: min(96vw, 960px);
+  max-height: 92vh;
+  padding: 3rem 1rem 1rem;
+  background: #fff;
+  border-radius: 10px;
+}
+
+.image-lightbox-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.image-lightbox-close:focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.image-lightbox img {
+  display: block;
+  width: min(86vw, 820px);
+  max-width: 100%;
+  max-height: calc(92vh - 7rem);
+  height: auto;
+}
+
+.image-lightbox-caption {
+  margin: 0.75rem 0 0;
+  text-align: center;
+  color: var(--text);
 }
 
 .question-image figcaption,

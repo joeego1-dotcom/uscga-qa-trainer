@@ -46,6 +46,11 @@
   var saveStatusEl = document.getElementById("saveStatus");
   var recentAttemptsNoteEl = document.getElementById("recentAttemptsNote");
   var recentAttemptsListEl = document.getElementById("recentAttemptsList");
+  var imageLightboxEl = document.getElementById("imageLightbox");
+  var imageLightboxImgEl = document.getElementById("imageLightboxImg");
+  var imageLightboxCaptionEl = document.getElementById("imageLightboxCaption");
+  var imageLightboxCloseEl = document.getElementById("imageLightboxClose");
+  var lightboxOpener = null;
 
   function setStatus(message, isError) {
     statusEl.hidden = !message;
@@ -781,6 +786,56 @@
     });
   }
 
+  function openImageLightbox(opener) {
+    if (!opener || !imageLightboxEl) {
+      return;
+    }
+    var src = opener.getAttribute("data-image-src");
+    var alt = opener.getAttribute("data-image-alt") || "Question image";
+    var caption = opener.getAttribute("data-image-caption") || alt;
+    if (!isSafeImageSrc(src)) {
+      return;
+    }
+    lightboxOpener = opener;
+    imageLightboxImgEl.src = src;
+    imageLightboxImgEl.alt = alt;
+    imageLightboxCaptionEl.textContent = caption;
+    imageLightboxEl.hidden = false;
+    document.body.classList.add("lightbox-open");
+    imageLightboxCloseEl.focus();
+  }
+
+  function closeImageLightbox() {
+    if (!imageLightboxEl || imageLightboxEl.hidden) {
+      return;
+    }
+    imageLightboxEl.hidden = true;
+    document.body.classList.remove("lightbox-open");
+    imageLightboxImgEl.removeAttribute("src");
+    if (lightboxOpener && typeof lightboxOpener.focus === "function") {
+      lightboxOpener.focus();
+    }
+    lightboxOpener = null;
+  }
+
+  function bindReviewImageControls() {
+    var reviewImgs = reviewListEl.querySelectorAll(".question-image img");
+    for (var r = 0; r < reviewImgs.length; r++) {
+      (function (img) {
+        var fallback = img.parentNode.nextElementSibling;
+        if (fallback) {
+          bindImageFallback(img, fallback);
+        }
+      })(reviewImgs[r]);
+    }
+    var reviewLinks = reviewListEl.querySelectorAll(".question-image-link");
+    for (var i = 0; i < reviewLinks.length; i++) {
+      reviewLinks[i].addEventListener("click", function (event) {
+        openImageLightbox(event.currentTarget);
+      });
+    }
+  }
+
   function buildImageFigure(image) {
     var figure = document.createElement("figure");
     figure.className = "question-image";
@@ -797,18 +852,22 @@
       return figure;
     }
 
-    var link = document.createElement("a");
+    var link = document.createElement("button");
+    link.type = "button";
     link.className = "question-image-link";
-    link.href = image.src;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.setAttribute("aria-label", "Open full-size image: " + alt);
+    link.setAttribute("aria-label", "View larger image: " + alt);
+    link.setAttribute("data-image-src", image.src);
+    link.setAttribute("data-image-alt", alt);
+    link.setAttribute("data-image-caption", image.caption || alt);
 
     var img = document.createElement("img");
     img.src = image.src;
     img.alt = alt;
     bindImageFallback(img, fallback);
     link.appendChild(img);
+    link.addEventListener("click", function () {
+      openImageLightbox(link);
+    });
     figure.appendChild(link);
 
     if (image.caption) {
@@ -836,10 +895,12 @@
     }
 
     var html = '<figure class="question-image">';
-    html += '<a class="question-image-link" href="' + escapeHtml(image.src) +
-      '" target="_blank" rel="noopener" aria-label="Open full-size image: ' + escapeHtml(alt) + '">';
+    html += '<button type="button" class="question-image-link" data-image-src="' + escapeHtml(image.src) +
+      '" data-image-alt="' + escapeHtml(alt) +
+      '" data-image-caption="' + escapeHtml(image.caption || alt) +
+      '" aria-label="View larger image: ' + escapeHtml(alt) + '">';
     html += '<img src="' + escapeHtml(image.src) + '" alt="' + escapeHtml(alt) + '">';
-    html += "</a>";
+    html += "</button>";
     html += '<p class="question-image-missing" hidden>' + escapeHtml(alt) +
       ". The image file is missing, but the quiz can continue.</p>";
     if (image.caption) {
@@ -1159,15 +1220,7 @@
     }
 
     reviewListEl.innerHTML = html;
-    var reviewImgs = reviewListEl.querySelectorAll(".question-image img");
-    for (var r = 0; r < reviewImgs.length; r++) {
-      (function (img) {
-        var fallback = img.parentNode.nextElementSibling;
-        if (fallback) {
-          bindImageFallback(img, fallback);
-        }
-      })(reviewImgs[r]);
-    }
+    bindReviewImageControls();
     setupEl.hidden = true;
     surveyEl.hidden = true;
     resultsEl.hidden = false;
@@ -1252,6 +1305,27 @@
 
   signInButton.addEventListener("click", startGoogleSignIn);
   signOutButton.addEventListener("click", signOut);
+
+  imageLightboxCloseEl.addEventListener("click", closeImageLightbox);
+  imageLightboxEl.addEventListener("click", function (event) {
+    if (event.target && event.target.getAttribute("data-lightbox-close") === "true") {
+      closeImageLightbox();
+    }
+  });
+  document.addEventListener("keydown", function (event) {
+    if (imageLightboxEl.hidden) {
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeImageLightbox();
+      return;
+    }
+    if (event.key === "Tab") {
+      event.preventDefault();
+      imageLightboxCloseEl.focus();
+    }
+  });
 
   document.addEventListener("DOMContentLoaded", initAuth);
 })();

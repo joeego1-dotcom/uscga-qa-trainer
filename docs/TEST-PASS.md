@@ -193,7 +193,12 @@ The SQL Editor can see both users' rows because it runs as the project owner. Th
 - [ ] Start **All + all difficulties + topic Aids to navigation**. The quiz has **4** questions.
 - [ ] At least one question shows a buoy diagram above the choices.
 - [ ] The image fits the quiz width on a desktop window and on a narrow phone-width window.
-- [ ] Click or tap the image, or focus it and press Enter. The full-size file opens in a new tab.
+- [ ] Click or tap the image, or focus it and press Enter. An in-page lightbox opens. The page does not navigate away and no new tab opens.
+- [ ] The lightbox shows a large image scaled to fit the viewport, plus the caption or alt text.
+- [ ] A clearly visible Close (X) button is present. Clicking Close, pressing Esc, or clicking the dark backdrop closes the lightbox.
+- [ ] After the lightbox closes, focus returns to the image that opened it, and any quiz answers already chosen are still selected.
+- [ ] The same lightbox open/close checks work from the results review image.
+- [ ] On a narrow phone-width window, the lightbox and Close button remain usable.
 - [ ] Finish the quiz. The review shows the same image with the question.
 - [ ] Temporarily rename `images/red-nun-buoy.svg`, reload, and open the red-nun image question. The quiz still works and shows the alt text plus a missing-image note.
 - [ ] Restore the file name `images/red-nun-buoy.svg` after that check.

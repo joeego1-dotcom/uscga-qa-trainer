@@ -101,6 +101,15 @@
     </section>
   </main>
 
+  <div id="imageLightbox" class="image-lightbox" hidden>
+    <div class="image-lightbox-backdrop" data-lightbox-close="true"></div>
+    <div class="image-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="imageLightboxCaption">
+      <button type="button" id="imageLightboxClose" class="image-lightbox-close" aria-label="Close image">×</button>
+      <img id="imageLightboxImg" alt="">
+      <p id="imageLightboxCaption" class="image-lightbox-caption"></p>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <p>Step 6 prototype. Questions load from <code>questions/sample.json</code>.</p>
   </footer>
