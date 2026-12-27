@@ -357,6 +357,7 @@ Use `auxair.d07@gmail.com`. That account must already be an active non-admin mem
 - [ ] On a narrow phone-width window, the filter row wraps and remains usable.
 - [ ] Changing a filter still updates the match count.
 - [ ] An empty match still shows the friendly message and keeps **Start quiz** disabled.
+- [ ] Open the Difficulty panel, then click Qualification, Topic, Questions, **Start quiz**, or a blank area. The Difficulty panel closes. Toggling a checkbox inside the panel leaves it open. Esc closes the panel and returns focus to the Difficulty control.
 
 ### Show more
 

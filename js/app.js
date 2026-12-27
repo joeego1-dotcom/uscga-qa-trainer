@@ -40,6 +40,7 @@
   var qualificationSelect = document.getElementById("qualificationSelect");
   var difficultyOptionsEl = document.getElementById("difficultyOptions");
   var difficultySummaryEl = document.getElementById("difficultySummary");
+  var difficultyDetailsEl = document.getElementById("difficultyDetails");
   var setupTabsEl = document.getElementById("setupTabs");
   var tabQuizEl = document.getElementById("tabQuiz");
   var tabProgressEl = document.getElementById("tabProgress");
@@ -182,6 +183,32 @@
     option.value = value;
     option.textContent = label;
     select.appendChild(option);
+  }
+
+  function customDropdowns() {
+    return document.querySelectorAll("details.compact-details");
+  }
+
+  function syncDropdownExpanded(details) {
+    var summary = details.querySelector("summary");
+    if (summary) {
+      summary.setAttribute("aria-expanded", details.open ? "true" : "false");
+    }
+  }
+
+  function closeCustomDropdowns(except) {
+    var list = customDropdowns();
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i] !== except && list[i].open) {
+        list[i].open = false;
+      }
+      syncDropdownExpanded(list[i]);
+    }
+  }
+
+  function dropdownContains(details, node) {
+    return !!(details && node && details.contains(node));
   }
 
   function updateDifficultySummary() {
@@ -2189,6 +2216,69 @@
   filterForm.addEventListener("change", function () {
     updateDifficultySummary();
     updateMatchSummary();
+  });
+
+  function watchCustomDropdown(details) {
+    function syncOpenState() {
+      if (details.open) {
+        closeCustomDropdowns(details);
+      }
+      syncDropdownExpanded(details);
+    }
+    details.addEventListener("toggle", syncOpenState);
+    if (window.MutationObserver) {
+      new MutationObserver(syncOpenState).observe(details, {
+        attributes: true,
+        attributeFilter: ["open"]
+      });
+    }
+  }
+
+  watchCustomDropdown(difficultyDetailsEl);
+
+  document.addEventListener("pointerdown", function (event) {
+    var list = customDropdowns();
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].open && !dropdownContains(list[i], event.target)) {
+        list[i].open = false;
+        syncDropdownExpanded(list[i]);
+      }
+    }
+  });
+
+  document.addEventListener("focusin", function (event) {
+    var list = customDropdowns();
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].open && !dropdownContains(list[i], event.target)) {
+        list[i].open = false;
+        syncDropdownExpanded(list[i]);
+      }
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") {
+      return;
+    }
+    var list = customDropdowns();
+    var i;
+    var closed = false;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].open) {
+        var summary = list[i].querySelector("summary");
+        list[i].open = false;
+        syncDropdownExpanded(list[i]);
+        if (summary) {
+          summary.focus();
+        }
+        closed = true;
+      }
+    }
+    if (closed) {
+      event.preventDefault();
+    }
   });
   filterForm.addEventListener("submit", function (event) {
     event.preventDefault();
