@@ -13,7 +13,7 @@ The current sample bank has **16** questions. Filter option lists are built from
 - Topics: All topics, plus the topic names present in the bank
 - References: All references, plus the titles used by the bank
 
-Leave **Number of questions** on **All matching questions** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave **Reference** on **All references** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
+Leave **# of Questions** on **All matching** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave **Reference** on **All references** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
 
 Use Google accounts that are listed as test users on the Google OAuth app. The Google app is in Testing mode.
 
@@ -353,12 +353,14 @@ Use `auxair.d07@gmail.com`. That account must already be an active non-admin mem
 
 ### Compact filter row
 
-- [ ] Qualification, topic, difficulty, and question count sit on one compact row with **Start quiz**.
+- [ ] Qualification, topic, difficulty, and **# of Questions** sit on one compact row with **Start quiz**.
 - [ ] On a typical laptop screen, the Quiz tab fits without scrolling.
 - [ ] On a narrow phone-width window, the filter row wraps and remains usable.
 - [ ] Changing a filter still updates the match count.
 - [ ] An empty match still shows the friendly message and keeps **Start quiz** disabled.
-- [ ] Open the Difficulty panel, then click Qualification, Topic, Questions, **Start quiz**, or a blank area. The Difficulty panel closes. Toggling a checkbox inside the panel leaves it open. Esc closes the panel and returns focus to the Difficulty control.
+- [ ] The Difficulty trigger matches the other filter fields: same border, radius, height, padding, font, background, chevron, and focus ring.
+- [ ] The question-count filter label is **# of Questions**.
+- [ ] Open the Difficulty panel, then click Qualification, Topic, # of Questions, **Start quiz**, or a blank area. The Difficulty panel closes. Toggling a checkbox inside the panel leaves it open. Esc closes the panel and returns focus to the Difficulty control.
 
 ### Show more
 
@@ -406,7 +408,8 @@ The current sample bank should show:
 
 Sign in with an allowlisted Google account.
 
-- [ ] The compact filter row includes a **Reference** dropdown.
+- [ ] The compact filter row includes a **Reference** dropdown that matches the other filter fields.
+- [ ] The question-count filter label is **# of Questions**.
 - [ ] The default choice is **All references**.
 - [ ] The dropdown lists **Example: Aircrew Guide**, **Example: Boat Crew Handbook**, and **Example: Navigation Rules**.
 - [ ] With **All references**, the page still says **16 questions match these filters.**
