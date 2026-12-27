@@ -176,6 +176,35 @@ main,
   margin-top: 0.5rem;
 }
 
+.progress-summary,
+.progress-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+}
+
+.progress-table th,
+.progress-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.35rem 0.4rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.progress-weak td {
+  background: #fff6dd;
+  font-weight: 600;
+}
+
+.member-progress {
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 0;
+}
+
+.member-progress p {
+  margin: 0.2rem 0;
+}
+
 .match-count {
   font-weight: 700;
   color: var(--navy-dark);

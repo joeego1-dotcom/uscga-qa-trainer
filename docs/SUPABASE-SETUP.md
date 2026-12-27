@@ -159,6 +159,25 @@ The request email is taken from the verified Google JWT (`auth.jwt()->>'email'`)
 5. Denial stores an optional review note. The requester can submit a new request.
 6. An inactive member still sees the refusal message and is told to contact an admin.
 
+## Step 8 — progress views
+
+Run this after migrations `0001`, `0002`, and `0003`. The owner applies it in the SQL Editor. Do not apply it from the app.
+
+### 7. Run the progress migration
+
+1. Open **SQL Editor**.
+2. Paste the contents of `supabase/migrations/0004_progress_views.sql`.
+3. Click **Run**.
+4. Confirm the result is success. The file is safe to run again.
+
+This migration:
+
+- adds an admin SELECT policy on `public.quiz_attempts` using `public.is_admin()`
+- keeps the existing own-row SELECT and INSERT policies
+- creates `public.progress_attempts`, a security-invoker view over `quiz_attempts`
+
+A signed-in member can still read only their own attempts. An admin can read every attempt. New quiz saves also store `topic`, `difficulty`, and `qualifications` on each answer object. Older attempts without those keys still count in attempt totals.
+
 ## Production later
 
-Repeat the same steps on a production Supabase project: run all three migrations, add real member rows, and keep using the publishable key in `js/config.js`. Never put a secret or `service_role` key in this repository.
+Repeat the same steps on a production Supabase project: run all four migrations, add real member rows, and keep using the publishable key in `js/config.js`. Never put a secret or `service_role` key in this repository.

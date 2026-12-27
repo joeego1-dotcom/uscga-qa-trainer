@@ -21,6 +21,7 @@ This repository is a static site. It loads a sample question bank and runs a qui
 - If no questions match, the page shows a friendly message instead of an empty quiz.
 - You can optionally limit the number of questions. The matching questions are shuffled first.
 - When a quiz finishes, the app saves one attempt and lists the last 10 attempts on the setup screen.
+- Active members see **My progress**. Admins also see **Member progress**.
 - `docs/question-schema.md` documents the JSON schema.
 - `docs/SUPABASE-SETUP.md` documents the allowlist, attempts, and access-request migrations.
 - `docs/TEST-PASS.md` is the manual browser checklist.
@@ -93,6 +94,12 @@ Step 7 adds `public.access_requests`. Run `supabase/migrations/0003_access_reque
 
 A signed-in non-member can request access. The request email comes from the verified Google session. An admin reviews pending requests on the setup screen.
 
+## Progress views
+
+Step 8 adds **My progress** for active members and **Member progress** for admins. Run `supabase/migrations/0004_progress_views.sql` in the SQL Editor after the earlier migrations. Follow [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
+
+New attempts store topic, difficulty, and qualifications on each answer. Older attempts without that detail still count in totals.
+
 ## GitHub Pages (GitHub Free, public repo)
 
 Do not turn Pages on until the current step has a recorded **TEST PASS**. These settings are manual; this repository does not change them.
@@ -119,8 +126,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 4. **Step 4:** USCGA member allowlist.
 5. **Step 5:** saved quiz attempts.
 6. **Step 6:** question images.
-7. **Step 7 (this change):** access requests.
-8. Progress and instructor views.
+7. **Step 7:** access requests.
+8. **Step 8 (this change):** progress views.
 9. Question import.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.

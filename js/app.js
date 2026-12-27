@@ -1,6 +1,6 @@
-/* USCGA Q&A Trainer — Step 7
+/* USCGA Q&A Trainer — Step 8
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
- * saved attempts, and optional question images.
+ * saved attempts, question images, and progress views.
  */
 
 (function () {
@@ -9,6 +9,7 @@
   var STUB_STORAGE_KEY = "uscga-qa-trainer-auth-stub";
   var STUB_ATTEMPTS_KEY = "uscga-qa-trainer-stub-attempts";
   var STUB_REQUESTS_KEY = "uscga-qa-trainer-stub-requests";
+  var STUB_ADMIN_PROGRESS_KEY = "uscga-qa-trainer-stub-admin-progress";
   var INACTIVE_MESSAGE = "Your account isn't on the USCGA member allowlist. Contact your admin.";
   var ALLOWED_QUALIFICATIONS = ["Crew", "Coxswain", "Aircrew"];
   var bank = null;
@@ -66,6 +67,11 @@
   var adminRequestsTitleEl = document.getElementById("adminRequestsTitle");
   var adminRequestsNoteEl = document.getElementById("adminRequestsNote");
   var adminRequestsListEl = document.getElementById("adminRequestsList");
+  var myProgressNoteEl = document.getElementById("myProgressNote");
+  var myProgressBodyEl = document.getElementById("myProgressBody");
+  var adminProgressEl = document.getElementById("adminProgress");
+  var adminProgressNoteEl = document.getElementById("adminProgressNote");
+  var adminProgressListEl = document.getElementById("adminProgressList");
 
   function setStatus(message, isError) {
     statusEl.hidden = !message;
@@ -325,6 +331,9 @@
     if (adminRequestsEl) {
       adminRequestsEl.hidden = true;
     }
+    if (adminProgressEl) {
+      adminProgressEl.hidden = true;
+    }
     authBarEl.hidden = true;
     authEmailEl.textContent = "";
     signInEl.hidden = false;
@@ -363,7 +372,9 @@
     setupEl.hidden = false;
     updateMatchSummary();
     loadRecentAttempts();
+    loadMyProgress();
     loadAdminRequests();
+    loadAdminProgress();
     setStatus("");
     window.scrollTo(0, 0);
   }
@@ -1477,7 +1488,10 @@
       answers.push({
         id: item.question.id,
         correct: item.correct,
-        given: item.given == null ? null : item.given
+        given: item.given == null ? null : item.given,
+        topic: item.question.topic || null,
+        difficulty: item.question.difficulty || null,
+        qualifications: item.question.qualifications || []
       });
     }
 
@@ -1507,7 +1521,7 @@
   }
 
   function writeStubAttempts(attempts) {
-    window.sessionStorage.setItem(STUB_ATTEMPTS_KEY, JSON.stringify(attempts.slice(0, 10)));
+    window.sessionStorage.setItem(STUB_ATTEMPTS_KEY, JSON.stringify(attempts.slice(0, 50)));
   }
 
   function setSaveStatus(message, kind) {
@@ -1568,10 +1582,392 @@
     recentAttemptsListEl.innerHTML = html;
   }
 
+  function emptyBucketMap() {
+    return {};
+  }
+
+  function addBucket(map, key, correct) {
+    if (!key) {
+      return;
+    }
+    if (!map[key]) {
+      map[key] = { correct: 0, total: 0 };
+    }
+    map[key].total += 1;
+    if (correct) {
+      map[key].correct += 1;
+    }
+  }
+
+  function bucketAccuracy(bucket) {
+    if (!bucket || !bucket.total) {
+      return 0;
+    }
+    return Math.round((bucket.correct / bucket.total) * 1000) / 10;
+  }
+
+  function sortedBucketKeys(map) {
+    return Object.keys(map).sort(function (a, b) {
+      return a.localeCompare(b);
+    });
+  }
+
+  function summarizeProgress(attempts) {
+    var summary = {
+      attemptCount: attempts.length,
+      lastAttempt: null,
+      bestScore: null,
+      latestScore: null,
+      byTopic: emptyBucketMap(),
+      byQualification: emptyBucketMap(),
+      byDifficulty: emptyBucketMap(),
+      detailedAnswers: 0,
+      undetailedAttempts: 0
+    };
+    var newest = null;
+    var i;
+    var j;
+
+    for (i = 0; i < attempts.length; i++) {
+      var attempt = attempts[i];
+      var score = attempt.score_pct == null ? null : Number(attempt.score_pct);
+      if (score != null && !isNaN(score)) {
+        if (summary.bestScore == null || score > summary.bestScore) {
+          summary.bestScore = score;
+        }
+      }
+      if (!newest || new Date(attempt.completed_at) > new Date(newest.completed_at)) {
+        newest = attempt;
+      }
+
+      var answers = Array.isArray(attempt.answers) ? attempt.answers : [];
+      var detailed = false;
+      for (j = 0; j < answers.length; j++) {
+        var answer = answers[j] || {};
+        if (!answer.topic && !answer.difficulty && !(answer.qualifications && answer.qualifications.length)) {
+          continue;
+        }
+        detailed = true;
+        summary.detailedAnswers += 1;
+        addBucket(summary.byTopic, answer.topic, !!answer.correct);
+        addBucket(summary.byDifficulty, answer.difficulty, !!answer.correct);
+        var quals = answer.qualifications || [];
+        var q;
+        for (q = 0; q < quals.length; q++) {
+          addBucket(summary.byQualification, quals[q], !!answer.correct);
+        }
+      }
+      if (!detailed) {
+        summary.undetailedAttempts += 1;
+      }
+    }
+
+    if (newest) {
+      summary.lastAttempt = newest.completed_at;
+      summary.latestScore = newest.score_pct == null ? null : Number(newest.score_pct);
+    }
+    return summary;
+  }
+
+  function weakestTopicNames(byTopic) {
+    var keys = Object.keys(byTopic);
+    if (keys.length < 2) {
+      return [];
+    }
+    var lowest = null;
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var accuracy = bucketAccuracy(byTopic[keys[i]]);
+      if (lowest == null || accuracy < lowest) {
+        lowest = accuracy;
+      }
+    }
+    var weak = [];
+    for (i = 0; i < keys.length; i++) {
+      if (bucketAccuracy(byTopic[keys[i]]) === lowest) {
+        weak.push(keys[i]);
+      }
+    }
+    return weak.sort();
+  }
+
+  function progressTableHtml(title, map, weakNames) {
+    var keys = sortedBucketKeys(map);
+    var html = "<h4>" + escapeHtml(title) + "</h4>";
+    if (!keys.length) {
+      return html + "<p class=\"setup-help\">No detailed answers yet.</p>";
+    }
+    html += '<table class="progress-table"><thead><tr><th>Name</th><th>Correct</th><th>Accuracy</th></tr></thead><tbody>';
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var bucket = map[key];
+      var weak = weakNames && weakNames.indexOf(key) !== -1;
+      html += '<tr' + (weak ? ' class="progress-weak"' : "") + ">";
+      html += "<td>" + escapeHtml(key) + (weak ? " (weakest)" : "") + "</td>";
+      html += "<td>" + bucket.correct + " / " + bucket.total + "</td>";
+      html += "<td>" + bucketAccuracy(bucket) + "%</td>";
+      html += "</tr>";
+    }
+    html += "</tbody></table>";
+    return html;
+  }
+
+  function renderProgressSummary(summary) {
+    if (!summary.attemptCount) {
+      return "<p class=\"setup-help\">No saved attempts yet.</p>";
+    }
+
+    var html = '<div class="progress-summary">';
+    html += "<p>Attempts: " + summary.attemptCount + "</p>";
+    html += "<p>Last attempt: " + escapeHtml(formatAttemptDate(summary.lastAttempt)) + "</p>";
+    html += "<p>Best score: " + (summary.bestScore == null ? "(none)" : escapeHtml(String(summary.bestScore)) + "%") + "</p>";
+    html += "<p>Latest score: " + (summary.latestScore == null ? "(none)" : escapeHtml(String(summary.latestScore)) + "%") + "</p>";
+    html += "</div>";
+
+    var weak = weakestTopicNames(summary.byTopic);
+    if (weak.length) {
+      html += "<p>Weakest topic" + (weak.length === 1 ? "" : "s") + ": " + escapeHtml(weak.join(", ")) + "</p>";
+    }
+    if (summary.undetailedAttempts) {
+      html += "<p class=\"setup-help\">" + summary.undetailedAttempts +
+        " older attempt" + (summary.undetailedAttempts === 1 ? "" : "s") +
+        " count toward totals only, because they have no per-question topic detail.</p>";
+    }
+    html += progressTableHtml("By topic", summary.byTopic, weak);
+    html += progressTableHtml("By qualification", summary.byQualification);
+    html += progressTableHtml("By difficulty", summary.byDifficulty);
+    return html;
+  }
+
+  function renderMyProgress(attempts, note) {
+    myProgressNoteEl.textContent = note || "";
+    myProgressBodyEl.innerHTML = renderProgressSummary(summarizeProgress(attempts || []));
+  }
+
+  function readProgressAttempts() {
+    if (authStubRequested()) {
+      return Promise.resolve(readStubAttempts());
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Sign-in is not available. Reload the page and try again."));
+    }
+
+    return supabaseClient
+      .from("progress_attempts")
+      .select("email, completed_at, question_count, correct_count, score_pct, answers")
+      .order("completed_at", { ascending: false })
+      .then(function (result) {
+        if (!result.error) {
+          return result.data || [];
+        }
+        return supabaseClient
+          .from("quiz_attempts")
+          .select("email, completed_at, question_count, correct_count, score_pct, answers")
+          .order("completed_at", { ascending: false })
+          .then(function (fallback) {
+            if (fallback.error) {
+              throw new Error(fallback.error.message || "Could not load progress.");
+            }
+            return fallback.data || [];
+          });
+      });
+  }
+
+  function loadMyProgress() {
+    myProgressNoteEl.textContent = "Loading progress…";
+    myProgressBodyEl.innerHTML = "";
+    readProgressAttempts()
+      .then(function (attempts) {
+        var own = attempts;
+        if (authStubRequested()) {
+          renderMyProgress(own, "Stub progress uses attempts saved in this browser tab only.");
+          return;
+        }
+        var email = currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : "";
+        var filtered = [];
+        var i;
+        for (i = 0; i < own.length; i++) {
+          if (!own[i].email || String(own[i].email).toLowerCase() === email) {
+            filtered.push(own[i]);
+          }
+        }
+        renderMyProgress(filtered, "");
+      })
+      .catch(function () {
+        renderMyProgress([], "Could not load progress.");
+      });
+  }
+
+  function seedStubAdminProgress() {
+    if (window.sessionStorage.getItem(STUB_ADMIN_PROGRESS_KEY)) {
+      return;
+    }
+    var payload = {
+      members: [
+        {
+          email: "stub.user@example.com",
+          display_name: "Stub Admin",
+          qualifications: ["Crew"],
+          role: "admin",
+          active: true
+        },
+        {
+          email: "crew.member@example.com",
+          display_name: "Stub Crew Member",
+          qualifications: ["Crew", "Coxswain"],
+          role: "member",
+          active: true
+        }
+      ],
+      attempts: [
+        {
+          email: "crew.member@example.com",
+          completed_at: "2026-12-20T15:00:00.000Z",
+          question_count: 2,
+          correct_count: 1,
+          score_pct: 50,
+          answers: [
+            { id: "sample-mc-pfd", correct: true, topic: "Personal flotation", difficulty: "basic", qualifications: ["Crew"] },
+            { id: "sample-tf-alcohol", correct: false, topic: "Safe operation", difficulty: "basic", qualifications: ["Crew", "Coxswain"] }
+          ]
+        },
+        {
+          email: "crew.member@example.com",
+          completed_at: "2026-12-18T15:00:00.000Z",
+          question_count: 3,
+          correct_count: 2,
+          score_pct: 66.7,
+          answers: [
+            { id: "old-1", correct: true },
+            { id: "old-2", correct: true },
+            { id: "old-3", correct: false }
+          ]
+        }
+      ]
+    };
+    window.sessionStorage.setItem(STUB_ADMIN_PROGRESS_KEY, JSON.stringify(payload));
+  }
+
+  function readStubAdminProgress() {
+    seedStubAdminProgress();
+    try {
+      return JSON.parse(window.sessionStorage.getItem(STUB_ADMIN_PROGRESS_KEY) || "{}");
+    } catch (error) {
+      return { members: [], attempts: [] };
+    }
+  }
+
+  function attemptsForEmail(attempts, email) {
+    var matched = [];
+    var i;
+    var target = String(email || "").toLowerCase();
+    for (i = 0; i < attempts.length; i++) {
+      if (String(attempts[i].email || "").toLowerCase() === target) {
+        matched.push(attempts[i]);
+      }
+    }
+    return matched;
+  }
+
+  function averageScore(attempts) {
+    if (!attempts.length) {
+      return null;
+    }
+    var total = 0;
+    var count = 0;
+    var i;
+    for (i = 0; i < attempts.length; i++) {
+      if (attempts[i].score_pct != null && !isNaN(Number(attempts[i].score_pct))) {
+        total += Number(attempts[i].score_pct);
+        count += 1;
+      }
+    }
+    return count ? Math.round((total / count) * 10) / 10 : null;
+  }
+
+  function renderAdminProgress(members, attempts, note) {
+    if (!isAdminMember(currentMember)) {
+      adminProgressEl.hidden = true;
+      return;
+    }
+    adminProgressEl.hidden = false;
+    adminProgressNoteEl.textContent = note || "";
+    if (!members.length) {
+      adminProgressListEl.innerHTML = "<p class=\"setup-help\">No members found.</p>";
+      return;
+    }
+
+    var html = "";
+    var i;
+    for (i = 0; i < members.length; i++) {
+      var member = members[i];
+      var memberAttempts = attemptsForEmail(attempts, member.email);
+      var summary = summarizeProgress(memberAttempts);
+      html += '<article class="member-progress" data-member-email="' + escapeHtml(member.email) + '">';
+      html += "<p><strong>" + escapeHtml(member.display_name || member.email) + "</strong></p>";
+      html += "<p>" + escapeHtml(member.email) + "</p>";
+      html += "<p>Qualifications: " + escapeHtml((member.qualifications || []).join(", ") || "(none)") + "</p>";
+      html += "<p>Attempts: " + summary.attemptCount +
+        " · Average: " + (averageScore(memberAttempts) == null ? "(none)" : averageScore(memberAttempts) + "%") +
+        " · Last attempt: " + (summary.lastAttempt ? escapeHtml(formatAttemptDate(summary.lastAttempt)) : "(none)") +
+        "</p>";
+      html += '<button type="button" class="restart-button" data-progress-expand="' +
+        escapeHtml(member.email) + '">Show topic breakdown</button>';
+      html += '<div class="member-progress-detail" hidden></div>';
+      html += "</article>";
+    }
+    adminProgressListEl.innerHTML = html;
+    adminProgressListEl._attempts = attempts;
+  }
+
+  function loadAdminProgress() {
+    if (!isAdminMember(currentMember)) {
+      adminProgressEl.hidden = true;
+      return;
+    }
+
+    if (authStubRequested()) {
+      var stub = readStubAdminProgress();
+      var attempts = (stub.attempts || []).concat(readStubAttempts().map(function (attempt) {
+        attempt.email = attempt.email || "stub.user@example.com";
+        return attempt;
+      }));
+      renderAdminProgress(stub.members || [], attempts, "Stub member progress stays in this browser tab only.");
+      return;
+    }
+
+    if (!supabaseClient) {
+      renderAdminProgress([], [], "Could not load member progress.");
+      return;
+    }
+
+    adminProgressEl.hidden = false;
+    adminProgressNoteEl.textContent = "Loading member progress…";
+    adminProgressListEl.innerHTML = "";
+
+    Promise.all([
+      supabaseClient
+        .from("members")
+        .select("email, display_name, qualifications, role, active")
+        .order("email", { ascending: true }),
+      readProgressAttempts()
+    ]).then(function (results) {
+      var memberResult = results[0];
+      if (memberResult.error) {
+        renderAdminProgress([], [], memberResult.error.message || "Could not load members.");
+        return;
+      }
+      renderAdminProgress(memberResult.data || [], results[1] || [], "");
+    }).catch(function () {
+      renderAdminProgress([], [], "Could not load member progress.");
+    });
+  }
+
   function loadRecentAttempts() {
     if (authStubRequested()) {
       renderRecentAttempts(
-        readStubAttempts(),
+        readStubAttempts().slice(0, 10),
         "Stub attempts stay in this browser tab only. They are not saved to Supabase."
       );
       return;
@@ -1726,6 +2122,30 @@
   signInButton.addEventListener("click", startGoogleSignIn);
   signOutButton.addEventListener("click", signOut);
   accessRequestForm.addEventListener("submit", submitAccessRequest);
+  adminProgressListEl.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest("[data-progress-expand]") : null;
+    if (!button) {
+      return;
+    }
+    var card = button.closest(".member-progress");
+    if (!card) {
+      return;
+    }
+    var detail = card.querySelector(".member-progress-detail");
+    var email = button.getAttribute("data-progress-expand");
+    var attempts = attemptsForEmail(adminProgressListEl._attempts || [], email);
+    var summary = summarizeProgress(attempts);
+    if (detail.hidden) {
+      detail.hidden = false;
+      detail.innerHTML = progressTableHtml("By topic", summary.byTopic, weakestTopicNames(summary.byTopic));
+      button.textContent = "Hide topic breakdown";
+    } else {
+      detail.hidden = true;
+      detail.innerHTML = "";
+      button.textContent = "Show topic breakdown";
+    }
+  });
+
   adminRequestsListEl.addEventListener("click", function (event) {
     var button = event.target.closest ? event.target.closest("[data-admin-action]") : null;
     if (!button) {

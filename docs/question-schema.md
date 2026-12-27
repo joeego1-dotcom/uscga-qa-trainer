@@ -34,7 +34,7 @@ Every question uses these fields:
 | `image` | object | no | Optional diagram or photo shown with the question. See **Question images**. |
 | `images` | array | no | Optional list of image objects. Use this only when one question needs more than one picture. |
 
-Step 2 uses `difficulty`, `qualifications`, and `topic` to filter the quiz. The setup screen builds its option lists from the values actually present in the question bank. A question matches a qualification when that qualification appears in its `qualifications` array. **All** skips the qualification and topic filters.
+Step 2 uses `difficulty`, `qualifications`, and `topic` to filter the quiz. Step 8 also stores those fields on each saved answer so progress views can show accuracy by topic, qualification, and difficulty. The setup screen builds its option lists from the values actually present in the question bank. A question matches a qualification when that qualification appears in its `qualifications` array. **All** skips the qualification and topic filters.
 
 ## Types
 
