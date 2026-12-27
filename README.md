@@ -14,7 +14,8 @@ This repository is a static site. It loads a sample question bank and runs a qui
 - The Before User Created hook blocks new sign-ups that are not on the active allowlist. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 - The question files remain public by design for the pilot.
 - Before the quiz starts, you can filter by qualification, difficulty, and topic. The option lists come from the values in the question bank.
-- `questions/sample.json` holds 14 sample questions: multiple choice, true/false, fill-in, and matching.
+- `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching.
+- Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
 - You can optionally limit the number of questions. The matching questions are shuffled first.
@@ -109,9 +110,10 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 2. **Step 2:** filters by difficulty and qualification.
 3. **Step 3:** Supabase Google sign-in.
 4. **Step 4:** USCGA member allowlist.
-5. **Step 5 (this change):** saved quiz attempts.
-6. Progress and instructor views.
-7. Question import.
+5. **Step 5:** saved quiz attempts.
+6. **Step 6 (this change):** question images.
+7. Progress and instructor views.
+8. Question import.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
