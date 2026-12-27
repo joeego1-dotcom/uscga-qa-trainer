@@ -1,10 +1,10 @@
-# TEST PASS — Step 3 Google sign-in
+# TEST PASS — Step 4 member allowlist
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
 The sample questions are example content, not official USCGA material.
 
-Sign-in is a **UI gate only** for this pilot. The question files remain public by design. The allowlist and data rules come in later steps.
+Complete `docs/SUPABASE-SETUP.md` first: run the migration, add your own allowlist row, and enable the Before User Created hook.
 
 The current sample bank has **14** questions. Filter option lists are built from the values in `questions/sample.json`. With the current bank, the setup screen should show:
 
@@ -14,7 +14,7 @@ The current sample bank has **14** questions. Filter option lists are built from
 
 Leave **Number of questions** on **All matching questions** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
 
-Use a Google account that is listed as a test user on the Google OAuth app. The Google app is in Testing mode.
+Use Google accounts that are listed as test users on the Google OAuth app. The Google app is in Testing mode.
 
 ## Local run on Windows (PowerShell)
 
@@ -31,7 +31,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, js\app.js, js\config.js
+dir index.html, questions\sample.json, js\app.js, js\config.js, supabase\migrations\0001_members_allowlist.sql
 ```
 
 5. Start a local web server:
@@ -69,27 +69,42 @@ Then open [http://localhost:8000](http://localhost:8000).
 - [ ] A yellow banner says the questions are example content, not official USCGA policy.
 - [ ] Before sign-in, the page shows **Sign in with Google**.
 - [ ] Before sign-in, the filter screen and quiz are hidden.
-- [ ] The sign-in screen notes that this is a pilot UI check and that the question files stay public.
+- [ ] The sign-in screen says only active USCGA members on the allowlist can continue.
 
-### Google sign-in
+### Allowlisted account
 
 - [ ] **Sign in with Google** opens the Google account chooser or consent screen.
-- [ ] A listed test-user Google account can finish sign-in and returns to `http://localhost:8000`.
-- [ ] After sign-in, the page shows the user's email and a **Sign out** button.
+- [ ] Your allowlisted Google account can finish sign-in and returns to `http://localhost:8000`.
+- [ ] After sign-in, the page shows the display name or role and a **Sign out** button.
 - [ ] After sign-in, **Choose quiz filters** appears.
-- [ ] Reloading the page keeps the user signed in and still shows the email and filters.
-- [ ] **Sign out** returns to the sign-in screen and hides the filters and quiz.
-- [ ] After sign-out, reloading the page stays signed out.
+- [ ] Reloading the page keeps the allowlisted user signed in and still shows the filters.
+
+### Deactivated account
+
+Use the SQL Editor to set your own row to `active = false`, then test sign-in or reload.
+
+- [ ] After deactivation, the next sign-in or reload shows **Your account isn't on the USCGA member allowlist. Contact your admin.**
+- [ ] The deactivated account is signed out, and the filters and quiz stay hidden.
+- [ ] Set the row back to `active = true` before continuing the rest of this checklist.
+
+### New non-allowlisted Google test user
+
+Use a second Google account that is a Google OAuth test user, but is **not** in `public.members`.
+
+- [ ] That new account is blocked by the Before User Created hook at sign-up.
+- [ ] The quiz does not open for that account.
 
 ### Testing-mode refusal
 
-- [ ] A Google account that is **not** listed as a test user is refused by Google while the app is in Testing mode. The quiz does not open for that account.
+- [ ] A Google account that is **not** listed as a Google OAuth test user is refused by Google while the app is in Testing mode.
 
 ### Sign-in errors
 
 - [ ] If Google or Supabase returns an error, the page stays on the sign-in screen and shows a readable error message instead of a blank page.
+- [ ] **Sign out** returns to the sign-in screen and hides the filters and quiz.
+- [ ] After sign-out, reloading the page stays signed out.
 
-### Setup screen after sign-in
+### Setup screen after allowlisted sign-in
 
 - [ ] The page loads `questions/sample.json` and shows **Choose quiz filters**.
 - [ ] Qualification choices include **All**, **Aircrew**, **Coxswain**, and **Crew**.

@@ -1,18 +1,22 @@
-/* USCGA Q&A Trainer — Step 3
- * Google sign-in through Supabase Auth, then the existing filter screen
- * and SurveyJS quiz. The sign-in check is a UI gate for the pilot.
+/* USCGA Q&A Trainer — Step 4
+ * Google sign-in through Supabase Auth, then a members allowlist check,
+ * then the existing filter screen and SurveyJS quiz.
  */
 
 (function () {
   var QUESTION_BANK_URL = "questions/sample.json";
   var DIFFICULTY_ORDER = ["basic", "intermediate", "advanced"];
   var STUB_STORAGE_KEY = "uscga-qa-trainer-auth-stub";
+  var ALLOWLIST_MESSAGE = "Your account isn't on the USCGA member allowlist. Contact your admin.";
   var bank = null;
   var activeQuestions = [];
   var supabaseClient = null;
   var currentUser = null;
+  var currentMember = null;
   var bankLoaded = false;
   var bankLoading = false;
+  var allowlistChecking = false;
+  var signOutMessage = "";
 
   var statusEl = document.getElementById("status");
   var setupEl = document.getElementById("setup");
@@ -273,6 +277,8 @@
 
   function showSignedOut(message) {
     currentUser = null;
+    currentMember = null;
+    allowlistChecking = false;
     hideQuizScreens();
     authBarEl.hidden = true;
     authEmailEl.textContent = "";
@@ -281,16 +287,27 @@
     setStatus("");
   }
 
-  function showSignedIn(user) {
+  function memberLabel(user, member) {
+    var name = (member && member.display_name) || user.email || "Google user";
+    var role = (member && member.role) || "member";
+    return name + " · " + role;
+  }
+
+  function showSignedIn(user, member) {
     currentUser = user;
+    currentMember = member || currentMember;
     signInEl.hidden = true;
     showAuthError("");
     authBarEl.hidden = false;
-    authEmailEl.textContent = "Signed in as " + (user.email || "Google user");
+    if (currentMember) {
+      authEmailEl.textContent = "Signed in as " + memberLabel(user, currentMember);
+    } else {
+      authEmailEl.textContent = "Signed in as " + (user.email || "Google user");
+    }
   }
 
   function showSetup() {
-    if (!currentUser) {
+    if (!currentUser || !currentMember) {
       showSignedOut("Sign in with Google to open the quiz.");
       return;
     }
@@ -372,17 +389,95 @@
     return window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey);
   }
 
+  function stubAllowlistDenied() {
+    var params = new URLSearchParams(window.location.search);
+    return authStubRequested() && params.get("allowlist") === "deny";
+  }
+
+  function readOwnMember(user) {
+    if (authStubRequested()) {
+      if (stubAllowlistDenied()) {
+        return Promise.resolve(null);
+      }
+      return Promise.resolve({
+        email: (user.email || "stub.user@example.com").toLowerCase(),
+        display_name: "Stub Member",
+        role: "member",
+        active: true
+      });
+    }
+
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Sign-in is not available. Reload the page and try again."));
+    }
+
+    return supabaseClient
+      .from("members")
+      .select("email, display_name, role, active")
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not check the member allowlist.");
+        }
+        return result.data || null;
+      });
+  }
+
+  function refuseAllowlist(message) {
+    signOutMessage = message || ALLOWLIST_MESSAGE;
+    writeStubUser(null);
+    hideQuizScreens();
+
+    if (authStubRequested() || !supabaseClient) {
+      showSignedOut(signOutMessage);
+      signOutMessage = "";
+      return;
+    }
+
+    supabaseClient.auth.signOut().then(function () {
+      showSignedOut(signOutMessage);
+      signOutMessage = "";
+    }).catch(function () {
+      showSignedOut(signOutMessage);
+      signOutMessage = "";
+    });
+  }
+
   function continueAfterSignIn(user) {
-    showSignedIn(user);
-    if (bankLoaded) {
+    if (allowlistChecking) {
+      return;
+    }
+    if (currentUser && currentMember && currentUser.email === user.email && bankLoaded) {
       if (setupEl.hidden && resultsEl.hidden && surveyEl.hidden) {
         showSetup();
       }
       return;
     }
-    if (!bankLoading) {
-      loadBank();
-    }
+
+    allowlistChecking = true;
+    showSignedIn(user);
+    setStatus("Checking the member allowlist…");
+
+    readOwnMember(user)
+      .then(function (member) {
+        allowlistChecking = false;
+        if (!member || member.active !== true) {
+          refuseAllowlist(ALLOWLIST_MESSAGE);
+          return;
+        }
+        showSignedIn(user, member);
+        if (bankLoaded) {
+          showSetup();
+          return;
+        }
+        if (!bankLoading) {
+          loadBank();
+        }
+      })
+      .catch(function (error) {
+        allowlistChecking = false;
+        refuseAllowlist(error.message || "Could not check the member allowlist.");
+      });
   }
 
   function startGoogleSignIn() {
@@ -445,6 +540,7 @@
   }
 
   function signOut() {
+    signOutMessage = "";
     writeStubUser(null);
     hideQuizScreens();
 
@@ -505,7 +601,8 @@
         return;
       }
       if (event === "SIGNED_OUT") {
-        showSignedOut("");
+        showSignedOut(signOutMessage);
+        signOutMessage = "";
         return;
       }
       if (session && session.user) {
@@ -738,7 +835,7 @@
   }
 
   function startQuiz() {
-    if (!currentUser) {
+    if (!currentUser || !currentMember) {
       showSignedOut("Sign in with Google to open the quiz.");
       return;
     }
