@@ -1,10 +1,10 @@
-# TEST PASS — Step 6 question images
+# TEST PASS — Step 7 access requests
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
 The sample questions are example content, not official USCGA material.
 
-Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001` and `0002`, add your own allowlist row, and enable the Before User Created hook.
+Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001`, `0002`, and `0003`, and add your own allowlist row with `role = 'admin'`. While the Google OAuth app is in Testing mode, only listed Google test users can sign in.
 
 The current sample bank has **16** questions. Filter option lists are built from the values in `questions/sample.json`. With the current bank, the setup screen should show:
 
@@ -31,7 +31,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql
+dir index.html, questions\sample.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql
 ```
 
 5. Start a local web server:
@@ -69,7 +69,7 @@ Then open [http://localhost:8000](http://localhost:8000).
 - [ ] A yellow banner says the questions are example content, not official USCGA policy.
 - [ ] Before sign-in, the page shows **Sign in with Google**.
 - [ ] Before sign-in, the filter screen and quiz are hidden.
-- [ ] The sign-in screen says only active USCGA members on the allowlist can continue.
+- [ ] The sign-in screen says anyone may sign in, but only active USCGA members can open quizzes.
 
 ### Allowlisted account
 
@@ -84,15 +84,55 @@ Then open [http://localhost:8000](http://localhost:8000).
 Use the SQL Editor to set your own row to `active = false`, then test sign-in or reload.
 
 - [ ] After deactivation, the next sign-in or reload shows **Your account isn't on the USCGA member allowlist. Contact your admin.**
-- [ ] The deactivated account is signed out, and the filters and quiz stay hidden.
+- [ ] The deactivated account stays signed in, with a **Sign out** button.
+- [ ] The request form, filters, and quiz stay hidden.
 - [ ] Set the row back to `active = true` before continuing the rest of this checklist.
 
 ### New non-allowlisted Google test user
 
 Use a second Google account that is a Google OAuth test user, but is **not** in `public.members`.
 
-- [ ] That new account is blocked by the Before User Created hook at sign-up.
+- [ ] That account can finish Google sign-in after migration `0003`.
 - [ ] The quiz does not open for that account.
+- [ ] The page stays signed in and shows **Request access**.
+- [ ] The verified Google email is shown and cannot be edited.
+- [ ] Submit a request with a full name and at least one qualification.
+- [ ] The page then shows **Request pending since** and a date in ET.
+- [ ] Reloading keeps the pending message. The filters and quiz stay hidden.
+
+### Admin approval
+
+Stay signed in as the admin owner in another browser or after signing out of the requester account.
+
+- [ ] The admin setup screen shows **Pending requests (N)** with the requester's details.
+- [ ] Qualification checkboxes are prefilled from the request.
+- [ ] Approve asks for confirmation, then refreshes the pending list.
+- [ ] The requester reloads and can open **Choose quiz filters**.
+
+### Admin denial
+
+Use another non-member Google test user, or deny a later request.
+
+- [ ] Deny asks for confirmation and can store an optional note.
+- [ ] The requester sees the denial and the review note, and can submit a new request.
+- [ ] The quiz stays hidden until a later approval.
+
+### Request security checks
+
+These checks use the requester's signed-in browser session, not the SQL Editor owner role. In the browser console, the app's Supabase client is not exposed as a global, so use the SQL checks below after simulating the requester JWT, or inspect **Network** while signed in as the requester.
+
+SQL Editor owner queries can see every row. That is expected. To check RLS as a signed-in user, run the following in the SQL Editor only after setting request claims, or confirm in the app:
+
+- [ ] The requester cannot see another user's access request in the app.
+- [ ] The requester cannot approve their own request. Calling `approve_access_request` as that user fails.
+- [ ] A non-admin cannot list the full `members` roster.
+
+```sql
+-- Owner view of requests, for comparison only
+select id, email, status, created_at
+from public.access_requests
+order by created_at desc;
+```
 
 ### Testing-mode refusal
 
@@ -206,8 +246,8 @@ The SQL Editor can see both users' rows because it runs as the project owner. Th
 
 ### Existing checks still pass
 
-- [ ] The allowlist refusal still works for a deactivated or non-allowlisted account.
-- [ ] The filter counts, empty-match messages, quiz review, question limits, and saved attempts above still pass.
+- [ ] The deactivated-account refusal still works, and a non-member still cannot open quizzes.
+- [ ] The filter counts, empty-match messages, quiz review, question limits, saved attempts, and image lightbox checks above still pass.
 
 ## After TEST PASS
 
