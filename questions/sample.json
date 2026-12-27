@@ -1,5 +1,5 @@
 {
-  "title": "USCGA Q&A Trainer — Sample Quiz",
+  "title": "USCGA Q&A Trainer \u2014 Sample Quiz",
   "description": "EXAMPLE CONTENT. Generic boating-safety practice questions for the trainer prototype. Not official USCGA policy, exam items, or manual citations.",
   "exampleContent": true,
   "questions": [
@@ -8,17 +8,33 @@
       "type": "multiple-choice",
       "prompt": "On a typical recreational boat, what should every person wear while the boat is underway?",
       "choices": [
-        { "value": "pfd", "text": "A properly fitted personal flotation device (life jacket)" },
-        { "value": "hat", "text": "A baseball cap only" },
-        { "value": "sunglasses", "text": "Sunglasses only" },
-        { "value": "jacket", "text": "A rain jacket only" }
+        {
+          "value": "pfd",
+          "text": "A properly fitted personal flotation device (life jacket)"
+        },
+        {
+          "value": "hat",
+          "text": "A baseball cap only"
+        },
+        {
+          "value": "sunglasses",
+          "text": "Sunglasses only"
+        },
+        {
+          "value": "jacket",
+          "text": "A rain jacket only"
+        }
       ],
       "correctAnswer": "pfd",
       "explanation": "A properly fitted life jacket helps keep a person afloat if they fall overboard. Hats, sunglasses, and rain jackets do not replace a PFD.",
       "difficulty": "basic",
-      "qualifications": ["Crew"],
+      "qualifications": [
+        "Crew"
+      ],
       "topic": "Personal flotation",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-boat-crew",
+      "referenceDetail": "Chapter 1, life jackets"
     },
     {
       "id": "sample-tf-alcohol",
@@ -27,37 +43,68 @@
       "correctAnswer": true,
       "explanation": "Alcohol affects coordination and decision-making. Those effects are dangerous on the water, where conditions can change quickly.",
       "difficulty": "basic",
-      "qualifications": ["Crew", "Coxswain"],
+      "qualifications": [
+        "Crew",
+        "Coxswain"
+      ],
       "topic": "Safe operation",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-boat-crew",
+      "referenceDetail": "Chapter 2, safe operation"
     },
     {
       "id": "sample-mc-lookout",
       "type": "multiple-choice",
       "prompt": "Why should someone keep a lookout while a boat is moving?",
       "choices": [
-        { "value": "see", "text": "To see other boats, people, and hazards in time to react" },
-        { "value": "radio", "text": "To keep the radio turned off" },
-        { "value": "anchor", "text": "To drop anchor while underway" },
-        { "value": "speed", "text": "To go as fast as possible" }
+        {
+          "value": "see",
+          "text": "To see other boats, people, and hazards in time to react"
+        },
+        {
+          "value": "radio",
+          "text": "To keep the radio turned off"
+        },
+        {
+          "value": "anchor",
+          "text": "To drop anchor while underway"
+        },
+        {
+          "value": "speed",
+          "text": "To go as fast as possible"
+        }
       ],
       "correctAnswer": "see",
       "explanation": "A lookout watches for traffic, swimmers, and obstacles so the operator can slow down or change course before a close call.",
       "difficulty": "basic",
-      "qualifications": ["Crew", "Coxswain", "Aircrew"],
+      "qualifications": [
+        "Crew",
+        "Coxswain",
+        "Aircrew"
+      ],
       "topic": "Lookout",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-boat-crew",
+      "referenceDetail": "Chapter 3, lookout"
     },
     {
       "id": "sample-fill-starboard",
       "type": "fill-in",
       "prompt": "When you face the bow (front) of a boat, the right side is called the ____.",
-      "correctAnswer": ["starboard", "the starboard side", "starboard side"],
+      "correctAnswer": [
+        "starboard",
+        "the starboard side",
+        "starboard side"
+      ],
       "explanation": "Facing forward, the right side is starboard and the left side is port.",
       "difficulty": "basic",
-      "qualifications": ["Crew"],
+      "qualifications": [
+        "Crew"
+      ],
       "topic": "Boat terminology",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-boat-crew",
+      "referenceDetail": "Chapter 1, boat terms"
     },
     {
       "id": "sample-match-sides",
@@ -65,14 +112,32 @@
       "prompt": "Match each boat-direction term to its meaning when you face the bow.",
       "choices": {
         "rows": [
-          { "value": "port", "text": "Port" },
-          { "value": "starboard", "text": "Starboard" },
-          { "value": "bow", "text": "Bow" }
+          {
+            "value": "port",
+            "text": "Port"
+          },
+          {
+            "value": "starboard",
+            "text": "Starboard"
+          },
+          {
+            "value": "bow",
+            "text": "Bow"
+          }
         ],
         "columns": [
-          { "value": "left", "text": "Left side" },
-          { "value": "right", "text": "Right side" },
-          { "value": "front", "text": "Front of the boat" }
+          {
+            "value": "left",
+            "text": "Left side"
+          },
+          {
+            "value": "right",
+            "text": "Right side"
+          },
+          {
+            "value": "front",
+            "text": "Front of the boat"
+          }
         ]
       },
       "correctAnswer": {
@@ -82,20 +147,34 @@
       },
       "explanation": "Facing the bow, port is left, starboard is right, and the bow is the front of the boat.",
       "difficulty": "basic",
-      "qualifications": ["Crew", "Aircrew"],
+      "qualifications": [
+        "Crew",
+        "Aircrew"
+      ],
       "topic": "Boat terminology",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-boat-crew",
+      "referenceDetail": "Chapter 1, boat terms"
     },
     {
       "id": "sample-fill-port",
       "type": "fill-in",
       "prompt": "When you face the bow (front) of a boat, the left side is called the ____.",
-      "correctAnswer": ["port", "the port side", "port side"],
+      "correctAnswer": [
+        "port",
+        "the port side",
+        "port side"
+      ],
       "explanation": "Facing forward, the left side is port and the right side is starboard. These names stay the same no matter which way a person is looking on deck.",
       "difficulty": "intermediate",
-      "qualifications": ["Crew", "Coxswain"],
+      "qualifications": [
+        "Crew",
+        "Coxswain"
+      ],
       "topic": "Boat terminology",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-boat-crew",
+      "referenceDetail": "Chapter 1, boat terms"
     },
     {
       "id": "sample-match-lights",
@@ -103,14 +182,32 @@
       "prompt": "Match each navigation light to its usual color on a typical power-driven recreational boat.",
       "choices": {
         "rows": [
-          { "value": "port", "text": "Port sidelight" },
-          { "value": "starboard", "text": "Starboard sidelight" },
-          { "value": "stern", "text": "Stern light" }
+          {
+            "value": "port",
+            "text": "Port sidelight"
+          },
+          {
+            "value": "starboard",
+            "text": "Starboard sidelight"
+          },
+          {
+            "value": "stern",
+            "text": "Stern light"
+          }
         ],
         "columns": [
-          { "value": "red", "text": "Red" },
-          { "value": "green", "text": "Green" },
-          { "value": "white", "text": "White" }
+          {
+            "value": "red",
+            "text": "Red"
+          },
+          {
+            "value": "green",
+            "text": "Green"
+          },
+          {
+            "value": "white",
+            "text": "White"
+          }
         ]
       },
       "correctAnswer": {
@@ -120,9 +217,15 @@
       },
       "explanation": "A common arrangement is a red light on the port side, a green light on the starboard side, and a white stern light. These colors help other boats tell which way a vessel is heading at night.",
       "difficulty": "intermediate",
-      "qualifications": ["Crew", "Coxswain", "Aircrew"],
+      "qualifications": [
+        "Crew",
+        "Coxswain",
+        "Aircrew"
+      ],
       "topic": "Navigation lights",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-nav-rules",
+      "referenceDetail": "Rule sample, lights"
     },
     {
       "id": "sample-tf-weather",
@@ -131,60 +234,115 @@
       "correctAnswer": true,
       "explanation": "Wind, waves, and storms can build quickly. Checking the forecast helps the operator decide whether the trip is reasonable.",
       "difficulty": "intermediate",
-      "qualifications": ["Coxswain"],
+      "qualifications": [
+        "Coxswain"
+      ],
       "topic": "Weather",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-boat-crew",
+      "referenceDetail": "Chapter 4, weather"
     },
     {
       "id": "sample-mc-vhf",
       "type": "multiple-choice",
       "prompt": "On a marine VHF radio in the United States, which channel is commonly used for distress, safety, and calling?",
       "choices": [
-        { "value": "16", "text": "Channel 16" },
-        { "value": "7", "text": "Channel 7" },
-        { "value": "1", "text": "Channel 1" },
-        { "value": "88", "text": "Channel 88 only" }
+        {
+          "value": "16",
+          "text": "Channel 16"
+        },
+        {
+          "value": "7",
+          "text": "Channel 7"
+        },
+        {
+          "value": "1",
+          "text": "Channel 1"
+        },
+        {
+          "value": "88",
+          "text": "Channel 88 only"
+        }
       ],
       "correctAnswer": "16",
       "explanation": "Channel 16 is the common hailing and distress channel on marine VHF radio. After contact, stations usually move to a working channel.",
       "difficulty": "intermediate",
-      "qualifications": ["Coxswain", "Aircrew"],
+      "qualifications": [
+        "Coxswain",
+        "Aircrew"
+      ],
       "topic": "Communications",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-aircrew",
+      "referenceDetail": "Section 2, radio"
     },
     {
       "id": "sample-mc-coldwater",
       "type": "multiple-choice",
       "prompt": "If someone falls into cold water, what is a useful first action while help is on the way?",
       "choices": [
-        { "value": "float", "text": "Keep a life jacket on and limit unnecessary swimming" },
-        { "value": "clothes", "text": "Remove all clothing immediately" },
-        { "value": "dive", "text": "Dive repeatedly to stay warm" },
-        { "value": "drink", "text": "Drink seawater" }
+        {
+          "value": "float",
+          "text": "Keep a life jacket on and limit unnecessary swimming"
+        },
+        {
+          "value": "clothes",
+          "text": "Remove all clothing immediately"
+        },
+        {
+          "value": "dive",
+          "text": "Dive repeatedly to stay warm"
+        },
+        {
+          "value": "drink",
+          "text": "Drink seawater"
+        }
       ],
       "correctAnswer": "float",
       "explanation": "A life jacket helps the person float with less effort. Extra swimming uses energy and can speed heat loss in cold water.",
       "difficulty": "intermediate",
-      "qualifications": ["Crew", "Aircrew"],
+      "qualifications": [
+        "Crew",
+        "Aircrew"
+      ],
       "topic": "Cold water",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-boat-crew",
+      "referenceDetail": "Chapter 5, cold water"
     },
     {
       "id": "sample-mc-buoys",
       "type": "multiple-choice",
       "prompt": "In U.S. waters that use the IALA-B buoyage system, which memory aid describes how to pass red nun buoys when returning from sea?",
       "choices": [
-        { "value": "rrr", "text": "Red, right, returning: keep red buoys to starboard when returning from sea" },
-        { "value": "left", "text": "Keep red buoys to port when returning from sea" },
-        { "value": "ignore", "text": "Red buoys may be ignored in daylight" },
-        { "value": "anchor", "text": "Tie up to the first red buoy you see" }
+        {
+          "value": "rrr",
+          "text": "Red, right, returning: keep red buoys to starboard when returning from sea"
+        },
+        {
+          "value": "left",
+          "text": "Keep red buoys to port when returning from sea"
+        },
+        {
+          "value": "ignore",
+          "text": "Red buoys may be ignored in daylight"
+        },
+        {
+          "value": "anchor",
+          "text": "Tie up to the first red buoy you see"
+        }
       ],
       "correctAnswer": "rrr",
       "explanation": "In the U.S. IALA-B system, a common memory aid is \"red, right, returning.\" When returning from sea, red buoys are kept on the vessel's right (starboard) side.",
       "difficulty": "advanced",
-      "qualifications": ["Coxswain", "Aircrew"],
+      "qualifications": [
+        "Coxswain",
+        "Aircrew"
+      ],
       "topic": "Aids to navigation",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-nav-rules",
+      "referenceDetail": "Section 4, lateral buoys"
     },
     {
       "id": "sample-tf-night",
@@ -193,20 +351,32 @@
       "correctAnswer": true,
       "explanation": "Night travel needs extra caution. Slowing down gives more time to identify lights and avoid a collision.",
       "difficulty": "advanced",
-      "qualifications": ["Coxswain"],
+      "qualifications": [
+        "Coxswain"
+      ],
       "topic": "Night operations",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-nav-rules",
+      "referenceDetail": "Section 5, night operations"
     },
     {
       "id": "sample-fill-mayday",
       "type": "fill-in",
       "prompt": "The spoken distress call used on marine radio for grave and imminent danger is ____.",
-      "correctAnswer": ["mayday", "may day"],
+      "correctAnswer": [
+        "mayday",
+        "may day"
+      ],
       "explanation": "Mayday is the spoken distress call for grave and imminent danger. It is repeated so nearby stations can hear it clearly.",
       "difficulty": "advanced",
-      "qualifications": ["Coxswain", "Aircrew"],
+      "qualifications": [
+        "Coxswain",
+        "Aircrew"
+      ],
       "topic": "Communications",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-aircrew",
+      "referenceDetail": "Section 2, distress calls"
     },
     {
       "id": "sample-match-buoys",
@@ -214,12 +384,24 @@
       "prompt": "Match each common U.S. lateral buoy description to the side it usually marks when returning from sea.",
       "choices": {
         "rows": [
-          { "value": "red-nun", "text": "Red nun buoy" },
-          { "value": "green-can", "text": "Green can buoy" }
+          {
+            "value": "red-nun",
+            "text": "Red nun buoy"
+          },
+          {
+            "value": "green-can",
+            "text": "Green can buoy"
+          }
         ],
         "columns": [
-          { "value": "starboard", "text": "Keep to starboard when returning from sea" },
-          { "value": "port", "text": "Keep to port when returning from sea" }
+          {
+            "value": "starboard",
+            "text": "Keep to starboard when returning from sea"
+          },
+          {
+            "value": "port",
+            "text": "Keep to port when returning from sea"
+          }
         ]
       },
       "correctAnswer": {
@@ -228,9 +410,13 @@
       },
       "explanation": "When returning from sea in the U.S. IALA-B system, red buoys are kept to starboard and green buoys are kept to port.",
       "difficulty": "advanced",
-      "qualifications": ["Coxswain"],
+      "qualifications": [
+        "Coxswain"
+      ],
       "topic": "Aids to navigation",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-nav-rules",
+      "referenceDetail": "Section 4, lateral buoys"
     },
     {
       "id": "sample-mc-red-nun-image",
@@ -243,17 +429,34 @@
         "credit": "Original sample diagram"
       },
       "choices": [
-        { "value": "starboard", "text": "To starboard" },
-        { "value": "port", "text": "To port" },
-        { "value": "ahead", "text": "Dead ahead only" },
-        { "value": "ignore", "text": "It may be ignored in daylight" }
+        {
+          "value": "starboard",
+          "text": "To starboard"
+        },
+        {
+          "value": "port",
+          "text": "To port"
+        },
+        {
+          "value": "ahead",
+          "text": "Dead ahead only"
+        },
+        {
+          "value": "ignore",
+          "text": "It may be ignored in daylight"
+        }
       ],
       "correctAnswer": "starboard",
       "explanation": "When returning from sea in the U.S. IALA-B system, red buoys are usually kept to starboard.",
       "difficulty": "advanced",
-      "qualifications": ["Coxswain", "Aircrew"],
+      "qualifications": [
+        "Coxswain",
+        "Aircrew"
+      ],
       "topic": "Aids to navigation",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-nav-rules",
+      "referenceDetail": "Section 4, red nun buoy"
     },
     {
       "id": "sample-mc-green-can-image",
@@ -266,17 +469,34 @@
         "credit": "Original sample diagram"
       },
       "choices": [
-        { "value": "port", "text": "To port" },
-        { "value": "starboard", "text": "To starboard" },
-        { "value": "anchor", "text": "Tie up to the buoy" },
-        { "value": "ignore", "text": "It may be ignored in daylight" }
+        {
+          "value": "port",
+          "text": "To port"
+        },
+        {
+          "value": "starboard",
+          "text": "To starboard"
+        },
+        {
+          "value": "anchor",
+          "text": "Tie up to the buoy"
+        },
+        {
+          "value": "ignore",
+          "text": "It may be ignored in daylight"
+        }
       ],
       "correctAnswer": "port",
       "explanation": "When returning from sea in the U.S. IALA-B system, green buoys are usually kept to port.",
       "difficulty": "intermediate",
-      "qualifications": ["Crew", "Coxswain"],
+      "qualifications": [
+        "Crew",
+        "Coxswain"
+      ],
       "topic": "Aids to navigation",
-      "reference": "Example reference"
+      "reference": "Example reference",
+      "referenceId": "example-nav-rules",
+      "referenceDetail": "Section 4, green can buoy"
     }
   ]
 }

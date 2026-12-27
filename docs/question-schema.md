@@ -2,7 +2,7 @@
 
 This document describes the JSON files that the Q&A Trainer loads. The trainer uses `questions/sample.json`.
 
-The sample bank is **example content**. It uses generic boating-safety facts and placeholder references such as `"Example reference"`. It is not official USCGA policy, exam material, or a manual citation.
+The sample bank is **example content**. It uses generic boating-safety facts and placeholder references such as `"Example: Boat Crew Handbook"`. It is not official USCGA policy, exam material, or a manual citation.
 
 The app does not feed this JSON to SurveyJS unchanged. `js/app.js` maps each question into a SurveyJS question, then grades the answers after the quiz is finished.
 
@@ -30,11 +30,57 @@ Every question uses these fields:
 | `difficulty` | string | yes | `basic`, `intermediate`, or `advanced`. |
 | `qualifications` | array of strings | yes | Example values: `"Crew"`, `"Coxswain"`, `"Aircrew"`. |
 | `topic` | string | yes | Short topic label. |
-| `reference` | string | yes | Short citation or URL. Sample items use `"Example reference"`. |
+| `reference` | string | no | Legacy citation string. Still shown if `referenceId` is missing or unknown. |
+| `referenceId` | string | no | Must match an `id` in `references/references.json`. |
+| `referenceDetail` | string | no | Optional chapter, section, or page within that reference. |
 | `image` | object | no | Optional diagram or photo shown with the question. See **Question images**. |
 | `images` | array | no | Optional list of image objects. Use this only when one question needs more than one picture. |
 
-Step 2 uses `difficulty`, `qualifications`, and `topic` to filter the quiz. Step 8 also stores those fields on each saved answer so progress views can show accuracy by topic, qualification, and difficulty. The setup screen builds its option lists from the values actually present in the question bank. A question matches a qualification when that qualification appears in its `qualifications` array. **All** skips the qualification and topic filters.
+Step 2 uses `difficulty`, `qualifications`, and `topic` to filter the quiz. Step 8 also stores those fields on each saved answer so progress views can show accuracy by topic, qualification, and difficulty. Step 10 adds a Reference filter and stores `referenceId` on new saved answers. The setup screen builds its option lists from the values actually present in the question bank. A question matches a qualification when that qualification appears in its `qualifications` array. **All** skips the qualification, topic, and reference filters.
+
+## Reference library
+
+Approved references live in `references/references.json`.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `exampleContent` | boolean | no | `true` when the library is sample content. |
+| `references` | array | yes | One object per approved reference. |
+
+Each reference uses:
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | string | yes | Stable key. Questions point here with `referenceId`. |
+| `title` | string | yes | Shown in the Reference dropdown and on the review screen. |
+| `edition` | string | no | Edition or version label. |
+| `url` | string | no | Optional link. The review screen links the title when this is present. |
+| `notes` | string | no | Short owner note. Not shown in the quiz. |
+
+```json
+{
+  "exampleContent": true,
+  "references": [
+    {
+      "id": "example-boat-crew",
+      "title": "Example: Boat Crew Handbook",
+      "edition": "Sample edition",
+      "notes": "Placeholder handbook for the trainer prototype. Not an official USCGA manual."
+    }
+  ]
+}
+```
+
+How to add a real manual later:
+
+1. Add a new object to `references/references.json` with a stable `id` and the real title.
+2. Add `edition`, `url`, and `notes` if you have them.
+3. Set each matching question's `referenceId` to that `id`.
+4. Add `referenceDetail` for the chapter, section, or page.
+5. Keep the legacy `reference` string if you want a fallback display.
+6. Reload the quiz. The Reference dropdown lists titles actually used by the bank.
+
+The app warns in the browser console if a question has an unknown `referenceId`. Questions with no valid `referenceId` appear under **Unassigned** only when at least one such question exists.
 
 ## Types
 
@@ -59,6 +105,8 @@ SurveyJS mapping: `radiogroup`.
   "difficulty": "basic",
   "qualifications": ["Crew"],
   "topic": "Personal flotation",
+  "referenceId": "example-boat-crew",
+  "referenceDetail": "Chapter 1, life jackets",
   "reference": "Example reference"
 }
 ```
