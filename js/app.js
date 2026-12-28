@@ -1,7 +1,7 @@
-/* USCGA Q&A Trainer — Step 10
+/* USCGA Q&A Trainer — Step 11
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
  * saved attempts, question images, progress views, compact tabs,
- * and a reference filter.
+ * a reference filter, and questions stored in Supabase.
  */
 
 (function () {
@@ -13,6 +13,7 @@
   var STUB_ATTEMPTS_KEY = "uscga-qa-trainer-stub-attempts";
   var STUB_REQUESTS_KEY = "uscga-qa-trainer-stub-requests";
   var STUB_ADMIN_PROGRESS_KEY = "uscga-qa-trainer-stub-admin-progress";
+  var STUB_QUESTIONS_KEY = "uscga-qa-trainer-stub-questions";
   var SETUP_TAB_KEY = "uscga-qa-trainer-setup-tab";
   var recentAttemptsCache = [];
   var attemptsExpanded = false;
@@ -58,6 +59,7 @@
   var limitSelect = document.getElementById("limitSelect");
   var matchCountEl = document.getElementById("matchCount");
   var emptyMessageEl = document.getElementById("emptyMessage");
+  var bankNoticeEl = document.getElementById("bankNotice");
   var startButton = document.getElementById("startButton");
   var signInEl = document.getElementById("signIn");
   var signInButton = document.getElementById("signInButton");
@@ -91,6 +93,19 @@
   var adminProgressEl = document.getElementById("adminProgress");
   var adminProgressNoteEl = document.getElementById("adminProgressNote");
   var adminProgressListEl = document.getElementById("adminProgressList");
+  var adminQuestionsEl = document.getElementById("adminQuestions");
+  var adminQuestionsTitleEl = document.getElementById("adminQuestionsTitle");
+  var adminQuestionsNoteEl = document.getElementById("adminQuestionsNote");
+  var adminQuestionsListEl = document.getElementById("adminQuestionsList");
+  var adminTabRequestsEl = document.getElementById("adminTabRequests");
+  var adminTabProgressEl = document.getElementById("adminTabProgress");
+  var adminTabQuestionsEl = document.getElementById("adminTabQuestions");
+  var questionEditorEl = document.getElementById("questionEditor");
+  var questionEditorErrorEl = document.getElementById("questionEditorError");
+  var questionEditorTitleEl = document.getElementById("questionEditorTitle");
+  var adminQuestionRows = [];
+  var editingQuestionId = null;
+  var questionsLoadError = "";
 
   function setStatus(message, isError) {
     statusEl.hidden = !message;
@@ -415,6 +430,13 @@
   }
 
   function updateMatchSummary() {
+    if (questionsLoadError) {
+      matchCountEl.textContent = "0 questions match these filters.";
+      emptyMessageEl.hidden = false;
+      emptyMessageEl.textContent = questionsLoadError;
+      startButton.disabled = true;
+      return;
+    }
     var difficulties = selectedDifficulties();
     var matches = matchingQuestions();
     var count = matches.length;
@@ -481,6 +503,9 @@
     if (adminProgressEl) {
       adminProgressEl.hidden = true;
     }
+    if (adminQuestionsEl) {
+      adminQuestionsEl.hidden = true;
+    }
     authBarEl.hidden = true;
     authEmailEl.textContent = "";
     signInEl.hidden = false;
@@ -522,6 +547,7 @@
     loadMyProgress();
     loadAdminRequests();
     loadAdminProgress();
+    loadAdminQuestions();
     applySetupTab(showSetup.forceQuizTab ? "quiz" : readSavedSetupTab());
     showSetup.forceQuizTab = false;
     setStatus("");
@@ -581,6 +607,14 @@
     panelQuizEl.hidden = tabName !== "quiz";
     panelProgressEl.hidden = tabName !== "progress";
     panelAdminEl.hidden = tabName !== "admin";
+    if (tabName === "admin") {
+      var selectedAdmin = adminTabQuestionsEl.getAttribute("aria-selected") === "true"
+        ? "questions"
+        : adminTabProgressEl.getAttribute("aria-selected") === "true"
+          ? "progress"
+          : "requests";
+      showAdminSection(selectedAdmin);
+    }
     saveSetupTab(tabName);
     updateAdminTabLabel();
   }
@@ -948,7 +982,6 @@
       return;
     }
 
-    adminRequestsEl.hidden = false;
     pendingRequestCount = requests.length;
     updateAdminTabLabel();
     adminRequestsTitleEl.textContent = "Pending requests (" + requests.length + ")";
@@ -2107,7 +2140,6 @@
       adminProgressEl.hidden = true;
       return;
     }
-    adminProgressEl.hidden = false;
     adminProgressNoteEl.textContent = note || "";
     if (!members.length) {
       adminProgressListEl.innerHTML = "<p class=\"setup-help\">No members found.</p>";
@@ -2158,7 +2190,6 @@
       return;
     }
 
-    adminProgressEl.hidden = false;
     adminProgressNoteEl.textContent = "Loading member progress…";
     adminProgressListEl.innerHTML = "";
 
@@ -2292,6 +2323,162 @@
     window.scrollTo(0, 0);
   }
 
+  function fetchJson(url) {
+    return fetch(url).then(function (response) {
+      if (!response.ok) {
+        throw new Error("Could not load " + url + " (HTTP " + response.status + ")");
+      }
+      return response.json();
+    });
+  }
+
+  function showBankNotice(message) {
+    if (!bankNoticeEl) {
+      return;
+    }
+    if (!message) {
+      bankNoticeEl.hidden = true;
+      bankNoticeEl.textContent = "";
+      return;
+    }
+    bankNoticeEl.hidden = false;
+    bankNoticeEl.textContent = message;
+  }
+
+  function rowToQuestion(row) {
+    var question = {
+      id: row.id,
+      type: row.type,
+      prompt: row.prompt,
+      correctAnswer: row.correct_answer,
+      explanation: row.explanation || "",
+      difficulty: row.difficulty,
+      qualifications: row.qualifications || [],
+      topic: row.topic || "",
+      active: row.active !== false
+    };
+    if (row.type === "matching") {
+      question.choices = {
+        rows: row.choices || [],
+        columns: row.match_columns || []
+      };
+    } else if (row.choices) {
+      question.choices = row.choices;
+    }
+    if (row.reference_id) {
+      question.referenceId = row.reference_id;
+    }
+    if (row.reference_detail) {
+      question.referenceDetail = row.reference_detail;
+    }
+    if (row.reference) {
+      question.reference = row.reference;
+    }
+    if (row.image) {
+      question.image = row.image;
+    }
+    return question;
+  }
+
+  function questionToRow(question) {
+    var row = {
+      id: question.id,
+      type: question.type,
+      prompt: question.prompt,
+      choices: null,
+      match_columns: null,
+      correct_answer: question.correctAnswer,
+      explanation: question.explanation || "",
+      difficulty: question.difficulty,
+      qualifications: question.qualifications || [],
+      topic: question.topic || "",
+      reference_id: question.referenceId || null,
+      reference_detail: question.referenceDetail || null,
+      reference: question.reference || null,
+      image: question.image || null,
+      active: question.active !== false
+    };
+    if (question.type === "matching") {
+      row.choices = (question.choices && question.choices.rows) || [];
+      row.match_columns = (question.choices && question.choices.columns) || [];
+    } else if (question.choices) {
+      row.choices = question.choices;
+    }
+    return row;
+  }
+
+  function readStubQuestions() {
+    try {
+      return JSON.parse(window.sessionStorage.getItem(STUB_QUESTIONS_KEY) || "null");
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeStubQuestions(rows) {
+    window.sessionStorage.setItem(STUB_QUESTIONS_KEY, JSON.stringify(rows));
+  }
+
+  function seedStubQuestions() {
+    var existing = readStubQuestions();
+    if (existing) {
+      return Promise.resolve(existing);
+    }
+    return fetchJson(QUESTION_BANK_URL).then(function (data) {
+      var rows = (data.questions || []).map(function (question) {
+        var row = questionToRow(question);
+        row.active = true;
+        return row;
+      });
+      writeStubQuestions(rows);
+      return rows;
+    });
+  }
+
+  function fetchQuestionRows(includeRetired) {
+    if (authStubRequested()) {
+      if (stubParam("questions") === "fail") {
+        return Promise.reject(new Error("Could not load questions from Supabase."));
+      }
+      return seedStubQuestions().then(function (rows) {
+        if (includeRetired && isAdminMember(currentMember)) {
+          return rows.slice();
+        }
+        return rows.filter(function (row) {
+          return row.active !== false;
+        });
+      });
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Supabase is not available, so questions could not be loaded."));
+    }
+    var query = supabaseClient.from("questions").select("*").order("id");
+    if (!includeRetired) {
+      query = query.eq("active", true);
+    }
+    return query.then(function (result) {
+      if (result.error) {
+        throw new Error(result.error.message || "Could not load questions from Supabase.");
+      }
+      return result.data || [];
+    });
+  }
+
+  function applyLoadedQuestions(rows) {
+    bank = {
+      title: "USCGA Q&A Trainer",
+      description: "EXAMPLE CONTENT. Practice questions for the trainer prototype.",
+      questions: rows.filter(function (row) {
+        return row.active !== false;
+      }).map(rowToQuestion)
+    };
+    questionsLoadError = "";
+    validateQuestionImages(bank.questions || []);
+    validateQuestionReferences(bank.questions || []);
+    buildFilterControls();
+    showBankNotice("");
+  }
+
   function loadBank() {
     if (typeof Survey === "undefined") {
       setStatus("SurveyJS did not load. Check the network connection and reload the page.", true);
@@ -2299,38 +2486,33 @@
     }
 
     bankLoading = true;
-    setStatus("Loading the sample question bank…");
+    setStatus("Loading the question bank…");
     Promise.all([
-      fetch(QUESTION_BANK_URL).then(function (response) {
-        if (!response.ok) {
-          throw new Error("Could not load " + QUESTION_BANK_URL + " (HTTP " + response.status + ")");
-        }
-        return response.json();
-      }),
-      fetch(REFERENCES_URL).then(function (response) {
-        if (!response.ok) {
-          throw new Error("Could not load " + REFERENCES_URL + " (HTTP " + response.status + ")");
-        }
-        return response.json();
-      })
+      fetchQuestionRows(false),
+      fetchJson(REFERENCES_URL)
     ])
       .then(function (results) {
-        bank = results[0];
         referenceLibrary = (results[1] && results[1].references) || [];
+        applyLoadedQuestions(results[0] || []);
         bankLoaded = true;
         bankLoading = false;
-        validateQuestionImages(bank.questions || []);
-        validateQuestionReferences(bank.questions || []);
-        buildFilterControls();
         showSetup();
       })
       .catch(function (error) {
         bankLoading = false;
-        setStatus(
-          error.message +
-            ". Serve this folder with a local web server; opening index.html as a file can block fetch.",
-          true
-        );
+        bankLoaded = true;
+        questionsLoadError = error.message || "Could not load questions from Supabase.";
+        bank = { title: "USCGA Q&A Trainer", questions: [] };
+        fetchJson(REFERENCES_URL).then(function (refs) {
+          referenceLibrary = (refs && refs.references) || [];
+        }).catch(function () {
+          referenceLibrary = [];
+        }).then(function () {
+          buildFilterControls();
+          showSetup();
+          showBankNotice(questionsLoadError + " The quiz cannot start until the question bank loads.");
+          startButton.disabled = true;
+        });
       });
   }
 
@@ -2409,6 +2591,492 @@
   restartButton.addEventListener("click", function () {
     showSetup.forceQuizTab = true;
     showSetup();
+  });
+
+  function showAdminSection(section) {
+    var requests = section === "requests";
+    var progress = section === "progress";
+    var questions = section === "questions";
+    adminRequestsEl.hidden = !requests;
+    adminProgressEl.hidden = !progress;
+    adminQuestionsEl.hidden = !questions || !isAdminMember(currentMember);
+    adminTabRequestsEl.setAttribute("aria-selected", requests ? "true" : "false");
+    adminTabProgressEl.setAttribute("aria-selected", progress ? "true" : "false");
+    adminTabQuestionsEl.setAttribute("aria-selected", questions ? "true" : "false");
+  }
+
+  function fillQuestionFilterOptions(rows) {
+    var topicSelectEl = document.getElementById("questionTopicFilter");
+    var current = topicSelectEl.value || "all";
+    var topics = [];
+    var seen = {};
+    var i;
+    topicSelectEl.innerHTML = "";
+    addOption(topicSelectEl, "all", "All topics");
+    for (i = 0; i < rows.length; i++) {
+      var topic = rows[i].topic || "";
+      if (topic && !seen[topic]) {
+        seen[topic] = true;
+        topics.push(topic);
+      }
+    }
+    topics.sort();
+    for (i = 0; i < topics.length; i++) {
+      addOption(topicSelectEl, topics[i], topics[i]);
+    }
+    topicSelectEl.value = seen[current] || current === "all" ? current : "all";
+  }
+
+  function filteredAdminQuestions() {
+    var search = (document.getElementById("questionSearch").value || "").toLowerCase();
+    var topic = document.getElementById("questionTopicFilter").value || "all";
+    var type = document.getElementById("questionTypeFilter").value || "all";
+    var difficulty = document.getElementById("questionDifficultyFilter").value || "all";
+    var status = document.getElementById("questionActiveFilter").value || "all";
+    return adminQuestionRows.filter(function (row) {
+      var haystack = [row.id, row.prompt, row.topic].join(" ").toLowerCase();
+      if (search && haystack.indexOf(search) === -1) {
+        return false;
+      }
+      if (topic !== "all" && row.topic !== topic) {
+        return false;
+      }
+      if (type !== "all" && row.type !== type) {
+        return false;
+      }
+      if (difficulty !== "all" && row.difficulty !== difficulty) {
+        return false;
+      }
+      if (status === "active" && row.active === false) {
+        return false;
+      }
+      if (status === "retired" && row.active !== false) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  function renderAdminQuestions() {
+    if (!isAdminMember(currentMember)) {
+      adminQuestionsEl.hidden = true;
+      return;
+    }
+    var rows = filteredAdminQuestions();
+    adminQuestionsTitleEl.textContent = "Questions (" + rows.length + ")";
+    adminQuestionsNoteEl.textContent = rows.length ? "" : "No questions match these filters.";
+    var html = "";
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      html += '<article class="question-admin-item" data-question-id="' + escapeHtml(row.id) + '">';
+      html += "<p><strong>" + escapeHtml(row.id) + "</strong> · " + escapeHtml(row.type) +
+        " · " + escapeHtml(row.difficulty || "") + " · " + (row.active === false ? "Retired" : "Active") + "</p>";
+      html += "<p>" + escapeHtml(row.prompt || "") + "</p>";
+      html += "<p>" + escapeHtml(row.topic || "") + "</p>";
+      html += '<div class="admin-actions">';
+      html += '<button type="button" class="restart-button" data-question-edit="' + escapeHtml(row.id) + '">Edit</button>';
+      html += '<button type="button" class="restart-button" data-question-toggle="' + escapeHtml(row.id) + '">' +
+        (row.active === false ? "Restore" : "Retire") + "</button>";
+      html += "</div></article>";
+    }
+    adminQuestionsListEl.innerHTML = html;
+  }
+
+  function loadAdminQuestions() {
+    if (!isAdminMember(currentMember)) {
+      if (adminQuestionsEl) {
+        adminQuestionsEl.hidden = true;
+      }
+      return;
+    }
+    fetchQuestionRows(true).then(function (rows) {
+      adminQuestionRows = rows;
+      fillQuestionFilterOptions(rows);
+      renderAdminQuestions();
+    }).catch(function (error) {
+      adminQuestionsNoteEl.textContent = error.message || "Could not load questions.";
+    });
+  }
+
+  function setQuestionEditorError(message) {
+    questionEditorErrorEl.hidden = !message;
+    questionEditorErrorEl.textContent = message || "";
+  }
+
+  function fillReferenceOptions() {
+    var select = document.getElementById("questionReference");
+    select.innerHTML = "";
+    addOption(select, "", "No reference");
+    referenceLibrary.forEach(function (ref) {
+      addOption(select, ref.id, ref.title || ref.id);
+    });
+  }
+
+  function choiceRowHtml(value, text, correct) {
+    return '<div class="question-choice-row">' +
+      '<input class="filter-control" data-choice-value type="text" value="' + escapeHtml(value || "") + '" placeholder="value">' +
+      '<input class="filter-control" data-choice-text type="text" value="' + escapeHtml(text || "") + '" placeholder="Choice text">' +
+      '<label><input type="radio" name="questionCorrectChoice"' + (correct ? " checked" : "") + "> Correct</label>" +
+      '<button type="button" class="restart-button" data-remove-choice>Remove</button>' +
+      "</div>";
+  }
+
+  function matchRowHtml(leftValue, leftText, rightValue, rightText) {
+    return '<div class="question-match-row">' +
+      '<input class="filter-control" data-match-left-value type="hidden" value="' + escapeHtml(leftValue || "") + '">' +
+      '<input class="filter-control" data-match-left-text type="text" value="' + escapeHtml(leftText || "") + '" placeholder="Left item">' +
+      '<input class="filter-control" data-match-right-value type="hidden" value="' + escapeHtml(rightValue || "") + '">' +
+      '<input class="filter-control" data-match-right-text type="text" value="' + escapeHtml(rightText || "") + '" placeholder="Matching answer">' +
+      '<button type="button" class="restart-button" data-remove-match>Remove</button>' +
+      "</div>";
+  }
+
+  function syncQuestionTypeFields() {
+    var type = document.getElementById("questionType").value;
+    document.getElementById("questionChoicesBlock").hidden = type !== "multiple-choice";
+    document.getElementById("questionTrueFalseBlock").hidden = type !== "true-false";
+    document.getElementById("questionFillBlock").hidden = type !== "fill-in";
+    document.getElementById("questionMatchBlock").hidden = type !== "matching";
+  }
+
+  function openQuestionEditor(row) {
+    editingQuestionId = row ? row.id : null;
+    questionEditorEl.hidden = false;
+    questionEditorTitleEl.textContent = row ? "Edit question" : "Add question";
+    setQuestionEditorError("");
+    document.getElementById("questionPreview").hidden = true;
+    fillReferenceOptions();
+    document.getElementById("questionId").value = row ? row.id : "";
+    document.getElementById("questionId").readOnly = !!row;
+    document.getElementById("questionType").value = row ? row.type : "multiple-choice";
+    document.getElementById("questionDifficulty").value = row ? row.difficulty : "basic";
+    document.getElementById("questionTopic").value = row ? (row.topic || "") : "";
+    document.getElementById("questionPrompt").value = row ? (row.prompt || "") : "";
+    document.getElementById("questionExplanation").value = row ? (row.explanation || "") : "";
+    document.getElementById("questionReference").value = row ? (row.reference_id || "") : "";
+    document.getElementById("questionReferenceDetail").value = row ? (row.reference_detail || "") : "";
+    document.getElementById("questionImageSrc").value = row && row.image ? (row.image.src || "") : "";
+    document.getElementById("questionImageAlt").value = row && row.image ? (row.image.alt || "") : "";
+    document.getElementById("questionTrueFalse").value = row && row.correct_answer === false ? "false" : "true";
+    var answers = row && row.type === "fill-in"
+      ? (Array.isArray(row.correct_answer) ? row.correct_answer : [row.correct_answer])
+      : [];
+    document.getElementById("questionFillAnswers").value = answers.join("\n");
+
+    var quals = row ? (row.qualifications || []) : [];
+    document.querySelectorAll('input[name="questionQualification"]').forEach(function (box) {
+      box.checked = quals.indexOf(box.value) !== -1;
+    });
+
+    var choicesHtml = "";
+    var choices = row && row.type === "multiple-choice" ? (row.choices || []) : [
+      { value: "", text: "" },
+      { value: "", text: "" }
+    ];
+    choices.forEach(function (choice) {
+      choicesHtml += choiceRowHtml(choice.value, choice.text, row && row.correct_answer === choice.value);
+    });
+    document.getElementById("questionChoicesList").innerHTML = choicesHtml;
+
+    var matchHtml = "";
+    if (row && row.type === "matching") {
+      var columns = {};
+      (row.match_columns || []).forEach(function (column) {
+        columns[column.value] = column.text;
+      });
+      (row.choices || []).forEach(function (item) {
+        var rightValue = (row.correct_answer || {})[item.value] || "";
+        matchHtml += matchRowHtml(item.value, item.text, rightValue, columns[rightValue] || rightValue);
+      });
+    } else {
+      matchHtml = matchRowHtml("", "", "", "") + matchRowHtml("", "", "", "");
+    }
+    document.getElementById("questionMatchList").innerHTML = matchHtml;
+    syncQuestionTypeFields();
+    questionEditorEl.scrollIntoView({ block: "nearest" });
+  }
+
+  function slugValue(text, fallback) {
+    var slug = String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return slug || fallback;
+  }
+
+  function readQuestionForm() {
+    var type = document.getElementById("questionType").value;
+    var question = {
+      id: document.getElementById("questionId").value.trim(),
+      type: type,
+      prompt: document.getElementById("questionPrompt").value.trim(),
+      explanation: document.getElementById("questionExplanation").value.trim(),
+      difficulty: document.getElementById("questionDifficulty").value,
+      topic: document.getElementById("questionTopic").value.trim(),
+      qualifications: [],
+      referenceId: document.getElementById("questionReference").value,
+      referenceDetail: document.getElementById("questionReferenceDetail").value.trim(),
+      active: true
+    };
+    document.querySelectorAll('input[name="questionQualification"]:checked').forEach(function (box) {
+      question.qualifications.push(box.value);
+    });
+    var imageSrc = document.getElementById("questionImageSrc").value;
+    var imageAlt = document.getElementById("questionImageAlt").value.trim();
+    if (imageSrc) {
+      question.image = { src: imageSrc, alt: imageAlt };
+    }
+    if (type === "multiple-choice") {
+      question.choices = [];
+      document.querySelectorAll("#questionChoicesList .question-choice-row").forEach(function (rowEl, index) {
+        var value = rowEl.querySelector("[data-choice-value]").value.trim() || slugValue(rowEl.querySelector("[data-choice-text]").value, "choice-" + (index + 1));
+        var text = rowEl.querySelector("[data-choice-text]").value.trim();
+        question.choices.push({ value: value, text: text });
+        if (rowEl.querySelector('input[name="questionCorrectChoice"]').checked) {
+          question.correctAnswer = value;
+        }
+      });
+    } else if (type === "true-false") {
+      question.correctAnswer = document.getElementById("questionTrueFalse").value === "true";
+    } else if (type === "fill-in") {
+      question.correctAnswer = document.getElementById("questionFillAnswers").value.split(/\n+/).map(function (line) {
+        return line.trim();
+      }).filter(Boolean);
+      if (question.correctAnswer.length === 1) {
+        question.correctAnswer = question.correctAnswer[0];
+      }
+    } else if (type === "matching") {
+      var rows = [];
+      var columns = [];
+      var answers = {};
+      document.querySelectorAll("#questionMatchList .question-match-row").forEach(function (rowEl, index) {
+        var leftText = rowEl.querySelector("[data-match-left-text]").value.trim();
+        var rightText = rowEl.querySelector("[data-match-right-text]").value.trim();
+        var leftValue = rowEl.querySelector("[data-match-left-value]").value.trim() || slugValue(leftText, "row-" + (index + 1));
+        var rightValue = rowEl.querySelector("[data-match-right-value]").value.trim() || slugValue(rightText, "col-" + (index + 1));
+        rows.push({ value: leftValue, text: leftText });
+        columns.push({ value: rightValue, text: rightText });
+        answers[leftValue] = rightValue;
+      });
+      question.choices = { rows: rows, columns: columns };
+      question.correctAnswer = answers;
+    }
+    if (editingQuestionId) {
+      var existing = adminQuestionRows.filter(function (row) { return row.id === editingQuestionId; })[0];
+      question.active = !existing || existing.active !== false;
+      question.reference = existing ? existing.reference : null;
+    }
+    return question;
+  }
+
+  function validateQuestionForm(question) {
+    var errors = [];
+    if (!question.id) {
+      errors.push("Id is required.");
+    }
+    if (!editingQuestionId && adminQuestionRows.some(function (row) { return row.id === question.id; })) {
+      errors.push("That id is already used.");
+    }
+    if (!question.prompt) {
+      errors.push("Prompt is required.");
+    }
+    if (!question.explanation) {
+      errors.push("Explanation is required.");
+    }
+    if (!question.topic) {
+      errors.push("Topic is required.");
+    }
+    if (!question.qualifications.length) {
+      errors.push("Choose at least one qualification.");
+    }
+    if (["basic", "intermediate", "advanced"].indexOf(question.difficulty) === -1) {
+      errors.push("Difficulty must be basic, intermediate, or advanced.");
+    }
+    if (question.type === "multiple-choice") {
+      if (!question.choices || question.choices.length < 2) {
+        errors.push("Multiple choice needs at least two choices.");
+      }
+      var values = (question.choices || []).map(function (choice) { return choice.value; });
+      if ((question.choices || []).some(function (choice) { return !choice.text; })) {
+        errors.push("Each choice needs text.");
+      }
+      if (!question.correctAnswer || values.indexOf(question.correctAnswer) === -1) {
+        errors.push("Mark the correct choice.");
+      }
+    }
+    if (question.type === "fill-in") {
+      var answers = Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer];
+      if (!answers.filter(Boolean).length) {
+        errors.push("Fill-in needs at least one accepted answer.");
+      }
+    }
+    if (question.type === "matching") {
+      var matchRows = (question.choices && question.choices.rows) || [];
+      if (matchRows.length < 2) {
+        errors.push("Matching needs at least two pairs.");
+      }
+      if (matchRows.some(function (item) { return !item.text; }) ||
+          ((question.choices && question.choices.columns) || []).some(function (item) { return !item.text; })) {
+        errors.push("Each matching pair needs a left item and a matching answer.");
+      }
+    }
+    if (question.image && !question.image.alt) {
+      errors.push("Image alt text is required when an image is selected.");
+    }
+    return errors;
+  }
+
+  function renderQuestionPreview(question) {
+    var preview = document.getElementById("questionPreview");
+    var html = "<h4>Preview</h4><p>" + escapeHtml(question.prompt || "") + "</p>";
+    if (question.image && question.image.src) {
+      html += "<p><img src=\"" + escapeHtml(question.image.src) + "\" alt=\"" + escapeHtml(question.image.alt || "") + "\" style=\"max-width:220px\"></p>";
+    }
+    if (question.type === "multiple-choice") {
+      html += "<ul>";
+      (question.choices || []).forEach(function (choice) {
+        html += "<li>" + escapeHtml(choice.text) + (choice.value === question.correctAnswer ? " (correct)" : "") + "</li>";
+      });
+      html += "</ul>";
+    } else if (question.type === "true-false") {
+      html += "<p>Correct answer: " + (question.correctAnswer ? "True" : "False") + "</p>";
+    } else if (question.type === "fill-in") {
+      var answers = Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer];
+      html += "<p>Accepted answers: " + escapeHtml(answers.join(", ")) + "</p>";
+    } else if (question.type === "matching") {
+      html += "<ul>";
+      ((question.choices && question.choices.rows) || []).forEach(function (item) {
+        var columnValue = (question.correctAnswer || {})[item.value];
+        var column = ((question.choices && question.choices.columns) || []).filter(function (entry) {
+          return entry.value === columnValue;
+        })[0];
+        html += "<li>" + escapeHtml(item.text) + " → " + escapeHtml(column ? column.text : "") + "</li>";
+      });
+      html += "</ul>";
+    }
+    preview.innerHTML = html;
+    preview.hidden = false;
+  }
+
+  function persistQuestion(question, isNew) {
+    var row = questionToRow(question);
+    if (authStubRequested()) {
+      return seedStubQuestions().then(function (rows) {
+        var next = rows.slice();
+        var index = next.findIndex(function (item) { return item.id === row.id; });
+        if (isNew && index !== -1) {
+          throw new Error("That id is already used.");
+        }
+        if (!isNew && index === -1) {
+          throw new Error("That question could not be found.");
+        }
+        if (isNew) {
+          next.push(row);
+        } else {
+          next[index] = row;
+        }
+        writeStubQuestions(next);
+        return row;
+      });
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Supabase is not available."));
+    }
+    var query = isNew
+      ? supabaseClient.from("questions").insert(row)
+      : supabaseClient.from("questions").update(row).eq("id", row.id);
+    return query.then(function (result) {
+      if (result.error) {
+        throw new Error(result.error.message || "Could not save the question.");
+      }
+      return row;
+    });
+  }
+
+  function refreshQuestionsAfterSave() {
+    return fetchQuestionRows(false).then(function (rows) {
+      applyLoadedQuestions(rows);
+      updateMatchSummary();
+      return loadAdminQuestions();
+    });
+  }
+
+  adminTabRequestsEl.addEventListener("click", function () { showAdminSection("requests"); });
+  adminTabProgressEl.addEventListener("click", function () { showAdminSection("progress"); });
+  adminTabQuestionsEl.addEventListener("click", function () {
+    showAdminSection("questions");
+    loadAdminQuestions();
+  });
+
+  ["questionSearch", "questionTopicFilter", "questionTypeFilter", "questionDifficultyFilter", "questionActiveFilter"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", renderAdminQuestions);
+    document.getElementById(id).addEventListener("change", renderAdminQuestions);
+  });
+
+  document.getElementById("questionAddButton").addEventListener("click", function () {
+    openQuestionEditor(null);
+  });
+  document.getElementById("questionType").addEventListener("change", syncQuestionTypeFields);
+  document.getElementById("questionAddChoice").addEventListener("click", function () {
+    document.getElementById("questionChoicesList").insertAdjacentHTML("beforeend", choiceRowHtml("", "", false));
+  });
+  document.getElementById("questionAddMatch").addEventListener("click", function () {
+    document.getElementById("questionMatchList").insertAdjacentHTML("beforeend", matchRowHtml("", "", "", ""));
+  });
+  document.getElementById("questionChoicesList").addEventListener("click", function (event) {
+    if (event.target && event.target.getAttribute("data-remove-choice") !== null) {
+      event.target.closest(".question-choice-row").remove();
+    }
+  });
+  document.getElementById("questionMatchList").addEventListener("click", function (event) {
+    if (event.target && event.target.getAttribute("data-remove-match") !== null) {
+      event.target.closest(".question-match-row").remove();
+    }
+  });
+  document.getElementById("questionPreviewButton").addEventListener("click", function () {
+    renderQuestionPreview(readQuestionForm());
+  });
+  document.getElementById("questionCancelButton").addEventListener("click", function () {
+    questionEditorEl.hidden = true;
+    editingQuestionId = null;
+  });
+  questionEditorEl.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var question = readQuestionForm();
+    var errors = validateQuestionForm(question);
+    if (errors.length) {
+      setQuestionEditorError(errors.join(" "));
+      return;
+    }
+    persistQuestion(question, !editingQuestionId).then(function () {
+      questionEditorEl.hidden = true;
+      editingQuestionId = null;
+      setQuestionEditorError("");
+      return refreshQuestionsAfterSave();
+    }).catch(function (error) {
+      setQuestionEditorError(error.message || "Could not save the question.");
+    });
+  });
+  adminQuestionsListEl.addEventListener("click", function (event) {
+    var editId = event.target && event.target.getAttribute("data-question-edit");
+    var toggleId = event.target && event.target.getAttribute("data-question-toggle");
+    if (editId) {
+      var row = adminQuestionRows.filter(function (item) { return item.id === editId; })[0];
+      if (row) {
+        openQuestionEditor(row);
+      }
+    }
+    if (toggleId) {
+      var target = adminQuestionRows.filter(function (item) { return item.id === toggleId; })[0];
+      if (!target) {
+        return;
+      }
+      var updated = rowToQuestion(target);
+      updated.active = target.active === false;
+      persistQuestion(updated, false).then(function () {
+        return refreshQuestionsAfterSave();
+      }).catch(function (error) {
+        adminQuestionsNoteEl.textContent = error.message || "Could not update the question.";
+      });
+    }
   });
 
   setupTabsEl.addEventListener("click", function (event) {

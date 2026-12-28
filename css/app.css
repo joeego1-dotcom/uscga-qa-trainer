@@ -378,6 +378,102 @@ main,
   color: var(--navy-dark);
 }
 
+.bank-notice {
+  margin: 0.5rem 0;
+  padding: 0.55rem 0.75rem;
+  background: #fff6dd;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  color: var(--text);
+}
+
+.admin-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+}
+
+.question-filter-row,
+.question-editor-row {
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+}
+
+.question-filter-row .restart-button,
+.question-editor-row .restart-button {
+  justify-self: start;
+}
+
+.question-editor {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.question-editor .filter-control,
+.question-filter-row .filter-control,
+.question-editor input[type="text"],
+.question-editor input[type="search"],
+.question-editor select {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.setup .filter-row input.filter-control,
+.setup .question-editor input.filter-control,
+.setup .question-editor select.filter-control,
+.setup .question-editor textarea {
+  box-sizing: border-box;
+  min-height: 2.15rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #5c6b7a;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.question-choice-row,
+.question-match-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto auto;
+  gap: 8px;
+  align-items: end;
+  margin: 0 0 0.5rem;
+}
+
+.question-match-row {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+.question-admin-item {
+  border-top: 1px solid var(--border);
+  padding: 0.65rem 0;
+}
+
+.question-admin-item p {
+  margin: 0.15rem 0;
+}
+
+.question-preview {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.question-preview h4 {
+  margin: 0 0 0.4rem;
+}
+
+.setup .question-editor textarea,
+.setup .question-editor input[type="text"] {
+  max-width: none;
+}
+
 .empty-message {
   padding: 0.75rem 1rem;
   background: #fff6dd;

@@ -2,7 +2,7 @@
 
 A free, browser-based question-and-answer training aid for the U.S. Coast Guard Auxiliary.
 
-This repository is a static site. It loads a sample question bank and runs a quiz with the SurveyJS Form Library (`survey-core` and `survey-js-ui`, MIT license, loaded from a CDN). There is no build step.
+This repository is a static site. After sign-in, it loads quiz questions from Supabase and runs a quiz with the SurveyJS Form Library (`survey-core` and `survey-js-ui`, MIT license, loaded from a CDN). There is no build step.
 
 **The questions in `questions/sample.json` are example content.** They use generic boating-safety facts and placeholder references. They are not official USCGA policy, exam items, or manual citations.
 
@@ -13,11 +13,12 @@ This repository is a static site. It loads a sample question bank and runs a qui
 - After sign-in, the app reads the user's own `members` row. An active member can open quizzes. A signed-in non-member stays on an access-request screen. An inactive member sees a refusal and is told to contact an admin.
 - Access requests use the verified Google email from the signed-in session. An admin can approve or deny pending requests on the setup screen.
 - After migration `0003`, the Before User Created hook always allows sign-up so the existing dashboard hook config does not break. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
-- The question files remain public by design for the pilot.
-- Before the quiz starts, you can filter by qualification, difficulty, topic, and reference. The option lists come from the values in the question bank and `references/references.json`.
+- After migration `0005`, quiz questions live in `public.questions`. Active members can read active questions. Admins can add, edit, retire, and restore questions. `questions/sample.json` stays in the repo as a public example and backup.
+- Before the quiz starts, you can filter by qualification, difficulty, topic, and reference. The option lists come from the loaded questions and `references/references.json`.
 - The signed-in setup screen uses **Quiz**, **My progress**, and, for admins, **Admin** tabs.
-- `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching.
+- `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching. Migration `0005` seeds those same questions into Supabase.
 - `references/references.json` holds the approved reference library. Sample titles are prefixed **Example:**.
+- `templates/questions-template.csv` is the starter sheet for the later CSV upload.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
@@ -30,7 +31,7 @@ This repository is a static site. It loads a sample question bank and runs a qui
 
 ## Run locally
 
-The page uses `fetch` to load `questions/sample.json`. Opening `index.html` directly from disk may block that request, so use a local web server.
+The page uses `fetch` for `references/references.json` and loads questions from Supabase after the membership check. Opening `index.html` directly from disk may block local requests, so use a local web server.
 
 ### Windows (PowerShell)
 
@@ -102,6 +103,14 @@ Step 8 adds **My progress** for active members and **Member progress** for admin
 
 New attempts store topic, difficulty, and qualifications on each answer. Older attempts without that detail still count in totals.
 
+## Questions in Supabase
+
+Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/0005_questions.sql` in the SQL Editor after migrations `0001` through `0004`. The owner reviews and applies that file. The app does not apply it.
+
+Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
+
+CSV bulk upload is the next part of Step 11. `templates/questions-template.csv` is kept for that work.
+
 ## Reference filter
 
 Step 10 adds a Reference dropdown. Questions point at `references/references.json` with `referenceId`. The review screen shows the reference title and optional detail. No database change is required.
@@ -139,8 +148,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 7. **Step 7:** access requests.
 8. **Step 8:** progress views.
 9. **Step 9:** compact layout with tabs.
-10. **Step 10 (this change):** reference filter.
-11. Question import.
+10. **Step 10:** reference filter.
+11. **Step 11 (this change):** questions in Supabase and an Admin Questions editor.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

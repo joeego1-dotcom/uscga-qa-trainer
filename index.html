@@ -85,8 +85,9 @@
       <div id="panelQuiz" class="setup-panel" role="tabpanel" aria-labelledby="tabQuiz">
         <h2>Choose quiz filters</h2>
         <p class="setup-help">
-          Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the sample bank.
+          Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the question bank.
         </p>
+        <p id="bankNotice" class="bank-notice" hidden></p>
 
         <form id="filterForm">
           <div class="filter-row">
@@ -147,16 +148,167 @@
       </div>
 
       <div id="panelAdmin" class="setup-panel" role="tabpanel" aria-labelledby="tabAdmin" hidden>
+        <div id="adminSubtabs" class="admin-subtabs" role="tablist" aria-label="Admin sections">
+          <button type="button" class="setup-tab" id="adminTabRequests" role="tab" aria-controls="adminRequests" aria-selected="true">Access requests</button>
+          <button type="button" class="setup-tab" id="adminTabProgress" role="tab" aria-controls="adminProgress" aria-selected="false">Member progress</button>
+          <button type="button" class="setup-tab" id="adminTabQuestions" role="tab" aria-controls="adminQuestions" aria-selected="false">Questions</button>
+        </div>
+
         <section id="adminRequests" class="recent-attempts">
           <h3 id="adminRequestsTitle">Pending requests (0)</h3>
           <p id="adminRequestsNote" class="setup-help"></p>
           <div id="adminRequestsList"></div>
         </section>
 
-        <section id="adminProgress" class="recent-attempts">
+        <section id="adminProgress" class="recent-attempts" hidden>
           <h3>Member progress</h3>
           <p id="adminProgressNote" class="setup-help"></p>
           <div id="adminProgressList"></div>
+        </section>
+
+        <section id="adminQuestions" class="recent-attempts" hidden>
+          <h3 id="adminQuestionsTitle">Questions (0)</h3>
+          <p id="adminQuestionsNote" class="setup-help"></p>
+          <div class="filter-row question-filter-row">
+            <label class="compact-field" for="questionSearch">
+              <span>Search</span>
+              <input id="questionSearch" class="filter-control" type="search" placeholder="Id, prompt, or topic">
+            </label>
+            <label class="compact-field" for="questionTopicFilter">
+              <span>Topic</span>
+              <select id="questionTopicFilter" class="filter-control"></select>
+            </label>
+            <label class="compact-field" for="questionTypeFilter">
+              <span>Type</span>
+              <select id="questionTypeFilter" class="filter-control">
+                <option value="all">All types</option>
+                <option value="multiple-choice">Multiple choice</option>
+                <option value="true-false">True / false</option>
+                <option value="fill-in">Fill in</option>
+                <option value="matching">Matching</option>
+              </select>
+            </label>
+            <label class="compact-field" for="questionDifficultyFilter">
+              <span>Difficulty</span>
+              <select id="questionDifficultyFilter" class="filter-control">
+                <option value="all">All difficulties</option>
+                <option value="basic">basic</option>
+                <option value="intermediate">intermediate</option>
+                <option value="advanced">advanced</option>
+              </select>
+            </label>
+            <label class="compact-field" for="questionActiveFilter">
+              <span>Status</span>
+              <select id="questionActiveFilter" class="filter-control">
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="retired">Retired</option>
+              </select>
+            </label>
+            <button type="button" id="questionAddButton" class="restart-button">Add question</button>
+          </div>
+          <div id="adminQuestionsList"></div>
+
+          <form id="questionEditor" class="question-editor" hidden>
+            <h3 id="questionEditorTitle">Add question</h3>
+            <p id="questionEditorError" class="empty-message" hidden></p>
+            <div class="filter-row question-editor-row">
+              <label class="compact-field" for="questionId">
+                <span>Id</span>
+                <input id="questionId" class="filter-control" type="text" maxlength="80">
+              </label>
+              <label class="compact-field" for="questionType">
+                <span>Type</span>
+                <select id="questionType" class="filter-control">
+                  <option value="multiple-choice">Multiple choice</option>
+                  <option value="true-false">True / false</option>
+                  <option value="fill-in">Fill in</option>
+                  <option value="matching">Matching</option>
+                </select>
+              </label>
+              <label class="compact-field" for="questionDifficulty">
+                <span>Difficulty</span>
+                <select id="questionDifficulty" class="filter-control">
+                  <option value="basic">basic</option>
+                  <option value="intermediate">intermediate</option>
+                  <option value="advanced">advanced</option>
+                </select>
+              </label>
+              <label class="compact-field" for="questionTopic">
+                <span>Topic</span>
+                <input id="questionTopic" class="filter-control" type="text" maxlength="80">
+              </label>
+            </div>
+            <label class="field-label" for="questionPrompt">Prompt</label>
+            <textarea id="questionPrompt" rows="2"></textarea>
+
+            <div id="questionChoicesBlock">
+              <p class="field-label">Choices</p>
+              <div id="questionChoicesList"></div>
+              <button type="button" id="questionAddChoice" class="restart-button">Add choice</button>
+            </div>
+
+            <div id="questionTrueFalseBlock" hidden>
+              <label class="field-label" for="questionTrueFalse">Correct answer</label>
+              <select id="questionTrueFalse" class="filter-control">
+                <option value="true">True</option>
+                <option value="false">False</option>
+              </select>
+            </div>
+
+            <div id="questionFillBlock" hidden>
+              <label class="field-label" for="questionFillAnswers">Accepted answers, one per line</label>
+              <textarea id="questionFillAnswers" rows="3"></textarea>
+            </div>
+
+            <div id="questionMatchBlock" hidden>
+              <p class="field-label">Matching pairs</p>
+              <div id="questionMatchList"></div>
+              <button type="button" id="questionAddMatch" class="restart-button">Add pair</button>
+            </div>
+
+            <fieldset>
+              <legend>Qualifications</legend>
+              <div class="option-list">
+                <label><input type="checkbox" name="questionQualification" value="Crew"> Crew</label>
+                <label><input type="checkbox" name="questionQualification" value="Coxswain"> Coxswain</label>
+                <label><input type="checkbox" name="questionQualification" value="Aircrew"> Aircrew</label>
+              </div>
+            </fieldset>
+
+            <div class="filter-row question-editor-row">
+              <label class="compact-field" for="questionReference">
+                <span>Reference</span>
+                <select id="questionReference" class="filter-control"></select>
+              </label>
+              <label class="compact-field" for="questionReferenceDetail">
+                <span>Reference detail</span>
+                <input id="questionReferenceDetail" class="filter-control" type="text" maxlength="120">
+              </label>
+              <label class="compact-field" for="questionImageSrc">
+                <span>Image</span>
+                <select id="questionImageSrc" class="filter-control">
+                  <option value="">No image</option>
+                  <option value="images/red-nun-buoy.svg">images/red-nun-buoy.svg</option>
+                  <option value="images/green-can-buoy.svg">images/green-can-buoy.svg</option>
+                </select>
+              </label>
+              <label class="compact-field" for="questionImageAlt">
+                <span>Image alt text</span>
+                <input id="questionImageAlt" class="filter-control" type="text" maxlength="160">
+              </label>
+            </div>
+
+            <label class="field-label" for="questionExplanation">Explanation</label>
+            <textarea id="questionExplanation" rows="2"></textarea>
+
+            <div id="questionPreview" class="question-preview" hidden></div>
+            <div class="admin-actions">
+              <button type="button" id="questionPreviewButton" class="restart-button">Preview</button>
+              <button type="submit" id="questionSaveButton" class="restart-button">Save question</button>
+              <button type="button" id="questionCancelButton" class="restart-button">Cancel</button>
+            </div>
+          </form>
         </section>
       </div>
     </section>
@@ -182,7 +334,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 10 prototype. Questions load from <code>questions/sample.json</code>.</p>
+    <p>Step 11 prototype. Quiz questions load from Supabase after sign-in.</p>
   </footer>
 
   <script src="js/app.js"></script>
