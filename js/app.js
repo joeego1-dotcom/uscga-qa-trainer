@@ -29,7 +29,17 @@
   var attemptsExpanded = false;
   var pendingRequestCount = 0;
   var INACTIVE_MESSAGE = "Your account isn't on the USCGA member allowlist. Contact your admin.";
-  var ALLOWED_QUALIFICATIONS = ["Crew", "Coxswain", "Aircrew"];
+  var ALLOWED_QUALIFICATIONS = [
+    "Crew",
+    "Coxswain",
+    "Aircrew",
+    "Air Observer",
+    "Copilot",
+    "First Pilot",
+    "Aircraft Commander",
+    "Instructor Pilot",
+    "Flight Examiner"
+  ];
   var bank = null;
   var referenceLibrary = [];
   var activeQuestions = [];
@@ -1044,7 +1054,7 @@
       html += "<p>Requested: " + escapeHtml(quals.join(", ") || "(none)") + "</p>";
       html += "<p>Note: " + escapeHtml(req.note || "(none)") + "</p>";
       html += "<p>Submitted: " + escapeHtml(formatAttemptDate(req.created_at)) + "</p>";
-      html += '<fieldset><legend>Qualifications to grant</legend><div class="option-list">';
+      html += '<fieldset><legend>Qualifications to grant</legend><div class="option-list qualification-list">';
       var q;
       for (q = 0; q < ALLOWED_QUALIFICATIONS.length; q++) {
         var value = ALLOWED_QUALIFICATIONS[q];

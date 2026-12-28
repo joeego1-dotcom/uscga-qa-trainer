@@ -223,11 +223,30 @@ This migration:
 
 Until this migration is applied, the SAR Trainer link still opens, but click counts cannot be saved or shown from Supabase.
 
+## Step 17 — aviation qualifications
+
+Run this after migration `0003`. The owner applies it in the SQL Editor. Do not apply it from the app.
+
+### 10. Run the aviation qualifications migration
+
+1. Open **SQL Editor**.
+2. Paste the contents of `supabase/migrations/0007_aviation_qualifications.sql`.
+3. Click **Run**.
+4. Confirm the result is success. The file is safe to run again.
+
+This migration:
+
+- replaces the `access_requests_qualifications_allowed` check so requested qualifications may be Crew, Coxswain, Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, or Flight Examiner
+- replaces `approve_access_request` with the same signature, security settings, and grants, using those nine names
+- does not change `public.members` or `public.questions`, which have no qualification check constraint
+
+Until this migration is applied, access requests and approvals still accept only Crew, Coxswain, and Aircrew.
+
 ## Production
 
 The production Supabase URL is `https://vhslsoivucidldjlkfyz.supabase.co`. The GitHub Pages URL is `https://joeego1-dotcom.github.io/uscga-qa-trainer/`. `js/config.js` uses this production project on every host except localhost and `127.0.0.1`.
 
-On the production project, run migrations `0001` through `0006`, then add real member rows. Never put a secret or `service_role` key in this repository.
+On the production project, run migrations `0001` through `0007`, then add real member rows. Never put a secret or `service_role` key in this repository.
 
 Owner dashboard settings:
 

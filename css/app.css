@@ -143,6 +143,17 @@ main,
   gap: 0.5rem 1rem;
 }
 
+.qualification-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: 0.45rem 0.75rem;
+  max-width: 100%;
+}
+
+.qualification-list label {
+  min-width: 0;
+}
+
 .option-list label,
 .select-label {
   display: inline-flex;
