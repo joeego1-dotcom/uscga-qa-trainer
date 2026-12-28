@@ -1,8 +1,8 @@
-/* USCGA Q&A Trainer — Step 12
+/* USCGA Q&A Trainer — Step 13
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
  * saved attempts, question images, progress views, compact tabs,
- * a reference filter, questions stored in Supabase, and admin CSV
- * upload plus JSON/CSV export.
+ * a reference filter, questions stored in Supabase, admin CSV
+ * upload plus JSON/CSV export, and hostname-based TEST/PROD config.
  */
 
 (function () {

@@ -55,10 +55,12 @@ Then open [http://localhost:8000](http://localhost:8000).
 
 ## Supabase and Google sign-in (test project)
 
-Step 3 uses the owner's Supabase **test** project. The browser loads `@supabase/supabase-js` v2 from a pinned CDN. Public settings live in `js/config.js`:
+Step 3 uses the owner's Supabase **test** project. The browser loads `@supabase/supabase-js` v2 from a pinned CDN. Public settings live in `js/config.js`. That file picks the project by hostname:
 
-- Project URL: `https://rzjshxlaggbxyajlvqjr.supabase.co`
-- Publishable key: the public `sb_publishable_…` key in `js/config.js`
+- `localhost` and `127.0.0.1` use **TEST**: `https://rzjshxlaggbxyajlvqjr.supabase.co`
+- `joeego1-dotcom.github.io` and any other host use **PROD**: `https://vhslsoivucidldjlkfyz.supabase.co`
+
+The page shows a small **TEST** badge on localhost so the two environments are not confused. Both keys in `js/config.js` are public publishable keys.
 
 Never put a secret key or `service_role` key in this repository.
 
@@ -73,7 +75,7 @@ The owner already configured the test project as follows. Repeat the same patter
 7. Add `http://localhost:8000/**` to the Supabase redirect URLs.
 8. Keep the Google app in Testing mode and list the Google accounts that may sign in.
 
-The **Sign in with Google** button calls `signInWithOAuth` with provider `google` and redirects back to the current origin and path. That keeps local testing on `http://localhost:8000` and will also work later on a GitHub Pages URL, after that Pages URL is added to the Google origin list and the Supabase Site URL / redirect URLs.
+The **Sign in with Google** button calls `signInWithOAuth` with provider `google` and redirects back to the current page URL without the hash (`window.location.origin + window.location.pathname`). That keeps local testing on `http://localhost:8000` and also works on the GitHub Pages project URL.
 
 While the Google app is in Testing mode, only listed test users can sign in. Other Google accounts are refused by Google.
 
@@ -130,6 +132,30 @@ Step 10 adds a Reference dropdown. Questions point at `references/references.jso
 
 Step 9 puts the signed-in setup screen on tabs and a compact filter row so the main page needs less scrolling. No database change is required.
 
+## Production
+
+Step 13 prepares the site for GitHub Pages and the production Supabase project. This repository does not change GitHub or Supabase settings. The owner turns Pages on and sets the dashboard values.
+
+- Production Supabase URL: `https://vhslsoivucidldjlkfyz.supabase.co`
+- GitHub Pages URL: `https://joeego1-dotcom.github.io/uscga-qa-trainer/`
+
+Owner dashboard settings:
+
+1. In the production Supabase project, open **Authentication → URL Configuration**.
+2. Set **Site URL** to `https://joeego1-dotcom.github.io/uscga-qa-trainer/`.
+3. Add these **Redirect URLs**:
+   - `https://joeego1-dotcom.github.io/uscga-qa-trainer/**`
+   - `http://localhost:8000/**`
+4. Enable the Google provider with the same Google OAuth client used for the test project.
+5. In Google Cloud, add authorized JavaScript origin `https://joeego1-dotcom.github.io`.
+6. Add Google redirect URI `https://vhslsoivucidldjlkfyz.supabase.co/auth/v1/callback`.
+7. Publish the Google app when ready for members beyond the test-user list.
+8. Run migrations `0001` through `0005` on the production project and add real member rows.
+
+The Before User Created hook is not needed in production. Since migration `0003`, that hook always allows sign-up. Quiz access is decided after sign-in by the `members` allowlist.
+
+On GitHub Pages the site is served under `/uscga-qa-trainer/`. CSS, JavaScript, images, references, and the CSV template use relative paths so they load from that subpath. The empty `.nojekyll` file tells Pages to serve the files as-is.
+
 ## GitHub Pages (GitHub Free, public repo)
 
 Do not turn Pages on until the current step has a recorded **TEST PASS**. These settings are manual; this repository does not change them.
@@ -161,7 +187,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 9. **Step 9:** compact layout with tabs.
 10. **Step 10:** reference filter.
 11. **Step 11:** questions in Supabase and an Admin Questions editor.
-12. **Step 12 (this change):** Admin CSV bulk upload and JSON/CSV export.
+12. **Step 12:** Admin CSV bulk upload and JSON/CSV export.
+13. **Step 13 (this change):** production config for GitHub Pages.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

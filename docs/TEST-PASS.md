@@ -1,4 +1,4 @@
-# TEST PASS — Step 12 CSV upload and JSON export
+# TEST PASS — Step 13 production config
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -520,6 +520,42 @@ Sign in with an admin account. Open **Admin**, then **Questions**.
 ### Earlier checks still pass
 
 - [ ] Questions editor, retire/restore, reference filter, compact tabs, images, lightbox, progress, and access requests still pass.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 13 — production config
+
+Stay on this branch for the Step 13 checks. Do not turn GitHub Pages on from this checklist. The owner enables Pages himself after TEST PASS. No new migration is required for the config change. The production Supabase project still needs migrations `0001` through `0005` before a live Pages sign-in can load questions.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/prod-config-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+### Local TEST project
+
+- [ ] The header shows a small **TEST** badge.
+- [ ] Sign in with an allowlisted Google account still works on localhost.
+- [ ] After sign-in, the quiz still loads questions.
+
+### Production host and Pages subpath
+
+These checks can wait until the owner enables Pages. After Pages is on:
+
+- [ ] `https://joeego1-dotcom.github.io/uscga-qa-trainer/` loads CSS, JavaScript, and the sign-in screen. The **TEST** badge is not shown.
+- [ ] Sign in with Google returns to `https://joeego1-dotcom.github.io/uscga-qa-trainer/`.
+- [ ] After sign-in, the quiz loads questions from the production project.
+
+### Earlier checks still pass
+
+- [ ] CSV upload, questions editor, quiz, progress, and access requests still pass on localhost.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
