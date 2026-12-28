@@ -542,6 +542,7 @@ If `python` is not recognized, use `py -m http.server 8000`. Leave that window o
 ### Local TEST project
 
 - [ ] The header shows a small **TEST** badge.
+- [ ] The footer **Privacy** link opens `privacy.html`.
 - [ ] Sign in with an allowlisted Google account still works on localhost.
 - [ ] After sign-in, the quiz still loads questions.
 

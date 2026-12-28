@@ -138,6 +138,7 @@ Step 13 prepares the site for GitHub Pages and the production Supabase project. 
 
 - Production Supabase URL: `https://vhslsoivucidldjlkfyz.supabase.co`
 - GitHub Pages URL: `https://joeego1-dotcom.github.io/uscga-qa-trainer/`
+- Privacy policy URL: `https://joeego1-dotcom.github.io/uscga-qa-trainer/privacy.html`
 
 Owner dashboard settings:
 
