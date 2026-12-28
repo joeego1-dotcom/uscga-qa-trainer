@@ -20,7 +20,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - `references/references.json` holds the approved reference library. Sample titles are prefixed **Example:**.
 - `templates/questions-template.csv` is the starter sheet for Admin CSV upload. Lists use `|`.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
-- Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
+- Only matching questions are presented. After the last question, the page shows the score, the save status, and **Review missed**, **Review all**, and **Return to filters**. The per-question review stays hidden until **Review missed** or **Review all** is used.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
 - You can optionally limit the number of questions. The matching questions are shuffled first.
 - When a quiz finishes, the app saves one attempt and lists the last 3 attempts, with **Show more** for up to 10.

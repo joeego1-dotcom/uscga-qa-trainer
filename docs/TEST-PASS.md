@@ -154,7 +154,7 @@ order by created_at desc;
 
 ### Exact filter counts
 
-Use **Start quiz**, confirm the first page says **Question 1 of N**, then use the browser Back button or finish/abandon and return to filters as needed. After a finished quiz, **Back to filters** returns to the setup screen.
+Use **Start quiz**, confirm the first page says **Question 1 of N**, then use the browser Back button or finish/abandon and return to filters as needed. After a finished quiz, **Return to filters** returns to the setup screen.
 
 - [ ] All + all difficulties → **16** questions
 - [ ] Crew + all difficulties → **9** questions
@@ -183,8 +183,10 @@ Use **Start quiz**, confirm the first page says **Question 1 of N**, then use th
 - [ ] Start **Aircrew + basic only**. The quiz has 2 questions, and each review item is tagged Aircrew and basic.
 - [ ] The two formats in that short quiz can be answered (lookout multiple choice and boat-direction matching).
 - [ ] **Finish and see score** shows a score such as `Score: 2 out of 2 (100%)` when both answers are correct.
-- [ ] The review lists only those 2 questions, each with the correct answer, the explanation, and `Example reference`.
-- [ ] A wrong answer is marked Incorrect, and the review still shows the correct answer, explanation, and reference.
+- [ ] The results screen shows the score, then the save status, then **Review missed**, **Review all**, and **Return to filters**. No per-question review is shown yet.
+- [ ] If both answers are correct, **Review missed** is disabled and reads **No missed questions**.
+- [ ] **Review all** lists only those 2 questions, each with the user's answer, the correct answer, the explanation, and `Example reference`.
+- [ ] A wrong answer is marked Incorrect, and **Review missed** shows only that question with the user's answer, the correct answer, explanation, and reference.
 - [ ] Fill-in answers such as `Port` or `Mayday` count as correct, ignoring letter case.
 
 ### Question limit
@@ -194,16 +196,16 @@ Use **Start quiz**, confirm the first page says **Question 1 of N**, then use th
 
 ### After the quiz
 
-- [ ] **Back to filters** returns to the setup screen.
+- [ ] **Return to filters** returns to the setup screen.
 - [ ] **Sign out** from the setup screen returns to **Sign in with Google**.
 
 ### Saved attempts
 
 - [ ] Finish a short quiz, such as **Aircrew + basic only**.
-- [ ] The results screen still shows the score and review.
+- [ ] The results screen still shows the score, then **Attempt saved.**, then the results buttons. The per-question review stays hidden until **Review missed** or **Review all**.
 - [ ] The results screen shows **Attempt saved.**
 - [ ] In the Supabase **Table Editor**, `public.quiz_attempts` has a new row for your user with the score, filters, and answers.
-- [ ] **Back to filters** shows that attempt in **My recent attempts**, with the date in ET, the filters, and the score.
+- [ ] **Return to filters** shows that attempt in **My recent attempts**, with the date in ET, the filters, and the score.
 - [ ] Take a second quiz. **My recent attempts** lists the newest attempt first and keeps at most 10 rows.
 
 ### Second user cannot see the first user's attempts
@@ -238,9 +240,9 @@ The SQL Editor can see both users' rows because it runs as the project owner. Th
 - [ ] The lightbox shows a large image scaled to fit the viewport, plus the caption or alt text.
 - [ ] A clearly visible Close (X) button is present. Clicking Close, pressing Esc, or clicking the dark backdrop closes the lightbox.
 - [ ] After the lightbox closes, focus returns to the image that opened it, and any quiz answers already chosen are still selected.
-- [ ] The same lightbox open/close checks work from the results review image.
+- [ ] Finish the quiz, open **Review all**, and confirm the same lightbox open/close checks work from the results review image.
 - [ ] On a narrow phone-width window, the lightbox and Close button remain usable.
-- [ ] Finish the quiz. The review shows the same image with the question.
+- [ ] After **Review all**, the review shows the same image with the question.
 - [ ] Temporarily rename `images/red-nun-buoy.svg`, reload, and open the red-nun image question. The quiz still works and shows the alt text plus a missing-image note.
 - [ ] Restore the file name `images/red-nun-buoy.svg` after that check.
 - [ ] Saved attempts still save, and **My recent attempts** still lists the finished quiz.
@@ -272,7 +274,7 @@ Apply `supabase/migrations/0004_progress_views.sql` in the Supabase SQL Editor b
 Sign in with your admin Google account.
 
 - [ ] After sign-in, the setup screen shows **My progress**.
-- [ ] Finish a short quiz, such as **Aircrew + basic only**, then use **Back to filters**.
+- [ ] Finish a short quiz, such as **Aircrew + basic only**, then use **Return to filters**.
 - [ ] **My progress** shows attempt count, last attempt date in ET, best score, and latest score.
 - [ ] **My progress** shows accuracy by topic, by qualification, and by difficulty.
 - [ ] The weakest topic is highlighted.
@@ -349,7 +351,7 @@ Use `auxair.d07@gmail.com`. That account must already be an active non-admin mem
 
 - [ ] Open **My progress**, then reload with **Ctrl+F5**.
 - [ ] The page returns to **My progress**.
-- [ ] Finish a short quiz and use **Back to filters**. The page lands on the **Quiz** tab, and **My progress** is refreshed.
+- [ ] Finish a short quiz and use **Return to filters**. The page lands on the **Quiz** tab, and **My progress** is refreshed.
 
 ### Compact filter row
 
@@ -425,7 +427,7 @@ Sign in with an allowlisted Google account.
 ### Review screen
 
 - [ ] Start a quiz with **Example: Navigation Rules**.
-- [ ] Finish the quiz. Each review item shows **Example: Navigation Rules** and the question's `referenceDetail`.
+- [ ] Finish the quiz and open **Review all**. Each review item shows **Example: Navigation Rules** and the question's `referenceDetail`.
 - [ ] The Navigation Rules title is a link.
 
 ### Earlier checks still pass
@@ -459,7 +461,7 @@ Sign in with an allowlisted Google account.
 - [ ] With **All references**, the page says **16 questions match these filters.**
 - [ ] Qualification, Topic, Reference, Difficulty, and **# of Questions** still filter the bank.
 - [ ] Start a short quiz, finish it, and confirm the attempt still saves.
-- [ ] The review screen still shows the explanation, reference, and any question image.
+- [ ] Open **Review all**. The review still shows the explanation, reference, and any question image.
 
 ### Admin Questions
 
@@ -623,9 +625,15 @@ Sign in with an allowlisted Google account.
 - [ ] Back on the Quiz tab, the button reads **Review missed (N)** with N matching the missed questions.
 - [ ] **My progress** shows **Missed questions to review: N**.
 - [ ] **Review missed (N)** starts a quiz of only those active missed questions.
-- [ ] After the review quiz, the score screen shows the explanation and reference, the same as a normal quiz review.
+- [ ] After a normal quiz or a review quiz, the results screen shows the score, then the save status, then **Review missed**, **Review all**, and **Return to filters**. No per-question review is shown yet.
+- [ ] **Review missed** shows only the questions answered wrong in this attempt, each with the user's answer, the correct answer, explanation, reference, and image when the question has one.
+- [ ] **Review all** shows every question from this attempt the same way. The active review button is marked, and clicking it again hides the list.
+- [ ] If this attempt had no misses, **Review missed** is disabled and reads **No missed questions**.
+- [ ] On a narrow window, the results button row wraps and stays inside the card.
+- [ ] **Return to filters** is in that button row. There is no second return button at the bottom of the page.
 - [ ] The review attempt is saved. A question leaves the missed pool after it is answered right twice in a row since the last miss.
 - [ ] A retired question does not appear in the review quiz.
+- [ ] The Quiz tab **Review missed (N)** button beside **Start quiz** still starts a review quiz of the missed pool.
 
 ### Earlier checks still pass
 

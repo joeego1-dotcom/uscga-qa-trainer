@@ -46,6 +46,10 @@
   var missedQuestionIds = [];
   var reviewMissedButton = document.getElementById("reviewMissedButton");
   var myMissedCountEl = document.getElementById("myMissedCount");
+  var lastQuizResult = null;
+  var resultsReviewMode = "";
+  var resultsReviewMissedButton = document.getElementById("resultsReviewMissedButton");
+  var resultsReviewAllButton = document.getElementById("resultsReviewAllButton");
 
   var statusEl = document.getElementById("status");
   var setupEl = document.getElementById("setup");
@@ -2493,15 +2497,46 @@
       });
   }
 
-  function renderReview(result) {
-    scoreLineEl.textContent =
-      "Score: " + result.score + " out of " + result.total +
-      " (" + Math.round((result.score / result.total) * 100) + "%)";
+  function missedCountForResult(result) {
+    var count = 0;
+    var i;
+    if (!result || !result.review) {
+      return 0;
+    }
+    for (i = 0; i < result.review.length; i++) {
+      if (!result.review[i].correct) {
+        count += 1;
+      }
+    }
+    return count;
+  }
 
+  function updateResultsActionButtons() {
+    var missedCount = missedCountForResult(lastQuizResult);
+    if (resultsReviewMissedButton) {
+      resultsReviewMissedButton.disabled = missedCount === 0;
+      resultsReviewMissedButton.textContent = missedCount ? "Review missed" : "No missed questions";
+      resultsReviewMissedButton.setAttribute("aria-pressed", resultsReviewMode === "missed" ? "true" : "false");
+    }
+    if (resultsReviewAllButton) {
+      resultsReviewAllButton.disabled = false;
+      resultsReviewAllButton.setAttribute("aria-pressed", resultsReviewMode === "all" ? "true" : "false");
+    }
+  }
+
+  function renderReviewItems(result, mode) {
     var html = "";
-    for (var i = 0; i < result.review.length; i++) {
+    var i;
+    if (!result || !mode) {
+      reviewListEl.innerHTML = "";
+      return;
+    }
+    for (i = 0; i < result.review.length; i++) {
       var item = result.review[i];
       var q = item.question;
+      if (mode === "missed" && item.correct) {
+        continue;
+      }
       html += '<article class="review-item">';
       html += "<h3>Question " + (i + 1) + ": " + escapeHtml(q.prompt) + "</h3>";
       var reviewImages = questionImageList(q);
@@ -2532,6 +2567,29 @@
 
     reviewListEl.innerHTML = html;
     bindReviewImageControls();
+  }
+
+  function setResultsReviewMode(mode) {
+    if (!lastQuizResult) {
+      return;
+    }
+    if (mode === "missed" && missedCountForResult(lastQuizResult) === 0) {
+      return;
+    }
+    resultsReviewMode = resultsReviewMode === mode ? "" : mode;
+    updateResultsActionButtons();
+    renderReviewItems(lastQuizResult, resultsReviewMode);
+  }
+
+  function renderReview(result) {
+    lastQuizResult = result;
+    resultsReviewMode = "";
+    scoreLineEl.textContent =
+      "Score: " + result.score + " out of " + result.total +
+      " (" + Math.round((result.score / result.total) * 100) + "%)";
+
+    updateResultsActionButtons();
+    renderReviewItems(result, "");
     setupEl.hidden = true;
     surveyEl.hidden = true;
     resultsEl.hidden = false;
@@ -2558,6 +2616,8 @@
     setupEl.hidden = true;
     surveyEl.hidden = false;
     reviewListEl.innerHTML = "";
+    lastQuizResult = null;
+    resultsReviewMode = "";
     setSaveStatus("", "");
 
     disposeSurvey();
@@ -2668,6 +2728,8 @@
     setupEl.hidden = true;
     surveyEl.hidden = false;
     reviewListEl.innerHTML = "";
+    lastQuizResult = null;
+    resultsReviewMode = "";
     setSaveStatus("", "");
     disposeSurvey();
     currentSurvey = new Survey.Model(toSurveyJson(activeQuestions));
@@ -2946,6 +3008,17 @@
   });
   if (reviewMissedButton) {
     reviewMissedButton.addEventListener("click", startReviewQuiz);
+  }
+
+  if (resultsReviewMissedButton) {
+    resultsReviewMissedButton.addEventListener("click", function () {
+      setResultsReviewMode("missed");
+    });
+  }
+  if (resultsReviewAllButton) {
+    resultsReviewAllButton.addEventListener("click", function () {
+      setResultsReviewMode("all");
+    });
   }
 
   restartButton.addEventListener("click", function () {
