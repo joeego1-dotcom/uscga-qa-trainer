@@ -244,6 +244,25 @@ This repository is public. Question images are public in the same way as the que
 
 The app warns in the browser console if an image is missing `alt`.
 
+## CSV template
+
+Admins can download `templates/questions-template.csv`. The header row is:
+
+`id,type,prompt,choices,matchColumns,correctAnswer,explanation,difficulty,qualifications,topic,referenceId,referenceDetail,imageSrc,imageAlt,imageCaption,imageCredit`
+
+Conventions:
+
+- One question per row. Keep the header.
+- Lists use `|`, for example `Crew|Coxswain` or `port|the port side`.
+- Multiple-choice `choices` use `value=Choice text|value=Choice text`. `correctAnswer` is the choice `value`.
+- True/false `correctAnswer` is `true` or `false`. Leave `choices` and `matchColumns` empty.
+- Fill-in `correctAnswer` is one accepted answer, or several separated by `|`.
+- Matching `choices` holds the left items, `matchColumns` holds the right items, and `correctAnswer` uses `left=right|left=right`.
+- `referenceId` must match an `id` in `references/references.json`, or stay empty.
+- Image questions fill `imageSrc` and `imageAlt`. Caption and credit are optional.
+
+JSON export uses the question fields above plus `active`. CSV export uses this template format. A CSV round trip can update question text, but retired questions stay retired because the CSV has no `active` column.
+
 ## Filtering and scoring in Step 2
 
 - The quiz includes only questions that match the selected qualification, difficulty levels, and topic.

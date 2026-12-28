@@ -18,7 +18,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - The signed-in setup screen uses **Quiz**, **My progress**, and, for admins, **Admin** tabs.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching. Migration `0005` seeds those same questions into Supabase.
 - `references/references.json` holds the approved reference library. Sample titles are prefixed **Example:**.
-- `templates/questions-template.csv` is the starter sheet for the later CSV upload.
+- `templates/questions-template.csv` is the starter sheet for Admin CSV upload. Lists use `|`.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
@@ -109,7 +109,18 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
-CSV bulk upload is the next part of Step 11. `templates/questions-template.csv` is kept for that work.
+## CSV upload and export
+
+Step 12 adds Admin CSV bulk upload and JSON/CSV export. No new migration is required. Admins already have insert and update rights on `public.questions`.
+
+In **Admin → Questions**, an admin can:
+
+1. Download `templates/questions-template.csv`.
+2. Fill one row per question in Google Sheets or Excel, then download CSV.
+3. Upload the CSV, review New / Update / Skip / Error rows, and import only when every row is valid.
+4. Export all questions, including retired ones, as JSON or as CSV in the template format.
+
+The JSON export uses the sample-bank question shape plus an `active` flag. CSV updates keep the current active or retired status, because the template has no `active` column.
 
 ## Reference filter
 
@@ -149,7 +160,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 8. **Step 8:** progress views.
 9. **Step 9:** compact layout with tabs.
 10. **Step 10:** reference filter.
-11. **Step 11 (this change):** questions in Supabase and an Admin Questions editor.
+11. **Step 11:** questions in Supabase and an Admin Questions editor.
+12. **Step 12 (this change):** Admin CSV bulk upload and JSON/CSV export.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
