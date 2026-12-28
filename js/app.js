@@ -1,9 +1,9 @@
-/* USCGA Q&A Trainer — Step 15
+/* USCGA Q&A Trainer — Step 16
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
  * saved attempts, question images, progress views, compact tabs,
  * a reference filter, questions stored in Supabase, admin CSV
  * upload plus JSON/CSV export, hostname-based TEST/PROD config,
- * SAR Trainer link click tracking, and missed-question review.
+ * SAR Trainer link click tracking, missed-question review, and admin insights.
  */
 
 (function () {
@@ -122,6 +122,17 @@
   var adminTabRequestsEl = document.getElementById("adminTabRequests");
   var adminTabProgressEl = document.getElementById("adminTabProgress");
   var adminTabQuestionsEl = document.getElementById("adminTabQuestions");
+  var adminTabInsightsEl = document.getElementById("adminTabInsights");
+  var adminInsightsEl = document.getElementById("adminInsights");
+  var adminInsightsNoteEl = document.getElementById("adminInsightsNote");
+  var adminMissedQuestionsEl = document.getElementById("adminMissedQuestions");
+  var adminInactiveMembersEl = document.getElementById("adminInactiveMembers");
+  var insightQuestionRows = [];
+  var insightSortKey = "pctWrong";
+  var insightSortDir = "desc";
+  var insightAttempts = [];
+  var insightMembers = [];
+  var insightClicks = [];
   var questionEditorEl = document.getElementById("questionEditor");
   var questionEditorErrorEl = document.getElementById("questionEditorError");
   var questionEditorTitleEl = document.getElementById("questionEditorTitle");
@@ -639,11 +650,13 @@
     panelProgressEl.hidden = tabName !== "progress";
     panelAdminEl.hidden = tabName !== "admin";
     if (tabName === "admin") {
-      var selectedAdmin = adminTabQuestionsEl.getAttribute("aria-selected") === "true"
-        ? "questions"
-        : adminTabProgressEl.getAttribute("aria-selected") === "true"
-          ? "progress"
-          : "requests";
+      var selectedAdmin = adminTabInsightsEl && adminTabInsightsEl.getAttribute("aria-selected") === "true"
+        ? "insights"
+        : adminTabQuestionsEl.getAttribute("aria-selected") === "true"
+          ? "questions"
+          : adminTabProgressEl.getAttribute("aria-selected") === "true"
+            ? "progress"
+            : "requests";
       showAdminSection(selectedAdmin);
     }
     saveSetupTab(tabName);
@@ -3033,16 +3046,273 @@
     showSetup();
   });
 
+  function truncatePrompt(text) {
+    var value = String(text || "");
+    return value.length > 80 ? value.slice(0, 77) + "..." : value;
+  }
+
+  function questionQualifications(row, answers) {
+    if (row && row.qualifications && row.qualifications.length) {
+      return row.qualifications;
+    }
+    var found = [];
+    (answers || []).forEach(function (answer) {
+      (answer.qualifications || []).forEach(function (item) {
+        if (found.indexOf(item) === -1) {
+          found.push(item);
+        }
+      });
+    });
+    return found;
+  }
+
+  function buildMissedQuestionStats(attempts, questions) {
+    var byId = {};
+    var questionMap = {};
+    (questions || []).forEach(function (row) {
+      questionMap[row.id] = row;
+    });
+    (attempts || []).forEach(function (attempt) {
+      (attempt.answers || []).forEach(function (answer) {
+        if (!answer || !answer.id) {
+          return;
+        }
+        if (!byId[answer.id]) {
+          byId[answer.id] = { id: answer.id, answered: 0, wrong: 0, answers: [] };
+        }
+        byId[answer.id].answered += 1;
+        if (answer.correct === false) {
+          byId[answer.id].wrong += 1;
+        }
+        byId[answer.id].answers.push(answer);
+      });
+    });
+    return Object.keys(byId).map(function (id) {
+      var item = byId[id];
+      var row = questionMap[id] || {};
+      var sample = item.answers[0] || {};
+      return {
+        id: id,
+        prompt: row.prompt || id,
+        topic: row.topic || sample.topic || "",
+        difficulty: row.difficulty || sample.difficulty || "",
+        qualifications: questionQualifications(row, item.answers),
+        answered: item.answered,
+        wrong: item.wrong,
+        pctWrong: item.answered ? Math.round((item.wrong / item.answered) * 1000) / 10 : 0,
+        row: row.id ? row : null
+      };
+    });
+  }
+
+  function filteredMissedQuestionStats() {
+    var topic = (document.getElementById("insightTopicFilter") || {}).value || "all";
+    var qualification = (document.getElementById("insightQualificationFilter") || {}).value || "all";
+    var rows = insightQuestionRows.filter(function (row) {
+      if (row.answered < 3) {
+        return false;
+      }
+      if (topic !== "all" && row.topic !== topic) {
+        return false;
+      }
+      if (qualification !== "all" && row.qualifications.indexOf(qualification) === -1) {
+        return false;
+      }
+      return true;
+    });
+    rows.sort(function (a, b) {
+      var left = a[insightSortKey];
+      var right = b[insightSortKey];
+      if (typeof left === "string" || typeof right === "string") {
+        left = String(left || "").toLowerCase();
+        right = String(right || "").toLowerCase();
+      }
+      if (left < right) {
+        return insightSortDir === "asc" ? -1 : 1;
+      }
+      if (left > right) {
+        return insightSortDir === "asc" ? 1 : -1;
+      }
+      return 0;
+    });
+    return rows;
+  }
+
+  function renderAdminInsights() {
+    if (!isAdminMember(currentMember) || !adminInsightsEl) {
+      return;
+    }
+    var topics = [];
+    var seen = {};
+    insightQuestionRows.forEach(function (row) {
+      if (row.topic && !seen[row.topic]) {
+        seen[row.topic] = true;
+        topics.push(row.topic);
+      }
+    });
+    topics.sort();
+    var topicSelect = document.getElementById("insightTopicFilter");
+    var currentTopic = topicSelect.value || "all";
+    topicSelect.innerHTML = "";
+    addOption(topicSelect, "all", "All topics");
+    topics.forEach(function (topic) {
+      addOption(topicSelect, topic, topic);
+    });
+    topicSelect.value = seen[currentTopic] || currentTopic === "all" ? currentTopic : "all";
+
+    var rows = filteredMissedQuestionStats();
+    var html = "";
+    if (!rows.length) {
+      html = "<p class=\"setup-help\">No questions have at least 3 answers for these filters.</p>";
+    } else {
+      html = '<table class="link-clicks-table"><thead><tr>' +
+        '<th><button type="button" class="insight-sort" data-insight-sort="prompt">Prompt</button></th>' +
+        '<th><button type="button" class="insight-sort" data-insight-sort="topic">Topic</button></th>' +
+        '<th><button type="button" class="insight-sort" data-insight-sort="difficulty">Difficulty</button></th>' +
+        '<th><button type="button" class="insight-sort" data-insight-sort="answered">Times answered</button></th>' +
+        '<th><button type="button" class="insight-sort" data-insight-sort="pctWrong">% wrong</button></th>' +
+        "<th></th></tr></thead><tbody>";
+      rows.forEach(function (row) {
+        html += "<tr><td>" + escapeHtml(truncatePrompt(row.prompt)) + "</td><td>" +
+          escapeHtml(row.topic) + "</td><td>" + escapeHtml(row.difficulty) + "</td><td>" +
+          row.answered + "</td><td>" + row.pctWrong + "%</td><td>";
+        if (row.row) {
+          html += '<button type="button" class="restart-button" data-insight-edit="' + escapeHtml(row.id) + '">Edit</button>';
+        }
+        html += "</td></tr>";
+      });
+      html += "</tbody></table>";
+    }
+    adminMissedQuestionsEl.innerHTML = html;
+    renderInactiveMembers();
+  }
+
+  function latestByEmail(rows, emailKey, dateKey) {
+    var latest = {};
+    (rows || []).forEach(function (row) {
+      var email = String(row[emailKey] || "").toLowerCase();
+      if (!email) {
+        return;
+      }
+      if (!latest[email] || new Date(row[dateKey]) > new Date(latest[email])) {
+        latest[email] = row[dateKey];
+      }
+    });
+    return latest;
+  }
+
+  function renderInactiveMembers() {
+    if (!adminInactiveMembersEl) {
+      return;
+    }
+    var days = Number((document.getElementById("insightInactiveDays") || {}).value || 30);
+    if (!days || days < 1) {
+      days = 30;
+    }
+    var cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+    var lastQuiz = latestByEmail(insightAttempts, "email", "completed_at");
+    var lastSar = latestByEmail(insightClicks.filter(function (row) {
+      return !row.link_key || row.link_key === "sar-trainer";
+    }), "email", "clicked_at");
+    var inactive = (insightMembers || []).filter(function (member) {
+      if (member.active === false) {
+        return false;
+      }
+      var last = lastQuiz[String(member.email || "").toLowerCase()];
+      return !last || new Date(last).getTime() < cutoff;
+    });
+    if (!inactive.length) {
+      adminInactiveMembersEl.innerHTML = "<p class=\"setup-help\">No inactive members for this threshold.</p>";
+      return;
+    }
+    var html = '<table class="link-clicks-table"><thead><tr><th>Name</th><th>Email</th><th>Last quiz</th><th>Last SAR Trainer open</th></tr></thead><tbody>';
+    inactive.forEach(function (member) {
+      var email = String(member.email || "").toLowerCase();
+      html += "<tr><td>" + escapeHtml(member.display_name || member.email) + "</td><td>" +
+        escapeHtml(member.email || "") + "</td><td>" +
+        escapeHtml(lastQuiz[email] ? formatAttemptDate(lastQuiz[email]) : "(none)") + "</td><td>" +
+        escapeHtml(lastSar[email] ? formatAttemptDate(lastSar[email]) : "(none)") + "</td></tr>";
+    });
+    html += "</tbody></table>";
+    adminInactiveMembersEl.innerHTML = html;
+  }
+
+  function readInsightAttempts() {
+    if (authStubRequested()) {
+      var stub = readStubAdminProgress();
+      var attempts = (stub.attempts || []).concat(readStubAttempts().map(function (attempt) {
+        attempt.email = attempt.email || "stub.user@example.com";
+        return attempt;
+      }));
+      return Promise.resolve(attempts);
+    }
+    return readProgressAttempts();
+  }
+
+  function loadAdminInsights() {
+    if (!isAdminMember(currentMember)) {
+      if (adminInsightsEl) {
+        adminInsightsEl.hidden = true;
+      }
+      return;
+    }
+    adminInsightsNoteEl.textContent = "Loading insights…";
+    var questionsPromise = fetchQuestionRows(true);
+    var membersPromise;
+    var clicksPromise;
+    if (authStubRequested()) {
+      var stub = readStubAdminProgress();
+      membersPromise = Promise.resolve(stub.members || []);
+      clicksPromise = Promise.resolve(readStubLinkClicks());
+    } else if (!supabaseClient) {
+      adminInsightsNoteEl.textContent = "Could not load insights.";
+      return;
+    } else {
+      membersPromise = supabaseClient.from("members").select("email, display_name, active").order("email").then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not load members.");
+        }
+        return result.data || [];
+      });
+      clicksPromise = supabaseClient.from("link_clicks").select("email, link_key, clicked_at").eq("link_key", "sar-trainer").then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not load SAR Trainer opens.");
+        }
+        return result.data || [];
+      });
+    }
+    Promise.all([readInsightAttempts(), questionsPromise, membersPromise, clicksPromise]).then(function (results) {
+      insightAttempts = results[0] || [];
+      insightQuestionRows = buildMissedQuestionStats(insightAttempts, results[1] || []);
+      insightMembers = results[2] || [];
+      insightClicks = results[3] || [];
+      adminQuestionRows = results[1] || adminQuestionRows;
+      adminInsightsNoteEl.textContent = authStubRequested()
+        ? "Stub insights use attempts saved in this browser tab only. Questions need at least 3 answers."
+        : "Questions need at least 3 answers. Sorted by % wrong unless you choose another column.";
+      renderAdminInsights();
+    }).catch(function (error) {
+      adminInsightsNoteEl.textContent = error.message || "Could not load insights.";
+    });
+  }
+
   function showAdminSection(section) {
     var requests = section === "requests";
     var progress = section === "progress";
     var questions = section === "questions";
+    var insights = section === "insights";
     adminRequestsEl.hidden = !requests;
     adminProgressEl.hidden = !progress;
     adminQuestionsEl.hidden = !questions || !isAdminMember(currentMember);
+    if (adminInsightsEl) {
+      adminInsightsEl.hidden = !insights || !isAdminMember(currentMember);
+    }
     adminTabRequestsEl.setAttribute("aria-selected", requests ? "true" : "false");
     adminTabProgressEl.setAttribute("aria-selected", progress ? "true" : "false");
     adminTabQuestionsEl.setAttribute("aria-selected", questions ? "true" : "false");
+    if (adminTabInsightsEl) {
+      adminTabInsightsEl.setAttribute("aria-selected", insights ? "true" : "false");
+    }
   }
 
   function fillQuestionFilterOptions(rows) {
@@ -3917,6 +4187,46 @@
     showAdminSection("questions");
     loadAdminQuestions();
   });
+  if (adminTabInsightsEl) {
+    adminTabInsightsEl.addEventListener("click", function () {
+      showAdminSection("insights");
+      loadAdminInsights();
+    });
+  }
+  ["insightTopicFilter", "insightQualificationFilter"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("change", renderAdminInsights);
+    }
+  });
+  var insightDaysEl = document.getElementById("insightInactiveDays");
+  if (insightDaysEl) {
+    insightDaysEl.addEventListener("input", renderInactiveMembers);
+    insightDaysEl.addEventListener("change", renderInactiveMembers);
+  }
+  if (adminMissedQuestionsEl) {
+    adminMissedQuestionsEl.addEventListener("click", function (event) {
+      var sortKey = event.target && event.target.getAttribute("data-insight-sort");
+      var editId = event.target && event.target.getAttribute("data-insight-edit");
+      if (sortKey) {
+        if (insightSortKey === sortKey) {
+          insightSortDir = insightSortDir === "desc" ? "asc" : "desc";
+        } else {
+          insightSortKey = sortKey;
+          insightSortDir = sortKey === "prompt" || sortKey === "topic" || sortKey === "difficulty" ? "asc" : "desc";
+        }
+        renderAdminInsights();
+      }
+      if (editId) {
+        var row = adminQuestionRows.filter(function (item) { return item.id === editId; })[0];
+        showAdminSection("questions");
+        loadAdminQuestions();
+        if (row) {
+          openQuestionEditor(row);
+        }
+      }
+    });
+  }
 
   document.getElementById("questionSearch").addEventListener("input", renderAdminQuestions);
   ["questionTopicFilter", "questionTypeFilter", "questionDifficultyFilter", "questionActiveFilter"].forEach(function (id) {

@@ -160,6 +160,7 @@
           <button type="button" class="setup-tab" id="adminTabRequests" role="tab" aria-controls="adminRequests" aria-selected="true">Access requests</button>
           <button type="button" class="setup-tab" id="adminTabProgress" role="tab" aria-controls="adminProgress" aria-selected="false">Member progress</button>
           <button type="button" class="setup-tab" id="adminTabQuestions" role="tab" aria-controls="adminQuestions" aria-selected="false">Questions</button>
+          <button type="button" class="setup-tab" id="adminTabInsights" role="tab" aria-controls="adminInsights" aria-selected="false">Insights</button>
         </div>
 
         <section id="adminRequests" class="recent-attempts">
@@ -175,6 +176,35 @@
           <h3>External trainer use</h3>
           <p id="adminLinkClicksNote" class="setup-help"></p>
           <div id="adminLinkClicks"></div>
+        </section>
+
+        <section id="adminInsights" class="recent-attempts" hidden>
+          <h3>Most-missed questions</h3>
+          <p id="adminInsightsNote" class="setup-help"></p>
+          <div class="filter-row insight-filter-row">
+            <label class="compact-field" for="insightTopicFilter">
+              <span>Topic</span>
+              <select id="insightTopicFilter" class="filter-control"></select>
+            </label>
+            <label class="compact-field" for="insightQualificationFilter">
+              <span>Qualification</span>
+              <select id="insightQualificationFilter" class="filter-control">
+                <option value="all">All</option>
+                <option value="Crew">Crew</option>
+                <option value="Coxswain">Coxswain</option>
+                <option value="Aircrew">Aircrew</option>
+              </select>
+            </label>
+          </div>
+          <div id="adminMissedQuestions"></div>
+
+          <h3>Inactive members</h3>
+          <label class="compact-field insight-days" for="insightInactiveDays">
+            <span>No quiz in the last</span>
+            <input id="insightInactiveDays" class="filter-control" type="number" min="1" max="365" value="30">
+          </label>
+          <p class="setup-help">days</p>
+          <div id="adminInactiveMembers"></div>
         </section>
 
         <section id="adminQuestions" class="recent-attempts" hidden>
@@ -401,7 +431,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 15 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>Step 16 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>

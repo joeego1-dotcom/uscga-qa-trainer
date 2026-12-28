@@ -112,6 +112,10 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
+## Admin insights
+
+Step 16 adds **Admin → Insights**. Admins see most-missed questions, with at least 3 answers, sorted by % wrong, and can open the existing editor from that table. Inactive members are active members with no quiz in an adjustable number of days, default 30, and the list also shows the last SAR Trainer open. The tables are built in the browser from data admins can already read. No new migration is required.
+
 ## Practice past misses
 
 Step 15 adds **Practice past misses (N)** next to **Start quiz**. A question enters the missed pool when it is answered wrong in any quiz. It leaves after two correct answers in a row since that miss. The practice quiz uses only those active questions, ignores the current filters, and saves as a normal attempt marked `review` in the saved filters. When N is 0, the button is disabled and reads **No past misses**. A muted helper line under the filter row explains the pool. **My progress** shows **Past misses to practice: N**. The results-screen **Review missed** and **Review all** buttons still show only the quiz that just finished. No new migration is required, because saved attempts already store each question id and whether it was correct.
@@ -200,7 +204,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 12. **Step 12:** Admin CSV bulk upload and JSON/CSV export.
 13. **Step 13:** production config for GitHub Pages.
 14. **Step 14:** SAR Trainer link and click tracking.
-15. **Step 15 (this change):** review my missed questions.
+15. **Step 15:** review my missed questions.
+16. **Step 16 (this change):** admin insights.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
