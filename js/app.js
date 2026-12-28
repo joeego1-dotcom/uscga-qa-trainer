@@ -3073,6 +3073,10 @@
       questionMap[row.id] = row;
     });
     (attempts || []).forEach(function (attempt) {
+      var filters = attempt && attempt.filters ? attempt.filters : {};
+      if (filters.mode === "review") {
+        return;
+      }
       (attempt.answers || []).forEach(function (answer) {
         if (!answer || !answer.id) {
           return;
@@ -3246,7 +3250,28 @@
       }));
       return Promise.resolve(attempts);
     }
-    return readProgressAttempts();
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Sign-in is not available. Reload the page and try again."));
+    }
+    return supabaseClient
+      .from("progress_attempts")
+      .select("email, completed_at, filters, question_count, correct_count, score_pct, answers")
+      .order("completed_at", { ascending: false })
+      .then(function (result) {
+        if (!result.error) {
+          return result.data || [];
+        }
+        return supabaseClient
+          .from("quiz_attempts")
+          .select("email, completed_at, filters, question_count, correct_count, score_pct, answers")
+          .order("completed_at", { ascending: false })
+          .then(function (fallback) {
+            if (fallback.error) {
+              throw new Error(fallback.error.message || "Could not load insights.");
+            }
+            return fallback.data || [];
+          });
+      });
   }
 
   function loadAdminInsights() {

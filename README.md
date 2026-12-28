@@ -114,7 +114,7 @@ Active members can read active questions. Admins use **Admin → Questions** to 
 
 ## Admin insights
 
-Step 16 adds **Admin → Insights**. Admins see most-missed questions, with at least 3 answers, sorted by % wrong, and can open the existing editor from that table. Inactive members are active members with no quiz in an adjustable number of days, default 30, and the list also shows the last SAR Trainer open. The tables are built in the browser from data admins can already read. No new migration is required.
+Step 16 adds **Admin → Insights**. Admins see most-missed questions, with at least 3 answers, sorted by % wrong, and can open the existing editor from that table. The most-missed counts use regular quizzes only; practice-past-misses quizzes are excluded. Inactive members are active members with no quiz in an adjustable number of days, default 30, and the list also shows the last SAR Trainer open. Inactive last-quiz dates still count any attempt, including practice-past-misses quizzes. The tables are built in the browser from data admins can already read. No new migration is required.
 
 ## Practice past misses
 

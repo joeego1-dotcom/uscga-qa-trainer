@@ -663,16 +663,19 @@ Sign in with an admin account. Open **Admin**, then **Insights**.
 
 - [ ] **Insights** shows **Most-missed questions** and **Inactive members**.
 - [ ] Most-missed lists prompt, topic, difficulty, times answered, and % wrong. Only questions with at least 3 answers appear. The default order is highest % wrong.
+- [ ] Under the most-missed table, the note says **Counts regular quizzes only; practice-past-misses quizzes are excluded.**
+- [ ] A practice-past-misses quiz does not change most-missed times answered or % wrong.
 - [ ] Clicking a column heading sorts that column.
 - [ ] Topic and Qualification filters narrow the table.
 - [ ] **Edit** opens the existing question editor.
 - [ ] Inactive members lists active members with no quiz in the last 30 days, with name, email, last quiz date, and last SAR Trainer open.
+- [ ] A practice-past-misses quiz still updates that member's last quiz date.
 - [ ] Changing the days threshold updates the inactive list.
 - [ ] A non-admin member does not see Admin or Insights.
 
 ### Step 15 checks still pass
 
-- [ ] **Review missed (N)** and **My progress** missed count still work on this branch.
+- [ ] **Practice past misses (N)** and **My progress** **Past misses to practice: N** still work on this branch.
 - [ ] After a quiz, the results screen shows the score, save status, then **Review missed**, **Review all**, and **Return to filters**, with no per-question review until one of the review buttons is used.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
