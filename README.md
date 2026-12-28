@@ -112,9 +112,9 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
-## Review missed questions
+## Practice past misses
 
-Step 15 adds **Review missed (N)** next to **Start quiz**. A question enters the missed pool when it is answered wrong. It leaves after two correct answers in a row since that miss. The review quiz uses only those active questions and saves as a normal attempt marked `review` in the saved filters. **My progress** shows the missed count. No new migration is required, because saved attempts already store each question id and whether it was correct.
+Step 15 adds **Practice past misses (N)** next to **Start quiz**. A question enters the missed pool when it is answered wrong in any quiz. It leaves after two correct answers in a row since that miss. The practice quiz uses only those active questions, ignores the current filters, and saves as a normal attempt marked `review` in the saved filters. When N is 0, the button is disabled and reads **No past misses**. A muted helper line under the filter row explains the pool. **My progress** shows **Past misses to practice: N**. The results-screen **Review missed** and **Review all** buttons still show only the quiz that just finished. No new migration is required, because saved attempts already store each question id and whether it was correct.
 
 ## SAR Trainer link
 

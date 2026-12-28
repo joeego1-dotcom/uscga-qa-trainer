@@ -602,9 +602,9 @@ Sign in with an allowlisted Google account.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
-## Step 15 — review my missed questions
+## Step 15 — practice past misses
 
-Stay on this branch for the Step 15 checks. Do not merge until TEST PASS. No new migration is required. Missed questions are computed from the per-question results already stored on saved attempts.
+Stay on this branch for the Step 15 checks. Do not merge until TEST PASS. No new migration is required. Past misses are computed from the per-question results already stored on saved attempts.
 
 In PowerShell:
 
@@ -620,20 +620,22 @@ If `python` is not recognized, use `py -m http.server 8000`. Leave that window o
 
 Sign in with an allowlisted Google account.
 
-- [ ] With no missed questions, the Quiz tab shows a disabled **Nothing to review** button next to **Start quiz**.
+- [ ] With no past misses, the Quiz tab shows a disabled **No past misses** button next to **Start quiz**.
+- [ ] Directly under the filter row, a muted line says **Questions you've missed in any quiz. Each one drops off after you answer it right twice in a row.**
+- [ ] Signed out, or signed in as a non-member, that helper line is hidden.
 - [ ] Finish a quiz and miss at least one question.
-- [ ] Back on the Quiz tab, the button reads **Review missed (N)** with N matching the missed questions.
-- [ ] **My progress** shows **Missed questions to review: N**.
-- [ ] **Review missed (N)** starts a quiz of only those active missed questions.
-- [ ] After a normal quiz or a review quiz, the results screen shows the score, then the save status, then **Review missed**, **Review all**, and **Return to filters**. No per-question review is shown yet.
+- [ ] Back on the Quiz tab, the button reads **Practice past misses (N)** with N matching the past misses.
+- [ ] **My progress** shows **Past misses to practice: N**.
+- [ ] **Practice past misses (N)** starts a quiz of only those active past misses. Current quiz filters are not applied.
+- [ ] After a normal quiz or a practice quiz, the results screen shows the score, then the save status, then **Review missed**, **Review all**, and **Return to filters**. No per-question review is shown yet.
 - [ ] **Review missed** shows only the questions answered wrong in this attempt, each with the user's answer, the correct answer, explanation, reference, and image when the question has one.
 - [ ] **Review all** shows every question from this attempt the same way. The active review button is marked, and clicking it again hides the list.
 - [ ] If this attempt had no misses, **Review missed** is disabled and reads **No missed questions**.
 - [ ] On a narrow window, the results button row wraps and stays inside the card.
 - [ ] **Return to filters** is in that button row. There is no second return button at the bottom of the page.
-- [ ] The review attempt is saved. A question leaves the missed pool after it is answered right twice in a row since the last miss.
-- [ ] A retired question does not appear in the review quiz.
-- [ ] The Quiz tab **Review missed (N)** button beside **Start quiz** still starts a review quiz of the missed pool.
+- [ ] The practice attempt is saved. A question leaves the past-misses pool after it is answered right twice in a row since the last miss.
+- [ ] A retired question does not appear in the practice quiz.
+- [ ] The Quiz tab **Practice past misses (N)** button beside **Start quiz** still starts a practice quiz of the past-misses pool.
 
 ### Earlier checks still pass
 

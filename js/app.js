@@ -45,6 +45,7 @@
   var currentSurvey = null;
   var missedQuestionIds = [];
   var reviewMissedButton = document.getElementById("reviewMissedButton");
+  var pastMissesHelpEl = document.getElementById("pastMissesHelp");
   var myMissedCountEl = document.getElementById("myMissedCount");
   var lastQuizResult = null;
   var resultsReviewMode = "";
@@ -520,6 +521,8 @@
   function showSignedOut(message) {
     currentUser = null;
     currentMember = null;
+    missedQuestionIds = [];
+    renderMissedControls();
     allowlistChecking = false;
     hideQuizScreens();
     if (adminRequestsEl) {
@@ -2683,12 +2686,16 @@
 
   function renderMissedControls() {
     var count = missedQuestionIds.length;
+    var showPractice = !!(currentUser && isActiveMember(currentMember));
     if (reviewMissedButton) {
       reviewMissedButton.disabled = count === 0;
-      reviewMissedButton.textContent = count ? "Review missed (" + count + ")" : "Nothing to review";
+      reviewMissedButton.textContent = count ? "Practice past misses (" + count + ")" : "No past misses";
+    }
+    if (pastMissesHelpEl) {
+      pastMissesHelpEl.hidden = !showPractice;
     }
     if (myMissedCountEl) {
-      myMissedCountEl.textContent = "Missed questions to review: " + count;
+      myMissedCountEl.textContent = "Past misses to practice: " + count;
     }
   }
 
