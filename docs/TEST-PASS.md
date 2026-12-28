@@ -673,6 +673,7 @@ Sign in with an admin account. Open **Admin**, then **Insights**.
 ### Step 15 checks still pass
 
 - [ ] **Review missed (N)** and **My progress** missed count still work on this branch.
+- [ ] After a quiz, the results screen shows the score, save status, then **Review missed**, **Review all**, and **Return to filters**, with no per-question review until one of the review buttons is used.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
