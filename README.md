@@ -25,6 +25,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - You can optionally limit the number of questions. The matching questions are shuffled first.
 - When a quiz finishes, the app saves one attempt and lists the last 3 attempts, with **Show more** for up to 10.
 - Active members see **My progress**. Admins also see **Member progress**.
+- Signed-in active members can open **SAR Trainer** from the Quiz tab. The trainer records those opens for the member and for admins.
 - `docs/question-schema.md` documents the JSON schema.
 - `docs/SUPABASE-SETUP.md` documents the allowlist, attempts, and access-request migrations.
 - `docs/TEST-PASS.md` is the manual browser checklist.
@@ -111,6 +112,10 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
+## SAR Trainer link
+
+Step 14 adds a **SAR Trainer ↗** button on the Quiz tab for signed-in active members. It opens `https://nationaluscgsar.netlify.app/` in a new tab. Each open is saved in `public.link_clicks` after migration `0006`. **My progress** shows how many times you opened it. Admins see **External trainer use** on **Admin → Member progress**. The owner reviews and applies `0006`. The app does not apply it.
+
 ## CSV upload and export
 
 Step 12 adds Admin CSV bulk upload and JSON/CSV export. No new migration is required. Admins already have insert and update rights on `public.questions`.
@@ -189,7 +194,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 10. **Step 10:** reference filter.
 11. **Step 11:** questions in Supabase and an Admin Questions editor.
 12. **Step 12:** Admin CSV bulk upload and JSON/CSV export.
-13. **Step 13 (this change):** production config for GitHub Pages.
+13. **Step 13:** production config for GitHub Pages.
+14. **Step 14 (this change):** SAR Trainer link and click tracking.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

@@ -845,3 +845,36 @@ body.lightbox-open {
   margin-top: 1.25rem;
   color: var(--muted);
 }
+
+.external-trainer-links {
+  margin: 0.35rem 0 0.65rem;
+}
+
+.external-trainer-links a {
+  display: inline-block;
+  margin: 0 0.5rem 0.35rem 0;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.external-trainer-links a:hover {
+  background: var(--navy-dark);
+}
+
+.link-clicks-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+}
+
+.link-clicks-table th,
+.link-clicks-table td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.35rem 0.4rem;
+  text-align: left;
+  vertical-align: top;
+}
