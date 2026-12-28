@@ -20,7 +20,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - `references/references.json` holds the approved reference library. Sample titles are prefixed **Example:**.
 - `templates/questions-template.csv` is the starter sheet for Admin CSV upload. Lists use `|`.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
-- Only matching questions are presented. After the last question, the page shows the score and a review with the correct answer, explanation, and reference.
+- Only matching questions are presented. After the last question, the page shows the score, the save status, and **Review missed**, **Review all**, and **Return to filters**. The per-question review stays hidden until **Review missed** or **Review all** is used.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
 - You can optionally limit the number of questions. The matching questions are shuffled first.
 - When a quiz finishes, the app saves one attempt and lists the last 3 attempts, with **Show more** for up to 10.
@@ -112,6 +112,10 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
+## Practice past misses
+
+Step 15 adds **Practice past misses (N)** next to **Start quiz**. A question enters the missed pool when it is answered wrong in any quiz. It leaves after two correct answers in a row since that miss. The practice quiz uses only those active questions, ignores the current filters, and saves as a normal attempt marked `review` in the saved filters. When N is 0, the button is disabled and reads **No past misses**. A muted helper line under the filter row explains the pool. **My progress** shows **Past misses to practice: N**. The results-screen **Review missed** and **Review all** buttons still show only the quiz that just finished. No new migration is required, because saved attempts already store each question id and whether it was correct.
+
 ## SAR Trainer link
 
 Step 14 adds a **SAR Trainer ↗** button on the Quiz tab for signed-in active members. It opens `https://nationaluscgsar.netlify.app/` in a new tab. Each open is saved in `public.link_clicks` after migration `0006`. **My progress** shows how many times you opened it. Admins see **External trainer use** on **Admin → Member progress**. The owner reviews and applies `0006`. The app does not apply it.
@@ -195,7 +199,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 11. **Step 11:** questions in Supabase and an Admin Questions editor.
 12. **Step 12:** Admin CSV bulk upload and JSON/CSV export.
 13. **Step 13:** production config for GitHub Pages.
-14. **Step 14 (this change):** SAR Trainer link and click tracking.
+14. **Step 14:** SAR Trainer link and click tracking.
+15. **Step 15 (this change):** review my missed questions.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

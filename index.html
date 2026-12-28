@@ -126,8 +126,12 @@
               </select>
             </label>
 
-            <button type="submit" id="startButton" class="restart-button">Start quiz</button>
+            <div class="quiz-actions">
+              <button type="submit" id="startButton" class="restart-button">Start quiz</button>
+              <button type="button" id="reviewMissedButton" class="restart-button" disabled>No past misses</button>
+            </div>
           </div>
+          <p id="pastMissesHelp" class="setup-help" hidden>Questions you've missed in any quiz. Each one drops off after you answer it right twice in a row.</p>
           <p class="setup-help">If you choose a limit, matching questions are shuffled first.</p>
           <p id="matchCount" class="match-count"></p>
           <p id="emptyMessage" class="empty-message" hidden></p>
@@ -140,6 +144,7 @@
           <p id="myProgressNote" class="setup-help"></p>
           <div id="myProgressBody"></div>
           <p id="myLinkClicks" class="setup-help"></p>
+          <p id="myMissedCount" class="setup-help"></p>
         </section>
 
         <section id="recentAttempts" class="recent-attempts">
@@ -377,8 +382,12 @@
       <h2>Quiz results</h2>
       <p id="scoreLine" class="score-line"></p>
       <p id="saveStatus" class="save-status" hidden></p>
+      <div class="results-actions">
+        <button type="button" id="resultsReviewMissedButton" class="restart-button" aria-pressed="false">Review missed</button>
+        <button type="button" id="resultsReviewAllButton" class="restart-button" aria-pressed="false">Review all</button>
+        <button type="button" id="restartButton" class="restart-button">Return to filters</button>
+      </div>
       <div id="reviewList"></div>
-      <button type="button" id="restartButton" class="restart-button">Back to filters</button>
     </section>
   </main>
 
@@ -392,7 +401,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 14 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>Step 15 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>

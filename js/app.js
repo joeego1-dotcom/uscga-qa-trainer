@@ -1,9 +1,9 @@
-/* USCGA Q&A Trainer — Step 14
+/* USCGA Q&A Trainer — Step 15
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
  * saved attempts, question images, progress views, compact tabs,
  * a reference filter, questions stored in Supabase, admin CSV
  * upload plus JSON/CSV export, hostname-based TEST/PROD config,
- * and SAR Trainer link click tracking.
+ * SAR Trainer link click tracking, and missed-question review.
  */
 
 (function () {
@@ -43,6 +43,14 @@
   var quizStartedAt = null;
   var activeFilters = null;
   var currentSurvey = null;
+  var missedQuestionIds = [];
+  var reviewMissedButton = document.getElementById("reviewMissedButton");
+  var pastMissesHelpEl = document.getElementById("pastMissesHelp");
+  var myMissedCountEl = document.getElementById("myMissedCount");
+  var lastQuizResult = null;
+  var resultsReviewMode = "";
+  var resultsReviewMissedButton = document.getElementById("resultsReviewMissedButton");
+  var resultsReviewAllButton = document.getElementById("resultsReviewAllButton");
 
   var statusEl = document.getElementById("status");
   var setupEl = document.getElementById("setup");
@@ -513,6 +521,8 @@
   function showSignedOut(message) {
     currentUser = null;
     currentMember = null;
+    missedQuestionIds = [];
+    renderMissedControls();
     allowlistChecking = false;
     hideQuizScreens();
     if (adminRequestsEl) {
@@ -568,6 +578,7 @@
     loadAdminProgress();
     loadAdminLinkClicks();
     loadAdminQuestions();
+    loadMissedPool();
     applySetupTab(showSetup.forceQuizTab ? "quiz" : readSavedSetupTab());
     showSetup.forceQuizTab = false;
     setStatus("");
@@ -1740,7 +1751,8 @@
     var data = filters || {};
     var difficulty = Array.isArray(data.difficulty) ? data.difficulty.join(", ") : (data.difficulty || "all");
     var limit = data.limit && data.limit !== "all" ? data.limit : "all";
-    return (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") +
+    var mode = data.mode === "review" ? "review · " : "";
+    return mode + (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") +
       " · " + (data.reference || "All") + " · limit " + limit;
   }
 
@@ -1803,6 +1815,7 @@
       stubAttempts.unshift(payload);
       writeStubAttempts(stubAttempts);
       setSaveStatus("Stub attempt saved locally. This is not written to Supabase.", "saved");
+      loadMissedPool();
       return;
     }
 
@@ -1820,6 +1833,7 @@
           return;
         }
         setSaveStatus("Attempt saved.", "saved");
+        loadMissedPool();
       })
       .catch(function () {
         setSaveStatus("Could not save this attempt. Your score is still shown below.", "failed");
@@ -2281,6 +2295,8 @@
           }
         }
         renderMyProgress(filtered, "");
+        missedQuestionIds = missedIdsFromAttempts(filtered);
+        renderMissedControls();
       })
       .catch(function () {
         renderMyProgress([], "Could not load progress.");
@@ -2484,15 +2500,46 @@
       });
   }
 
-  function renderReview(result) {
-    scoreLineEl.textContent =
-      "Score: " + result.score + " out of " + result.total +
-      " (" + Math.round((result.score / result.total) * 100) + "%)";
+  function missedCountForResult(result) {
+    var count = 0;
+    var i;
+    if (!result || !result.review) {
+      return 0;
+    }
+    for (i = 0; i < result.review.length; i++) {
+      if (!result.review[i].correct) {
+        count += 1;
+      }
+    }
+    return count;
+  }
 
+  function updateResultsActionButtons() {
+    var missedCount = missedCountForResult(lastQuizResult);
+    if (resultsReviewMissedButton) {
+      resultsReviewMissedButton.disabled = missedCount === 0;
+      resultsReviewMissedButton.textContent = missedCount ? "Review missed" : "No missed questions";
+      resultsReviewMissedButton.setAttribute("aria-pressed", resultsReviewMode === "missed" ? "true" : "false");
+    }
+    if (resultsReviewAllButton) {
+      resultsReviewAllButton.disabled = false;
+      resultsReviewAllButton.setAttribute("aria-pressed", resultsReviewMode === "all" ? "true" : "false");
+    }
+  }
+
+  function renderReviewItems(result, mode) {
     var html = "";
-    for (var i = 0; i < result.review.length; i++) {
+    var i;
+    if (!result || !mode) {
+      reviewListEl.innerHTML = "";
+      return;
+    }
+    for (i = 0; i < result.review.length; i++) {
       var item = result.review[i];
       var q = item.question;
+      if (mode === "missed" && item.correct) {
+        continue;
+      }
       html += '<article class="review-item">';
       html += "<h3>Question " + (i + 1) + ": " + escapeHtml(q.prompt) + "</h3>";
       var reviewImages = questionImageList(q);
@@ -2523,6 +2570,29 @@
 
     reviewListEl.innerHTML = html;
     bindReviewImageControls();
+  }
+
+  function setResultsReviewMode(mode) {
+    if (!lastQuizResult) {
+      return;
+    }
+    if (mode === "missed" && missedCountForResult(lastQuizResult) === 0) {
+      return;
+    }
+    resultsReviewMode = resultsReviewMode === mode ? "" : mode;
+    updateResultsActionButtons();
+    renderReviewItems(lastQuizResult, resultsReviewMode);
+  }
+
+  function renderReview(result) {
+    lastQuizResult = result;
+    resultsReviewMode = "";
+    scoreLineEl.textContent =
+      "Score: " + result.score + " out of " + result.total +
+      " (" + Math.round((result.score / result.total) * 100) + "%)";
+
+    updateResultsActionButtons();
+    renderReviewItems(result, "");
     setupEl.hidden = true;
     surveyEl.hidden = true;
     resultsEl.hidden = false;
@@ -2549,8 +2619,125 @@
     setupEl.hidden = true;
     surveyEl.hidden = false;
     reviewListEl.innerHTML = "";
+    lastQuizResult = null;
+    resultsReviewMode = "";
     setSaveStatus("", "");
 
+    disposeSurvey();
+    currentSurvey = new Survey.Model(toSurveyJson(activeQuestions));
+    attachQuestionImages(currentSurvey);
+    currentSurvey.onComplete.add(function (sender) {
+      renderReview(gradeQuiz(activeQuestions, sender.data));
+    });
+    currentSurvey.render(surveyEl);
+    setStatus("");
+    window.scrollTo(0, 0);
+  }
+
+  function ownAttempts(attempts) {
+    if (authStubRequested()) {
+      return attempts || [];
+    }
+    var email = currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : "";
+    return (attempts || []).filter(function (attempt) {
+      return !attempt.email || String(attempt.email).toLowerCase() === email;
+    });
+  }
+
+  function activeQuestionById(id) {
+    var questions = (bank && bank.questions) || [];
+    var i;
+    for (i = 0; i < questions.length; i++) {
+      if (questions[i].id === id) {
+        return questions[i];
+      }
+    }
+    return null;
+  }
+
+  function missedIdsFromAttempts(attempts) {
+    var state = {};
+    var sorted = (attempts || []).slice().sort(function (a, b) {
+      return new Date(a.completed_at || 0) - new Date(b.completed_at || 0);
+    });
+    var i;
+    var j;
+    for (i = 0; i < sorted.length; i++) {
+      var answers = Array.isArray(sorted[i].answers) ? sorted[i].answers : [];
+      for (j = 0; j < answers.length; j++) {
+        var answer = answers[j] || {};
+        if (!answer.id) {
+          continue;
+        }
+        if (answer.correct === false) {
+          state[answer.id] = { inPool: true, streak: 0 };
+        } else if (answer.correct === true && state[answer.id] && state[answer.id].inPool) {
+          state[answer.id].streak += 1;
+          if (state[answer.id].streak >= 2) {
+            state[answer.id].inPool = false;
+          }
+        }
+      }
+    }
+    return Object.keys(state).filter(function (id) {
+      return state[id].inPool && activeQuestionById(id);
+    });
+  }
+
+  function renderMissedControls() {
+    var count = missedQuestionIds.length;
+    var showPractice = !!(currentUser && isActiveMember(currentMember));
+    if (reviewMissedButton) {
+      reviewMissedButton.disabled = count === 0;
+      reviewMissedButton.textContent = count ? "Practice past misses (" + count + ")" : "No past misses";
+    }
+    if (pastMissesHelpEl) {
+      pastMissesHelpEl.hidden = !showPractice;
+    }
+    if (myMissedCountEl) {
+      myMissedCountEl.textContent = "Past misses to practice: " + count;
+    }
+  }
+
+  function loadMissedPool() {
+    if (!currentUser || !isActiveMember(currentMember)) {
+      missedQuestionIds = [];
+      renderMissedControls();
+      return Promise.resolve([]);
+    }
+    return readProgressAttempts().then(function (attempts) {
+      missedQuestionIds = missedIdsFromAttempts(ownAttempts(attempts));
+      renderMissedControls();
+      return missedQuestionIds;
+    }).catch(function () {
+      missedQuestionIds = [];
+      renderMissedControls();
+      return [];
+    });
+  }
+
+  function startReviewQuiz() {
+    if (!currentUser || !isActiveMember(currentMember)) {
+      showSignedOut("Sign in with Google to open the quiz.");
+      return;
+    }
+    var questions = missedQuestionIds.map(activeQuestionById).filter(Boolean);
+    if (!questions.length) {
+      renderMissedControls();
+      return;
+    }
+    activeQuestions = questions;
+    activeFilters = currentFilterSnapshot();
+    activeFilters.mode = "review";
+    activeFilters.limit = "all";
+    quizStartedAt = new Date().toISOString();
+    resultsEl.hidden = true;
+    setupEl.hidden = true;
+    surveyEl.hidden = false;
+    reviewListEl.innerHTML = "";
+    lastQuizResult = null;
+    resultsReviewMode = "";
+    setSaveStatus("", "");
     disposeSurvey();
     currentSurvey = new Survey.Model(toSurveyJson(activeQuestions));
     attachQuestionImages(currentSurvey);
@@ -2826,6 +3013,20 @@
     event.preventDefault();
     startQuiz();
   });
+  if (reviewMissedButton) {
+    reviewMissedButton.addEventListener("click", startReviewQuiz);
+  }
+
+  if (resultsReviewMissedButton) {
+    resultsReviewMissedButton.addEventListener("click", function () {
+      setResultsReviewMode("missed");
+    });
+  }
+  if (resultsReviewAllButton) {
+    resultsReviewAllButton.addEventListener("click", function () {
+      setResultsReviewMode("all");
+    });
+  }
 
   restartButton.addEventListener("click", function () {
     showSetup.forceQuizTab = true;
