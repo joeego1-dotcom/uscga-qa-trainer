@@ -259,6 +259,17 @@ main,
   color: #fff;
 }
 
+.quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+
+.quiz-actions .restart-button {
+  margin: 0;
+}
+
 .setup select,
 .setup input[type="text"],
 .setup textarea {

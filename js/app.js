@@ -1,9 +1,9 @@
-/* USCGA Q&A Trainer — Step 14
+/* USCGA Q&A Trainer — Step 15
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
  * saved attempts, question images, progress views, compact tabs,
  * a reference filter, questions stored in Supabase, admin CSV
  * upload plus JSON/CSV export, hostname-based TEST/PROD config,
- * and SAR Trainer link click tracking.
+ * SAR Trainer link click tracking, and missed-question review.
  */
 
 (function () {
@@ -43,6 +43,9 @@
   var quizStartedAt = null;
   var activeFilters = null;
   var currentSurvey = null;
+  var missedQuestionIds = [];
+  var reviewMissedButton = document.getElementById("reviewMissedButton");
+  var myMissedCountEl = document.getElementById("myMissedCount");
 
   var statusEl = document.getElementById("status");
   var setupEl = document.getElementById("setup");
@@ -568,6 +571,7 @@
     loadAdminProgress();
     loadAdminLinkClicks();
     loadAdminQuestions();
+    loadMissedPool();
     applySetupTab(showSetup.forceQuizTab ? "quiz" : readSavedSetupTab());
     showSetup.forceQuizTab = false;
     setStatus("");
@@ -1740,7 +1744,8 @@
     var data = filters || {};
     var difficulty = Array.isArray(data.difficulty) ? data.difficulty.join(", ") : (data.difficulty || "all");
     var limit = data.limit && data.limit !== "all" ? data.limit : "all";
-    return (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") +
+    var mode = data.mode === "review" ? "review · " : "";
+    return mode + (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") +
       " · " + (data.reference || "All") + " · limit " + limit;
   }
 
@@ -1803,6 +1808,7 @@
       stubAttempts.unshift(payload);
       writeStubAttempts(stubAttempts);
       setSaveStatus("Stub attempt saved locally. This is not written to Supabase.", "saved");
+      loadMissedPool();
       return;
     }
 
@@ -1820,6 +1826,7 @@
           return;
         }
         setSaveStatus("Attempt saved.", "saved");
+        loadMissedPool();
       })
       .catch(function () {
         setSaveStatus("Could not save this attempt. Your score is still shown below.", "failed");
@@ -2281,6 +2288,8 @@
           }
         }
         renderMyProgress(filtered, "");
+        missedQuestionIds = missedIdsFromAttempts(filtered);
+        renderMissedControls();
       })
       .catch(function () {
         renderMyProgress([], "Could not load progress.");
@@ -2562,6 +2571,115 @@
     window.scrollTo(0, 0);
   }
 
+  function ownAttempts(attempts) {
+    if (authStubRequested()) {
+      return attempts || [];
+    }
+    var email = currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : "";
+    return (attempts || []).filter(function (attempt) {
+      return !attempt.email || String(attempt.email).toLowerCase() === email;
+    });
+  }
+
+  function activeQuestionById(id) {
+    var questions = (bank && bank.questions) || [];
+    var i;
+    for (i = 0; i < questions.length; i++) {
+      if (questions[i].id === id) {
+        return questions[i];
+      }
+    }
+    return null;
+  }
+
+  function missedIdsFromAttempts(attempts) {
+    var state = {};
+    var sorted = (attempts || []).slice().sort(function (a, b) {
+      return new Date(a.completed_at || 0) - new Date(b.completed_at || 0);
+    });
+    var i;
+    var j;
+    for (i = 0; i < sorted.length; i++) {
+      var answers = Array.isArray(sorted[i].answers) ? sorted[i].answers : [];
+      for (j = 0; j < answers.length; j++) {
+        var answer = answers[j] || {};
+        if (!answer.id) {
+          continue;
+        }
+        if (answer.correct === false) {
+          state[answer.id] = { inPool: true, streak: 0 };
+        } else if (answer.correct === true && state[answer.id] && state[answer.id].inPool) {
+          state[answer.id].streak += 1;
+          if (state[answer.id].streak >= 2) {
+            state[answer.id].inPool = false;
+          }
+        }
+      }
+    }
+    return Object.keys(state).filter(function (id) {
+      return state[id].inPool && activeQuestionById(id);
+    });
+  }
+
+  function renderMissedControls() {
+    var count = missedQuestionIds.length;
+    if (reviewMissedButton) {
+      reviewMissedButton.disabled = count === 0;
+      reviewMissedButton.textContent = count ? "Review missed (" + count + ")" : "Nothing to review";
+    }
+    if (myMissedCountEl) {
+      myMissedCountEl.textContent = "Missed questions to review: " + count;
+    }
+  }
+
+  function loadMissedPool() {
+    if (!currentUser || !isActiveMember(currentMember)) {
+      missedQuestionIds = [];
+      renderMissedControls();
+      return Promise.resolve([]);
+    }
+    return readProgressAttempts().then(function (attempts) {
+      missedQuestionIds = missedIdsFromAttempts(ownAttempts(attempts));
+      renderMissedControls();
+      return missedQuestionIds;
+    }).catch(function () {
+      missedQuestionIds = [];
+      renderMissedControls();
+      return [];
+    });
+  }
+
+  function startReviewQuiz() {
+    if (!currentUser || !isActiveMember(currentMember)) {
+      showSignedOut("Sign in with Google to open the quiz.");
+      return;
+    }
+    var questions = missedQuestionIds.map(activeQuestionById).filter(Boolean);
+    if (!questions.length) {
+      renderMissedControls();
+      return;
+    }
+    activeQuestions = questions;
+    activeFilters = currentFilterSnapshot();
+    activeFilters.mode = "review";
+    activeFilters.limit = "all";
+    quizStartedAt = new Date().toISOString();
+    resultsEl.hidden = true;
+    setupEl.hidden = true;
+    surveyEl.hidden = false;
+    reviewListEl.innerHTML = "";
+    setSaveStatus("", "");
+    disposeSurvey();
+    currentSurvey = new Survey.Model(toSurveyJson(activeQuestions));
+    attachQuestionImages(currentSurvey);
+    currentSurvey.onComplete.add(function (sender) {
+      renderReview(gradeQuiz(activeQuestions, sender.data));
+    });
+    currentSurvey.render(surveyEl);
+    setStatus("");
+    window.scrollTo(0, 0);
+  }
+
   function fetchJson(url) {
     return fetch(url).then(function (response) {
       if (!response.ok) {
@@ -2826,6 +2944,9 @@
     event.preventDefault();
     startQuiz();
   });
+  if (reviewMissedButton) {
+    reviewMissedButton.addEventListener("click", startReviewQuiz);
+  }
 
   restartButton.addEventListener("click", function () {
     showSetup.forceQuizTab = true;

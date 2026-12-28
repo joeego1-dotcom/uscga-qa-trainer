@@ -1,4 +1,4 @@
-# TEST PASS — Step 14 SAR Trainer link and click tracking
+# TEST PASS — Step 15 Review my missed questions
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -597,6 +597,39 @@ Sign in with an allowlisted Google account.
 ### Earlier checks still pass
 
 - [ ] Quiz start, score, review, progress, CSV upload, privacy link, and the TEST badge still pass on localhost.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 15 — review my missed questions
+
+Stay on this branch for the Step 15 checks. Do not merge until TEST PASS. No new migration is required. Missed questions are computed from the per-question results already stored on saved attempts.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/review-missed-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with an allowlisted Google account.
+
+- [ ] With no missed questions, the Quiz tab shows a disabled **Nothing to review** button next to **Start quiz**.
+- [ ] Finish a quiz and miss at least one question.
+- [ ] Back on the Quiz tab, the button reads **Review missed (N)** with N matching the missed questions.
+- [ ] **My progress** shows **Missed questions to review: N**.
+- [ ] **Review missed (N)** starts a quiz of only those active missed questions.
+- [ ] After the review quiz, the score screen shows the explanation and reference, the same as a normal quiz review.
+- [ ] The review attempt is saved. A question leaves the missed pool after it is answered right twice in a row since the last miss.
+- [ ] A retired question does not appear in the review quiz.
+
+### Earlier checks still pass
+
+- [ ] SAR Trainer, quiz filters, progress, CSV upload, privacy link, and the TEST badge still pass on localhost.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
