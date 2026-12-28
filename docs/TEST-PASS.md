@@ -1,4 +1,4 @@
-# TEST PASS — Step 15 Review my missed questions
+# TEST PASS — Step 16 Admin insights
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -640,6 +640,43 @@ Sign in with an allowlisted Google account.
 ### Earlier checks still pass
 
 - [ ] SAR Trainer, quiz filters, progress, CSV upload, privacy link, and the TEST badge still pass on localhost.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 16 — admin insights
+
+Stay on the Step 16 branch so you can test Step 15 and Step 16 together. Do not merge until TEST PASS. No new migration is required. Insights are built from saved attempts, questions, members, and SAR Trainer opens that admins can already read.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/admin-insights-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with an admin account. Open **Admin**, then **Insights**.
+
+- [ ] **Insights** shows **Most-missed questions** and **Inactive members**.
+- [ ] Most-missed lists prompt, topic, difficulty, times answered, and % wrong. Only questions with at least 3 answers appear. The default order is highest % wrong.
+- [ ] Under the most-missed table, the note says **Counts regular quizzes only; practice-past-misses quizzes are excluded.**
+- [ ] A practice-past-misses quiz does not change most-missed times answered or % wrong.
+- [ ] Clicking a column heading sorts that column.
+- [ ] Topic and Qualification filters narrow the table.
+- [ ] **Edit** opens the existing question editor.
+- [ ] Inactive members lists active members with no quiz in the last 30 days, with name, email, last quiz date, and last SAR Trainer open.
+- [ ] A practice-past-misses quiz still updates that member's last quiz date.
+- [ ] Changing the days threshold updates the inactive list.
+- [ ] A non-admin member does not see Admin or Insights.
+
+### Step 15 checks still pass
+
+- [ ] **Practice past misses (N)** and **My progress** **Past misses to practice: N** still work on this branch.
+- [ ] After a quiz, the results screen shows the score, save status, then **Review missed**, **Review all**, and **Return to filters**, with no per-question review until one of the review buttons is used.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
