@@ -1,4 +1,4 @@
-# TEST PASS — Step 13 production config
+# TEST PASS — Step 14 SAR Trainer link and click tracking
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -32,7 +32,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql, supabase\migrations\0005_questions.sql
+dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql, supabase\migrations\0005_questions.sql, supabase\migrations\0006_external_link_clicks.sql
 ```
 
 5. Start a local web server:
@@ -557,6 +557,46 @@ These checks can wait until the owner enables Pages. After Pages is on:
 ### Earlier checks still pass
 
 - [ ] CSV upload, questions editor, quiz, progress, and access requests still pass on localhost.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 14 — SAR Trainer link and click tracking
+
+Stay on this branch for the Step 14 checks. Do not merge until TEST PASS. Apply migration `0006` yourself before the live sign-in checks. The app does not apply it.
+
+In the Supabase SQL Editor, paste `supabase/migrations/0006_external_link_clicks.sql` and click **Run**.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/sar-trainer-link-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+### SAR Trainer button
+
+Sign in with an allowlisted Google account.
+
+- [ ] The Quiz tab shows a compact **SAR Trainer ↗** button near the filter row.
+- [ ] The button opens `https://nationaluscgsar.netlify.app/` in a new tab.
+- [ ] A signed-in non-member does not see the Quiz tab or the SAR Trainer button.
+- [ ] Before sign-in, the SAR Trainer button is not shown.
+
+### My progress and admin
+
+- [ ] After opening SAR Trainer, **My progress** shows **SAR Trainer opened: N times, last on** a date.
+- [ ] Opening the link again raises the count by 1.
+- [ ] An admin sees **External trainer use** on **Admin → Member progress**, with member name or email, open count, and last opened for SAR Trainer.
+- [ ] A non-admin member does not see the Admin tab or that table.
+
+### Earlier checks still pass
+
+- [ ] Quiz start, score, review, progress, CSV upload, privacy link, and the TEST badge still pass on localhost.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

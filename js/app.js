@@ -1,8 +1,9 @@
-/* USCGA Q&A Trainer — Step 13
+/* USCGA Q&A Trainer — Step 14
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
  * saved attempts, question images, progress views, compact tabs,
  * a reference filter, questions stored in Supabase, admin CSV
- * upload plus JSON/CSV export, and hostname-based TEST/PROD config.
+ * upload plus JSON/CSV export, hostname-based TEST/PROD config,
+ * and SAR Trainer link click tracking.
  */
 
 (function () {
@@ -15,7 +16,15 @@
   var STUB_REQUESTS_KEY = "uscga-qa-trainer-stub-requests";
   var STUB_ADMIN_PROGRESS_KEY = "uscga-qa-trainer-stub-admin-progress";
   var STUB_QUESTIONS_KEY = "uscga-qa-trainer-stub-questions";
+  var STUB_LINK_CLICKS_KEY = "uscga-qa-trainer-stub-link-clicks";
   var SETUP_TAB_KEY = "uscga-qa-trainer-setup-tab";
+  var EXTERNAL_TRAINERS = [
+    {
+      key: "sar-trainer",
+      label: "SAR Trainer",
+      url: "https://nationaluscgsar.netlify.app/"
+    }
+  ];
   var recentAttemptsCache = [];
   var attemptsExpanded = false;
   var pendingRequestCount = 0;
@@ -91,6 +100,10 @@
   var adminRequestsListEl = document.getElementById("adminRequestsList");
   var myProgressNoteEl = document.getElementById("myProgressNote");
   var myProgressBodyEl = document.getElementById("myProgressBody");
+  var myLinkClicksEl = document.getElementById("myLinkClicks");
+  var externalTrainerLinksEl = document.getElementById("externalTrainerLinks");
+  var adminLinkClicksEl = document.getElementById("adminLinkClicks");
+  var adminLinkClicksNoteEl = document.getElementById("adminLinkClicksNote");
   var adminProgressEl = document.getElementById("adminProgress");
   var adminProgressNoteEl = document.getElementById("adminProgressNote");
   var adminProgressListEl = document.getElementById("adminProgressList");
@@ -548,10 +561,12 @@
     disposeSurvey();
     setupEl.hidden = false;
     updateMatchSummary();
+    renderExternalTrainerLinks();
     loadRecentAttempts();
     loadMyProgress();
     loadAdminRequests();
     loadAdminProgress();
+    loadAdminLinkClicks();
     loadAdminQuestions();
     applySetupTab(showSetup.forceQuizTab ? "quiz" : readSavedSetupTab());
     showSetup.forceQuizTab = false;
@@ -2028,9 +2043,228 @@
       });
   }
 
+  function trainerByKey(linkKey) {
+    var i;
+    for (i = 0; i < EXTERNAL_TRAINERS.length; i++) {
+      if (EXTERNAL_TRAINERS[i].key === linkKey) {
+        return EXTERNAL_TRAINERS[i];
+      }
+    }
+    return null;
+  }
+
+  function readStubLinkClicks() {
+    try {
+      var parsed = JSON.parse(window.sessionStorage.getItem(STUB_LINK_CLICKS_KEY) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeStubLinkClicks(rows) {
+    window.sessionStorage.setItem(STUB_LINK_CLICKS_KEY, JSON.stringify(rows));
+  }
+
+  function summarizeLinkClicks(rows, linkKey) {
+    var count = 0;
+    var last = "";
+    var i;
+    for (i = 0; i < (rows || []).length; i++) {
+      if (rows[i].link_key !== linkKey) {
+        continue;
+      }
+      count += 1;
+      if (!last || String(rows[i].clicked_at) > String(last)) {
+        last = rows[i].clicked_at;
+      }
+    }
+    return { count: count, last: last };
+  }
+
+  function formatLinkClickSummary(summary) {
+    var times = summary.count === 1 ? "time" : "times";
+    if (!summary.count) {
+      return "SAR Trainer opened: 0 times";
+    }
+    return "SAR Trainer opened: " + summary.count + " " + times + ", last on " + formatAttemptDate(summary.last);
+  }
+
+  function renderExternalTrainerLinks() {
+    if (!externalTrainerLinksEl) {
+      return;
+    }
+    if (!currentUser || !isActiveMember(currentMember)) {
+      externalTrainerLinksEl.hidden = true;
+      externalTrainerLinksEl.innerHTML = "";
+      return;
+    }
+    var html = "";
+    var i;
+    for (i = 0; i < EXTERNAL_TRAINERS.length; i++) {
+      var trainer = EXTERNAL_TRAINERS[i];
+      html += '<a href="' + escapeHtml(trainer.url) + '" target="_blank" rel="noopener" data-link-key="' +
+        escapeHtml(trainer.key) + '">' + escapeHtml(trainer.label) + " ↗</a>";
+    }
+    externalTrainerLinksEl.innerHTML = html;
+    externalTrainerLinksEl.hidden = false;
+  }
+
+  function recordLinkClick(trainer) {
+    var row = {
+      email: currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : "",
+      link_key: trainer.key,
+      url: trainer.url,
+      clicked_at: new Date().toISOString()
+    };
+    if (authStubRequested()) {
+      var stubRows = readStubLinkClicks();
+      stubRows.push(row);
+      writeStubLinkClicks(stubRows);
+      return Promise.resolve();
+    }
+    if (!supabaseClient) {
+      return Promise.resolve();
+    }
+    return supabaseClient.from("link_clicks").insert({
+      email: row.email,
+      link_key: row.link_key,
+      url: row.url
+    }).then(function (result) {
+      if (result.error) {
+        throw new Error(result.error.message || "Could not save the link click.");
+      }
+    }).catch(function () {
+      /* Opening the trainer must not wait on click tracking. */
+    });
+  }
+
+  function readOwnLinkClicks() {
+    if (authStubRequested()) {
+      var email = currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : "stub.user@example.com";
+      return Promise.resolve(readStubLinkClicks().filter(function (row) {
+        return !row.email || String(row.email).toLowerCase() === email;
+      }));
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Sign-in is not available."));
+    }
+    var query = supabaseClient
+      .from("link_clicks")
+      .select("email, link_key, url, clicked_at")
+      .eq("link_key", "sar-trainer")
+      .order("clicked_at", { ascending: false });
+    if (currentUser && currentUser.id) {
+      query = query.eq("user_id", currentUser.id);
+    }
+    return query.then(function (result) {
+      if (result.error) {
+        throw new Error(result.error.message || "Could not load SAR Trainer opens.");
+      }
+      return result.data || [];
+    });
+  }
+
+  function loadMyLinkClicks() {
+    if (!myLinkClicksEl) {
+      return;
+    }
+    if (!currentUser || !isActiveMember(currentMember)) {
+      myLinkClicksEl.textContent = "";
+      return;
+    }
+    readOwnLinkClicks().then(function (rows) {
+      myLinkClicksEl.textContent = formatLinkClickSummary(summarizeLinkClicks(rows, "sar-trainer"));
+    }).catch(function () {
+      myLinkClicksEl.textContent = "SAR Trainer opens could not be loaded.";
+    });
+  }
+
+  function renderAdminLinkClicks(members, clicks, note) {
+    if (!adminLinkClicksEl) {
+      return;
+    }
+    if (!isAdminMember(currentMember)) {
+      adminLinkClicksEl.innerHTML = "";
+      if (adminLinkClicksNoteEl) {
+        adminLinkClicksNoteEl.textContent = "";
+      }
+      return;
+    }
+    adminLinkClicksNoteEl.textContent = note || "";
+    var byEmail = {};
+    var i;
+    for (i = 0; i < (clicks || []).length; i++) {
+      var click = clicks[i];
+      if (click.link_key && click.link_key !== "sar-trainer") {
+        continue;
+      }
+      var email = String(click.email || "").toLowerCase() || "(unknown)";
+      if (!byEmail[email]) {
+        byEmail[email] = { count: 0, last: "" };
+      }
+      byEmail[email].count += 1;
+      if (!byEmail[email].last || String(click.clicked_at) > String(byEmail[email].last)) {
+        byEmail[email].last = click.clicked_at;
+      }
+    }
+    var emails = Object.keys(byEmail).sort();
+    if (!emails.length) {
+      adminLinkClicksEl.innerHTML = "<p class=\"setup-help\">No SAR Trainer opens yet.</p>";
+      return;
+    }
+    var names = {};
+    for (i = 0; i < (members || []).length; i++) {
+      names[String(members[i].email || "").toLowerCase()] = members[i].display_name || members[i].email;
+    }
+    var html = '<table class="link-clicks-table"><thead><tr><th>Member</th><th>Email</th><th>Opens</th><th>Last opened</th></tr></thead><tbody>';
+    for (i = 0; i < emails.length; i++) {
+      html += "<tr><td>" + escapeHtml(names[emails[i]] || emails[i]) + "</td><td>" +
+        escapeHtml(emails[i]) + "</td><td>" + byEmail[emails[i]].count + "</td><td>" +
+        escapeHtml(byEmail[emails[i]].last ? formatAttemptDate(byEmail[emails[i]].last) : "(none)") +
+        "</td></tr>";
+    }
+    html += "</tbody></table>";
+    adminLinkClicksEl.innerHTML = html;
+  }
+
+  function loadAdminLinkClicks() {
+    if (!isAdminMember(currentMember)) {
+      renderAdminLinkClicks([], [], "");
+      return;
+    }
+    if (authStubRequested()) {
+      var stub = readStubAdminProgress();
+      renderAdminLinkClicks(stub.members || [], readStubLinkClicks(), "Stub SAR Trainer opens stay in this browser tab only.");
+      return;
+    }
+    if (!supabaseClient) {
+      renderAdminLinkClicks([], [], "Could not load external trainer use.");
+      return;
+    }
+    adminLinkClicksNoteEl.textContent = "Loading external trainer use…";
+    Promise.all([
+      supabaseClient.from("members").select("email, display_name").order("email", { ascending: true }),
+      supabaseClient.from("link_clicks").select("email, link_key, clicked_at").eq("link_key", "sar-trainer")
+    ]).then(function (results) {
+      if (results[0].error) {
+        renderAdminLinkClicks([], [], results[0].error.message || "Could not load members.");
+        return;
+      }
+      if (results[1].error) {
+        renderAdminLinkClicks([], [], results[1].error.message || "Could not load external trainer use.");
+        return;
+      }
+      renderAdminLinkClicks(results[0].data || [], results[1].data || [], "");
+    }).catch(function () {
+      renderAdminLinkClicks([], [], "Could not load external trainer use.");
+    });
+  }
+
   function loadMyProgress() {
     myProgressNoteEl.textContent = "Loading progress…";
     myProgressBodyEl.innerHTML = "";
+    loadMyLinkClicks();
     readProgressAttempts()
       .then(function (attempts) {
         var own = attempts;
@@ -3456,8 +3690,28 @@
     });
   }
 
+  if (externalTrainerLinksEl) {
+    externalTrainerLinksEl.addEventListener("click", function (event) {
+      var link = event.target.closest ? event.target.closest("a[data-link-key]") : null;
+      if (!link) {
+        return;
+      }
+      var trainer = trainerByKey(link.getAttribute("data-link-key"));
+      if (!trainer) {
+        return;
+      }
+      recordLinkClick(trainer).then(function () {
+        loadMyLinkClicks();
+        loadAdminLinkClicks();
+      });
+    });
+  }
+
   adminTabRequestsEl.addEventListener("click", function () { showAdminSection("requests"); });
-  adminTabProgressEl.addEventListener("click", function () { showAdminSection("progress"); });
+  adminTabProgressEl.addEventListener("click", function () {
+    showAdminSection("progress");
+    loadAdminLinkClicks();
+  });
   adminTabQuestionsEl.addEventListener("click", function () {
     showAdminSection("questions");
     loadAdminQuestions();

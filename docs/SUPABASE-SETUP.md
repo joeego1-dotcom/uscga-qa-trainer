@@ -203,11 +203,31 @@ Until this migration is applied, the signed-in quiz shows an error instead of lo
 
 No new migration is required. Admins already have insert and update rights on `public.questions`. CSV import uses those existing policies.
 
+## Step 14 — external link clicks
+
+Run this after migrations `0001` through `0005`. The owner applies it in the SQL Editor. Do not apply it from the app.
+
+### 9. Run the link-clicks migration
+
+1. Open **SQL Editor**.
+2. Paste the contents of `supabase/migrations/0006_external_link_clicks.sql`.
+3. Click **Run**.
+4. Confirm the result is success. The file is safe to run again.
+
+This migration:
+
+- creates `public.link_clicks`
+- lets an active member insert and read only their own click rows
+- lets an admin read every click row
+- does not allow updates or deletes
+
+Until this migration is applied, the SAR Trainer link still opens, but click counts cannot be saved or shown from Supabase.
+
 ## Production
 
 The production Supabase URL is `https://vhslsoivucidldjlkfyz.supabase.co`. The GitHub Pages URL is `https://joeego1-dotcom.github.io/uscga-qa-trainer/`. `js/config.js` uses this production project on every host except localhost and `127.0.0.1`.
 
-On the production project, run migrations `0001` through `0005`, then add real member rows. Never put a secret or `service_role` key in this repository.
+On the production project, run migrations `0001` through `0006`, then add real member rows. Never put a secret or `service_role` key in this repository.
 
 Owner dashboard settings:
 
