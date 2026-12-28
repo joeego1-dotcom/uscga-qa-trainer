@@ -1,12 +1,12 @@
-# TEST PASS — Step 11 question import
+# TEST PASS — Step 11 questions in Supabase
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
 The sample questions are example content, not official USCGA material.
 
-Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001`, `0002`, `0003`, and `0004`, and add your own allowlist row with `role = 'admin'`. While the Google OAuth app is in Testing mode, only listed Google test users can sign in.
+Complete `docs/SUPABASE-SETUP.md` first: run migrations `0001`, `0002`, `0003`, `0004`, and `0005`, and add your own allowlist row with `role = 'admin'`. While the Google OAuth app is in Testing mode, only listed Google test users can sign in.
 
-The sample file `questions/sample.json` has **16** questions. With `questions/example-import.json` also listed in `questions/index.json`, the merged bank has **21** questions. Filter option lists are built from the merged question files. With the current files, the setup screen should show:
+After migration `0005`, the quiz loads **16** active sample questions from Supabase. Filter option lists are built from those questions. With the current bank, the setup screen should show:
 
 - Qualifications: All, Aircrew, Coxswain, Crew
 - Difficulties: basic, intermediate, advanced
@@ -32,7 +32,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql
+dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql, supabase\migrations\0005_questions.sql
 ```
 
 5. Start a local web server:
@@ -434,47 +434,44 @@ Sign in with an allowlisted Google account.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
-## Step 11 — question import
+## Step 11 — questions in Supabase
 
-Stay on this branch for the Step 11 checks. GitHub Pages stays off. No new migration is required.
+Stay on this branch for the Step 11 checks. GitHub Pages stays off. Apply migration `0005` yourself before this test. The app does not apply it.
+
+In the Supabase SQL Editor, paste `supabase/migrations/0005_questions.sql` and click **Run**.
 
 In PowerShell:
 
 ```powershell
 cd C:\Users\jmego\src\uscga-qa-trainer
-git fetch origin
+git fetch
 git checkout cursor/question-import-8ee1
-python tools\csv_to_questions.py templates\questions-template.csv -o questions\example-import.json --add-to-index
+git pull
 python -m http.server 8000
 ```
 
-If `python` is not recognized, use `py` in place of `python`. Leave the server window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
 
-A Google Sheet can be made from the template with **File > Import**. Download that sheet with **File > Download > CSV** before converting it.
-
-### Converter
-
-- [ ] The template conversion finishes and writes `questions/example-import.json`.
-- [ ] The output file has 5 example questions covering multiple choice, true/false, fill-in, matching, and one image question.
-- [ ] A CSV with a bad `correctAnswer`, unknown `referenceId`, or missing image prints a row number and does not write a new JSON file.
-
-### Merged question files
+### Quiz bank
 
 Sign in with an allowlisted Google account.
 
-- [ ] `questions/index.json` lists `sample.json` and `example-import.json`.
-- [ ] With **All references**, the page says **21 questions match these filters.**
-- [ ] Qualification, Topic, Reference, Difficulty, and **# of Questions** still filter the merged set.
+- [ ] With **All references**, the page says **16 questions match these filters.**
+- [ ] Qualification, Topic, Reference, Difficulty, and **# of Questions** still filter the bank.
 - [ ] Start a short quiz, finish it, and confirm the attempt still saves.
-- [ ] The review screen still shows the explanation and reference.
+- [ ] The review screen still shows the explanation, reference, and any question image.
 
-### Missing file and duplicate id
+### Admin Questions
 
-These checks temporarily edit local files. Put the files back afterward.
+Sign in with an admin account.
 
-- [ ] Add `"missing-bank.json"` to `questions/index.json`, reload, and confirm the quiz still opens. A short notice says that file could not be loaded.
-- [ ] Add a second copy of an existing question id in a listed file, reload, and confirm the quiz still opens. The duplicate id is skipped, and the match count does not increase.
-- [ ] Restore `questions/index.json` and the edited question file.
+- [ ] **Admin** shows **Questions**. A non-admin member does not see the Admin tab.
+- [ ] The Questions list can be searched and filtered by topic, type, difficulty, and active or retired.
+- [ ] Add one question of each type: multiple choice, true/false, fill-in, and matching. Preview each one before saving.
+- [ ] Saving a blank required field, a duplicate id, or a correct answer that is not in the choices shows an error and does not save.
+- [ ] Edit a question, reload the page, and confirm the quiz uses the change.
+- [ ] Retire a question. After reload, it is gone from the quiz and the match count drops by 1.
+- [ ] Restore that question. After reload, it is back in the quiz.
 
 ### Earlier checks still pass
 

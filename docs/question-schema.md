@@ -1,25 +1,26 @@
 # Question bank schema
 
-This document describes the JSON files that the Q&A Trainer loads. `questions/index.json` lists the question files. The sample bank is `questions/sample.json`. A CSV export can be converted with `tools/csv_to_questions.py`.
+This document describes the question shape used by the Q&A Trainer. After migration `0005`, the quiz loads active rows from `public.questions`. `questions/sample.json` remains a public example and backup of the same 16 sample questions.
 
 The sample bank is **example content**. It uses generic boating-safety facts and placeholder references such as `"Example: Boat Crew Handbook"`. It is not official USCGA policy, exam material, or a manual citation.
 
 The app does not feed this JSON to SurveyJS unchanged. `js/app.js` maps each question into a SurveyJS question, then grades the answers after the quiz is finished.
 
-## Question file index
+## Supabase questions table
 
-`questions/index.json` lists the JSON banks to load:
+`public.questions` stores one row per question. The app maps each row back to the JSON shape below.
 
-```json
-{
-  "files": [
-    "sample.json",
-    "example-import.json"
-  ]
-}
-```
-
-File names are relative to `questions/`. The quiz merges the `questions` arrays in list order. If two files use the same question `id`, the later copy is skipped. A missing or invalid file does not stop the other files from loading.
+| Column | Notes |
+| --- | --- |
+| `id` | Same stable id as the sample JSON. |
+| `type` | `multiple-choice`, `true-false`, `fill-in`, or `matching`. |
+| `choices` | Choice list, or matching rows. |
+| `match_columns` | Matching columns. Empty for other types. |
+| `correct_answer` | Same value as JSON `correctAnswer`. |
+| `reference_id` | Same value as JSON `referenceId`. |
+| `reference_detail` | Same value as JSON `referenceDetail`. |
+| `image` | Same object shape as JSON `image`. |
+| `active` | `false` retires the question. Retired questions stay out of the quiz. |
 
 ## Bank file
 

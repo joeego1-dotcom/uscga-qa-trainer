@@ -178,6 +178,27 @@ This migration:
 
 A signed-in member can still read only their own attempts. An admin can read every attempt. New quiz saves also store `topic`, `difficulty`, and `qualifications` on each answer object. Older attempts without those keys still count in attempt totals.
 
+## Step 11 — questions table
+
+Run this after migrations `0001`, `0002`, `0003`, and `0004`. The owner applies it in the SQL Editor. Do not apply it from the app.
+
+### 8. Run the questions migration
+
+1. Open **SQL Editor**.
+2. Paste the contents of `supabase/migrations/0005_questions.sql`.
+3. Click **Run**.
+4. Confirm the result is success. The file is safe to run again.
+
+This migration:
+
+- creates `public.questions`
+- lets active members read active questions
+- lets admins read every question and insert or update questions
+- does not allow deletes; retire a question by setting `active` to false
+- seeds the 16 sample questions and leaves an existing id unchanged
+
+Until this migration is applied, the signed-in quiz shows an error instead of loading questions.
+
 ## Production later
 
-Repeat the same steps on a production Supabase project: run all four migrations, add real member rows, and keep using the publishable key in `js/config.js`. Never put a secret or `service_role` key in this repository.
+Repeat the same steps on a production Supabase project: run all five migrations, add real member rows, and keep using the publishable key in `js/config.js`. Never put a secret or `service_role` key in this repository.
