@@ -45,6 +45,24 @@ main,
   text-transform: uppercase;
 }
 
+.env-badge {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: #fff6dd;
+  color: var(--navy-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  vertical-align: middle;
+}
+
+.env-badge[hidden] {
+  display: none;
+}
+
 .banner {
   margin: 0;
   padding: 0.75rem 1rem;
@@ -806,4 +824,24 @@ body.lightbox-open {
 .site-footer {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.site-footer a,
+.privacy-page a {
+  color: var(--navy);
+}
+
+.privacy-page h2 {
+  margin: 1.1rem 0 0.35rem;
+  color: var(--navy-dark);
+  font-size: 1.1rem;
+}
+
+.privacy-page p {
+  margin: 0.4rem 0;
+}
+
+.privacy-effective {
+  margin-top: 1.25rem;
+  color: var(--muted);
 }

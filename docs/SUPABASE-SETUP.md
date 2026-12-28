@@ -203,6 +203,17 @@ Until this migration is applied, the signed-in quiz shows an error instead of lo
 
 No new migration is required. Admins already have insert and update rights on `public.questions`. CSV import uses those existing policies.
 
-## Production later
+## Production
 
-Repeat the same steps on a production Supabase project: run all five migrations, add real member rows, and keep using the publishable key in `js/config.js`. Never put a secret or `service_role` key in this repository.
+The production Supabase URL is `https://vhslsoivucidldjlkfyz.supabase.co`. The GitHub Pages URL is `https://joeego1-dotcom.github.io/uscga-qa-trainer/`. `js/config.js` uses this production project on every host except localhost and `127.0.0.1`.
+
+On the production project, run migrations `0001` through `0005`, then add real member rows. Never put a secret or `service_role` key in this repository.
+
+Owner dashboard settings:
+
+1. **Authentication → URL Configuration**: Site URL `https://joeego1-dotcom.github.io/uscga-qa-trainer/`.
+2. Redirect URLs: `https://joeego1-dotcom.github.io/uscga-qa-trainer/**` and `http://localhost:8000/**`.
+3. Enable the Google provider with the same Google OAuth client.
+4. In Google Cloud, add authorized JavaScript origin `https://joeego1-dotcom.github.io` and redirect URI `https://vhslsoivucidldjlkfyz.supabase.co/auth/v1/callback`, then publish the app when ready.
+
+The Before User Created hook is not needed in production. Since migration `0003`, that hook always allows sign-up.
