@@ -1,7 +1,8 @@
-/* USCGA Q&A Trainer — Step 11
+/* USCGA Q&A Trainer — Step 12
  * Google sign-in, members allowlist, access requests, SurveyJS quiz,
  * saved attempts, question images, progress views, compact tabs,
- * a reference filter, and questions stored in Supabase.
+ * a reference filter, questions stored in Supabase, and admin CSV
+ * upload plus JSON/CSV export.
  */
 
 (function () {
@@ -106,6 +107,10 @@
   var adminQuestionRows = [];
   var editingQuestionId = null;
   var questionsLoadError = "";
+  var csvPreviewRecords = [];
+  var csvPreviewItems = [];
+  var IMPORT_BATCH_SIZE = 25;
+  var QUESTION_TYPES = ["multiple-choice", "true-false", "fill-in", "matching"];
 
   function setStatus(message, isError) {
     statusEl.hidden = !message;
@@ -2660,7 +2665,13 @@
   function renderAdminQuestions() {
     if (!isAdminMember(currentMember)) {
       adminQuestionsEl.hidden = true;
+      if (document.getElementById("questionBulk")) {
+        document.getElementById("questionBulk").hidden = true;
+      }
       return;
+    }
+    if (document.getElementById("questionBulk")) {
+      document.getElementById("questionBulk").hidden = false;
     }
     var rows = filteredAdminQuestions();
     adminQuestionsTitleEl.textContent = "Questions (" + rows.length + ")";
@@ -2687,6 +2698,9 @@
     if (!isAdminMember(currentMember)) {
       if (adminQuestionsEl) {
         adminQuestionsEl.hidden = true;
+      }
+      if (document.getElementById("questionBulk")) {
+        document.getElementById("questionBulk").hidden = true;
       }
       return;
     }
@@ -2999,6 +3013,449 @@
     });
   }
 
+  function csvApi() {
+    return window.UscgaQuestionsCsv;
+  }
+
+  function pad2(value) {
+    return (value < 10 ? "0" : "") + value;
+  }
+
+  function todayStamp() {
+    var now = new Date();
+    return now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
+  }
+
+  function downloadBlob(filename, blob) {
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function setQuestionCsvError(message) {
+    var errorEl = document.getElementById("questionCsvError");
+    errorEl.hidden = !message;
+    errorEl.textContent = message || "";
+  }
+
+  function setQuestionBulkResult(message) {
+    var resultEl = document.getElementById("questionBulkResult");
+    resultEl.hidden = !message;
+    resultEl.textContent = message || "";
+  }
+
+  function knownReferenceId(id) {
+    if (!id) {
+      return true;
+    }
+    return referenceLibrary.some(function (ref) {
+      return ref.id === id;
+    });
+  }
+
+  function existingQuestionById(id) {
+    var i;
+    for (i = 0; i < adminQuestionRows.length; i++) {
+      if (adminQuestionRows[i].id === id) {
+        return adminQuestionRows[i];
+      }
+    }
+    return null;
+  }
+
+  function csvRowPrefix(record) {
+    return "Row " + record._row + ": ";
+  }
+
+  function validateCsvRecord(record, question, duplicateIds) {
+    var errors = [];
+    var prefix = csvRowPrefix(record);
+    function add(message) {
+      errors.push(prefix + message);
+    }
+
+    if (!record.id) {
+      add("missing required field id.");
+    } else if (duplicateIds[record.id]) {
+      add("duplicate id within the file.");
+    }
+    if (!record.type) {
+      add("missing required field type.");
+    } else if (QUESTION_TYPES.indexOf(record.type) === -1) {
+      add("unknown type.");
+    }
+    if (!record.prompt) {
+      add("missing required field prompt.");
+    }
+    if (!record.correctAnswer) {
+      add("missing required field correctAnswer.");
+    }
+    if (!record.explanation) {
+      add("missing required field explanation.");
+    }
+    if (!record.difficulty) {
+      add("missing required field difficulty.");
+    } else if (DIFFICULTY_ORDER.indexOf(record.difficulty) === -1) {
+      add("bad difficulty.");
+    }
+    if (!record.qualifications) {
+      add("missing required field qualifications.");
+    } else if (question.qualifications.some(function (item) {
+      return ALLOWED_QUALIFICATIONS.indexOf(item) === -1;
+    })) {
+      add("unknown qualification.");
+    }
+    if (!record.topic) {
+      add("missing required field topic.");
+    }
+    if (record.referenceId && !knownReferenceId(record.referenceId)) {
+      add("unknown referenceId.");
+    }
+    if (record.imageSrc && !record.imageAlt) {
+      add("image alt text is required when an image path is filled in.");
+    }
+    if (!record.imageSrc && (record.imageAlt || record.imageCaption || record.imageCredit)) {
+      add("image path is required when image details are filled in.");
+    }
+
+    if (record.type === "multiple-choice") {
+      if (!record.choices) {
+        add("missing required field choices.");
+      } else if (!question.choices || question.choices.length < 2) {
+        add("multiple choice needs at least two choices.");
+      } else if (question.choices.some(function (choice) {
+        return !choice.value || !choice.text;
+      })) {
+        add("each choice needs a value and text.");
+      } else {
+        var values = question.choices.map(function (choice) {
+          return choice.value;
+        });
+        if (values.indexOf(question.correctAnswer) === -1) {
+          add("correct answer not among choices.");
+        }
+      }
+    } else if (record.type === "true-false") {
+      if (record.correctAnswer && question.correctAnswer !== true && question.correctAnswer !== false) {
+        add("true/false correctAnswer must be true or false.");
+      }
+    } else if (record.type === "fill-in") {
+      var answers = Array.isArray(question.correctAnswer) ? question.correctAnswer : [question.correctAnswer];
+      if (!answers.filter(Boolean).length) {
+        add("fill-in needs at least one accepted answer.");
+      }
+    } else if (record.type === "matching") {
+      if (!record.choices) {
+        add("missing required field choices.");
+      }
+      if (!record.matchColumns) {
+        add("missing required field matchColumns.");
+      }
+      var matchRows = (question.choices && question.choices.rows) || [];
+      var matchColumns = (question.choices && question.choices.columns) || [];
+      if (matchRows.length < 2 || matchColumns.length < 2) {
+        add("matching needs at least two pairs.");
+      }
+      var columnValues = matchColumns.map(function (column) {
+        return column.value;
+      });
+      matchRows.forEach(function (item) {
+        var mapped = (question.correctAnswer || {})[item.value];
+        if (!mapped || columnValues.indexOf(mapped) === -1) {
+          add("correct answer not among choices.");
+        }
+      });
+    }
+    return errors;
+  }
+
+  function duplicateIdsInRecords(records) {
+    var counts = {};
+    var duplicates = {};
+    records.forEach(function (record) {
+      if (!record.id) {
+        return;
+      }
+      counts[record.id] = (counts[record.id] || 0) + 1;
+    });
+    Object.keys(counts).forEach(function (id) {
+      if (counts[id] > 1) {
+        duplicates[id] = true;
+      }
+    });
+    return duplicates;
+  }
+
+  function buildCsvPreviewItems(records) {
+    var api = csvApi();
+    var duplicates = duplicateIdsInRecords(records);
+    var updateExisting = document.getElementById("questionCsvUpdateExisting").checked;
+    return records.map(function (record) {
+      var question = api.questionFromRecord(record);
+      var errors = validateCsvRecord(record, question, duplicates);
+      var existing = record.id ? existingQuestionById(record.id) : null;
+      var status = "New";
+      var notes = "";
+      if (errors.length) {
+        status = "Error";
+        notes = errors.join(" ");
+      } else if (existing) {
+        if (updateExisting) {
+          status = "Update";
+          notes = "This id is already in the question bank.";
+        } else {
+          status = "Skip";
+          notes = "This id already exists. Turn on Update existing questions to replace it.";
+        }
+      }
+      if (existing) {
+        question.active = existing.active !== false;
+        question.reference = existing.reference || "";
+      } else {
+        question.active = true;
+      }
+      return {
+        record: record,
+        question: question,
+        status: status,
+        notes: notes
+      };
+    });
+  }
+
+  function importableCsvItems() {
+    return csvPreviewItems.filter(function (item) {
+      return item.status === "New" || item.status === "Update";
+    });
+  }
+
+  function csvPreviewHasErrors() {
+    return csvPreviewItems.some(function (item) {
+      return item.status === "Error";
+    });
+  }
+
+  function renderCsvPreview() {
+    var preview = document.getElementById("questionCsvPreview");
+    var body = document.getElementById("questionCsvTableBody");
+    var importButton = document.getElementById("questionCsvImportButton");
+    var note = document.getElementById("questionCsvPreviewNote");
+    csvPreviewItems = buildCsvPreviewItems(csvPreviewRecords);
+    preview.hidden = false;
+    var html = "";
+    csvPreviewItems.forEach(function (item) {
+      var statusClass = "question-csv-status-" + item.status.toLowerCase();
+      html += "<tr>";
+      html += "<td>" + escapeHtml(String(item.record._row)) + "</td>";
+      html += "<td>" + escapeHtml(item.record.id || "") + "</td>";
+      html += "<td>" + escapeHtml(item.record.type || "") + "</td>";
+      html += '<td class="' + statusClass + '">' + escapeHtml(item.status) + "</td>";
+      html += "<td>" + escapeHtml(item.notes || "") + "</td>";
+      html += "</tr>";
+    });
+    body.innerHTML = html;
+    var ready = importableCsvItems().length;
+    var errors = csvPreviewItems.filter(function (item) {
+      return item.status === "Error";
+    }).length;
+    var skipped = csvPreviewItems.filter(function (item) {
+      return item.status === "Skip";
+    }).length;
+    note.textContent = csvPreviewItems.length + " row" + (csvPreviewItems.length === 1 ? "" : "s") +
+      " ready to review. " + ready + " will be imported, " + skipped + " skipped, " + errors + " with errors.";
+    importButton.textContent = "Import " + ready + " question" + (ready === 1 ? "" : "s");
+    importButton.disabled = csvPreviewHasErrors() || ready === 0;
+    if (csvPreviewHasErrors()) {
+      setQuestionCsvError("Fix the errors above before importing. Nothing has been saved.");
+    } else {
+      setQuestionCsvError("");
+    }
+  }
+
+  function clearCsvPreview() {
+    csvPreviewRecords = [];
+    csvPreviewItems = [];
+    document.getElementById("questionCsvPreview").hidden = true;
+    document.getElementById("questionCsvTableBody").innerHTML = "";
+    document.getElementById("questionCsvFile").value = "";
+    document.getElementById("questionCsvUpdateExisting").checked = false;
+    setQuestionCsvError("");
+  }
+
+  function readCsvFile(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        resolve(String(reader.result || ""));
+      };
+      reader.onerror = function () {
+        reject(new Error("Could not read the CSV file."));
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  function persistImportedRows(rows) {
+    if (authStubRequested()) {
+      return seedStubQuestions().then(function (existing) {
+        var next = existing.slice();
+        rows.forEach(function (row) {
+          var index = next.findIndex(function (item) {
+            return item.id === row.id;
+          });
+          if (index === -1) {
+            next.push(row);
+          } else {
+            next[index] = row;
+          }
+        });
+        writeStubQuestions(next);
+        return rows.length;
+      });
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Supabase is not available."));
+    }
+    var batches = [];
+    var i;
+    for (i = 0; i < rows.length; i += IMPORT_BATCH_SIZE) {
+      batches.push(rows.slice(i, i + IMPORT_BATCH_SIZE));
+    }
+    return batches.reduce(function (chain, batch) {
+      return chain.then(function () {
+        return supabaseClient.from("questions").upsert(batch, { onConflict: "id" }).then(function (result) {
+          if (result.error) {
+            throw new Error(result.error.message || "Could not import the questions.");
+          }
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      return rows.length;
+    });
+  }
+
+  function importCsvPreview() {
+    if (!isAdminMember(currentMember)) {
+      return;
+    }
+    if (csvPreviewHasErrors()) {
+      setQuestionCsvError("Fix the errors above before importing. Nothing has been saved.");
+      return;
+    }
+    var items = importableCsvItems();
+    if (!items.length) {
+      setQuestionCsvError("There are no new or updated questions to import.");
+      return;
+    }
+    var newCount = items.filter(function (item) { return item.status === "New"; }).length;
+    var updateCount = items.filter(function (item) { return item.status === "Update"; }).length;
+    var skipCount = csvPreviewItems.filter(function (item) { return item.status === "Skip"; }).length;
+    var rows = items.map(function (item) {
+      return questionToRow(item.question);
+    });
+    var importButton = document.getElementById("questionCsvImportButton");
+    importButton.disabled = true;
+    persistImportedRows(rows).then(function () {
+      clearCsvPreview();
+      setQuestionBulkResult(
+        "Imported " + items.length + " question" + (items.length === 1 ? "" : "s") +
+        " (" + newCount + " new, " + updateCount + " updated, " + skipCount + " skipped)."
+      );
+      return refreshQuestionsAfterSave();
+    }).catch(function (error) {
+      importButton.disabled = false;
+      setQuestionCsvError(error.message || "Could not import the questions.");
+    });
+  }
+
+  function exportQuestionsJson() {
+    if (!isAdminMember(currentMember)) {
+      return;
+    }
+    fetchQuestionRows(true).then(function (rows) {
+      adminQuestionRows = rows;
+      var payload = {
+        title: "USCGA Q&A Trainer",
+        description: "EXAMPLE CONTENT. Practice questions exported from the trainer prototype.",
+        exampleContent: true,
+        questions: rows.map(function (row) {
+          return rowToQuestion(row);
+        })
+      };
+      downloadBlob(
+        "uscga-questions-" + todayStamp() + ".json",
+        new Blob([JSON.stringify(payload, null, 2) + "\n"], { type: "application/json" })
+      );
+      setQuestionBulkResult("Downloaded JSON export with " + rows.length + " questions, including retired questions.");
+    }).catch(function (error) {
+      setQuestionBulkResult(error.message || "Could not export JSON.");
+    });
+  }
+
+  function exportQuestionsCsv() {
+    if (!isAdminMember(currentMember)) {
+      return;
+    }
+    var api = csvApi();
+    fetchQuestionRows(true).then(function (rows) {
+      adminQuestionRows = rows;
+      var records = rows.map(function (row) {
+        return api.recordFromQuestion(rowToQuestion(row));
+      });
+      downloadBlob(
+        "uscga-questions-" + todayStamp() + ".csv",
+        new Blob([api.serializeCsv(records)], { type: "text/csv;charset=utf-8" })
+      );
+      setQuestionBulkResult("Downloaded CSV export with " + rows.length + " questions. Re-upload it with Update existing questions turned on to round-trip edits.");
+    }).catch(function (error) {
+      setQuestionBulkResult(error.message || "Could not export CSV.");
+    });
+  }
+
+  function handleCsvFileChosen() {
+    if (!isAdminMember(currentMember)) {
+      return;
+    }
+    var input = document.getElementById("questionCsvFile");
+    var file = input.files && input.files[0];
+    setQuestionBulkResult("");
+    if (!file) {
+      return;
+    }
+    if (!csvApi()) {
+      setQuestionCsvError("The CSV helper did not load. Reload the page.");
+      document.getElementById("questionCsvPreview").hidden = false;
+      return;
+    }
+    fetchQuestionRows(true).then(function (rows) {
+      adminQuestionRows = rows;
+      return readCsvFile(file);
+    }).then(function (text) {
+      csvPreviewRecords = csvApi().recordsFromCsv(text);
+      if (!csvPreviewRecords.length) {
+        throw new Error("The CSV file has a header but no question rows.");
+      }
+      document.getElementById("questionCsvUpdateExisting").checked = false;
+      renderCsvPreview();
+    }).catch(function (error) {
+      csvPreviewRecords = [];
+      csvPreviewItems = [];
+      document.getElementById("questionCsvPreview").hidden = false;
+      document.getElementById("questionCsvTableBody").innerHTML = "";
+      document.getElementById("questionCsvImportButton").disabled = true;
+      document.getElementById("questionCsvImportButton").textContent = "Import 0 questions";
+      document.getElementById("questionCsvPreviewNote").textContent = "";
+      setQuestionCsvError(error.message || "Could not read the CSV file.");
+    });
+  }
+
   adminTabRequestsEl.addEventListener("click", function () { showAdminSection("requests"); });
   adminTabProgressEl.addEventListener("click", function () { showAdminSection("progress"); });
   adminTabQuestionsEl.addEventListener("click", function () {
@@ -3006,14 +3463,27 @@
     loadAdminQuestions();
   });
 
-  ["questionSearch", "questionTopicFilter", "questionTypeFilter", "questionDifficultyFilter", "questionActiveFilter"].forEach(function (id) {
-    document.getElementById(id).addEventListener("input", renderAdminQuestions);
+  document.getElementById("questionSearch").addEventListener("input", renderAdminQuestions);
+  ["questionTopicFilter", "questionTypeFilter", "questionDifficultyFilter", "questionActiveFilter"].forEach(function (id) {
     document.getElementById(id).addEventListener("change", renderAdminQuestions);
   });
 
   document.getElementById("questionAddButton").addEventListener("click", function () {
     openQuestionEditor(null);
   });
+  document.getElementById("questionCsvFile").addEventListener("change", handleCsvFileChosen);
+  document.getElementById("questionCsvUpdateExisting").addEventListener("change", function () {
+    if (csvPreviewRecords.length) {
+      renderCsvPreview();
+    }
+  });
+  document.getElementById("questionCsvImportButton").addEventListener("click", importCsvPreview);
+  document.getElementById("questionCsvClearButton").addEventListener("click", function () {
+    clearCsvPreview();
+    setQuestionBulkResult("");
+  });
+  document.getElementById("questionExportJsonButton").addEventListener("click", exportQuestionsJson);
+  document.getElementById("questionExportCsvButton").addEventListener("click", exportQuestionsCsv);
   document.getElementById("questionType").addEventListener("change", syncQuestionTypeFields);
   document.getElementById("questionAddChoice").addEventListener("click", function () {
     document.getElementById("questionChoicesList").insertAdjacentHTML("beforeend", choiceRowHtml("", "", false));

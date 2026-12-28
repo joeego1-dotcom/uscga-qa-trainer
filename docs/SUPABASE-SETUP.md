@@ -199,6 +199,10 @@ This migration:
 
 Until this migration is applied, the signed-in quiz shows an error instead of loading questions.
 
+## Step 12 — CSV upload and export
+
+No new migration is required. Admins already have insert and update rights on `public.questions`. CSV import uses those existing policies.
+
 ## Production later
 
 Repeat the same steps on a production Supabase project: run all five migrations, add real member rows, and keep using the publishable key in `js/config.js`. Never put a secret or `service_role` key in this repository.

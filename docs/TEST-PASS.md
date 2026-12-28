@@ -1,4 +1,4 @@
-# TEST PASS — Step 11 questions in Supabase
+# TEST PASS — Step 12 CSV upload and JSON export
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -476,6 +476,50 @@ Sign in with an admin account.
 ### Earlier checks still pass
 
 - [ ] Reference filter, compact tabs, quiz start, score, review, images, lightbox, saved attempts, progress, access requests, and the Difficulty panel close behavior still pass.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 12 — CSV upload and JSON export
+
+Stay on this branch for the Step 12 checks. GitHub Pages stays off. No new migration is required. Apply migration `0005` first if it is not already applied.
+
+The test CSV comes from the **Download CSV template** button on **Admin → Questions**. You do not need a separate sample file.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/csv-upload-export-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+### Admin CSV tools
+
+Sign in with an admin account. Open **Admin**, then **Questions**.
+
+- [ ] **Download CSV template**, **Upload CSV**, **Export JSON**, and **Export CSV** are visible.
+- [ ] **How to fill this in** explains Google Sheets **File > Import** or Excel, one row per question, and **File > Download > CSV**.
+- [ ] **Download CSV template** saves `questions-template.csv`. The file has the header row and example rows for multiple choice, true/false, fill-in, matching, and an image question.
+- [ ] Upload that template CSV. The preview marks the example rows **New**. **Import 5 questions** is enabled.
+- [ ] Click **Import 5 questions**. The Questions list shows the new example ids, and the Quiz tab match count rises.
+- [ ] Upload the same template again with **Update existing questions with the same id** left off. The preview marks those ids **Skip**, and **Import 0 questions** stays disabled.
+- [ ] Turn **Update existing questions with the same id** on. The same ids show **Update**, and import succeeds.
+- [ ] Make a copy of the template, break a few rows, and upload it: leave a required field blank, use an unknown type, set a multiple-choice correct answer that is not in the choices, use a bad difficulty, use an unknown `referenceId`, and repeat an id. Each problem shows **Error** with the spreadsheet row number and a plain-English reason. Import stays blocked.
+- [ ] **Export JSON** downloads `uscga-questions-YYYY-MM-DD.json`. The file includes retired questions and an `active` flag on each question.
+- [ ] **Export CSV** downloads a CSV in the template format. Upload that CSV with update turned on. The preview shows **Update** rows and no errors, and import succeeds.
+- [ ] A signed-in non-admin member does not see the Admin tab or the CSV tools.
+
+### Quiz still works
+
+- [ ] After the CSV import, start a short quiz, finish it, and confirm the score, review, and saved attempt still work.
+
+### Earlier checks still pass
+
+- [ ] Questions editor, retire/restore, reference filter, compact tabs, images, lightbox, progress, and access requests still pass.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
