@@ -242,11 +242,31 @@ This migration:
 
 Until this migration is applied, access requests and approvals still accept only Crew, Coxswain, and Aircrew.
 
+## Step 18 — answer disputes
+
+Run this after migrations `0001` through `0007`. The owner applies it in the SQL Editor. Do not apply it from the app.
+
+### 11. Run the question disputes migration
+
+1. Open **SQL Editor**.
+2. Paste the contents of `supabase/migrations/0008_question_disputes.sql`.
+3. Click **Run**.
+4. Confirm the result is success. The file is safe to run again.
+
+This migration:
+
+- creates `public.question_disputes`
+- lets an active member insert and read only their own disputes
+- lets an admin read every dispute, update disputes, and delete disputes
+- allows only one open dispute per member per question
+
+Until this migration is applied, **Dispute answer** cannot save a dispute.
+
 ## Production
 
 The production Supabase URL is `https://vhslsoivucidldjlkfyz.supabase.co`. The GitHub Pages URL is `https://joeego1-dotcom.github.io/uscga-qa-trainer/`. `js/config.js` uses this production project on every host except localhost and `127.0.0.1`.
 
-On the production project, run migrations `0001` through `0007`, then add real member rows. Never put a secret or `service_role` key in this repository.
+On the production project, run migrations `0001` through `0008`, then add real member rows. Never put a secret or `service_role` key in this repository.
 
 Owner dashboard settings:
 

@@ -837,6 +837,97 @@ body.lightbox-open {
   margin: 0.35rem 0;
 }
 
+.dispute-block {
+  margin-top: 0.65rem;
+  max-width: 100%;
+}
+
+.dispute-button,
+.dispute-form .restart-button,
+.dispute-resolve .restart-button {
+  margin-top: 0;
+}
+
+.dispute-button {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.dispute-form,
+.dispute-resolve {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-top: 0.5rem;
+  max-width: 100%;
+}
+
+.dispute-form[hidden],
+.dispute-resolve[hidden] {
+  display: none;
+}
+
+.dispute-form label,
+.dispute-resolve label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1 1 14rem;
+  min-width: min(100%, 14rem);
+  max-width: 100%;
+  font-weight: 600;
+}
+
+.dispute-form textarea,
+.dispute-resolve textarea,
+.dispute-resolve select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #5c6b7a;
+  border-radius: 4px;
+}
+
+.dispute-resolved-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0.5rem;
+  font-weight: 600;
+}
+
+.dispute-group {
+  border-top: 1px solid var(--border);
+  padding: 0.85rem 0;
+}
+
+.dispute-group h4 {
+  margin: 0 0 0.35rem;
+}
+
+.dispute-entry {
+  margin: 0.45rem 0;
+  padding: 0.45rem 0.6rem;
+  background: var(--paper);
+  border-radius: 6px;
+}
+
+.dispute-entry p,
+.dispute-group p {
+  margin: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+
+.dispute-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
 .mark-correct {
   color: var(--ok);
   font-weight: 700;

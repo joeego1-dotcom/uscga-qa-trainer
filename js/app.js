@@ -17,6 +17,7 @@
   var STUB_ADMIN_PROGRESS_KEY = "uscga-qa-trainer-stub-admin-progress";
   var STUB_QUESTIONS_KEY = "uscga-qa-trainer-stub-questions";
   var STUB_LINK_CLICKS_KEY = "uscga-qa-trainer-stub-link-clicks";
+  var STUB_DISPUTES_KEY = "uscga-qa-trainer-stub-disputes";
   var SETUP_TAB_KEY = "uscga-qa-trainer-setup-tab";
   var EXTERNAL_TRAINERS = [
     {
@@ -133,7 +134,18 @@
   var adminTabProgressEl = document.getElementById("adminTabProgress");
   var adminTabQuestionsEl = document.getElementById("adminTabQuestions");
   var adminTabInsightsEl = document.getElementById("adminTabInsights");
+  var adminTabDisputesEl = document.getElementById("adminTabDisputes");
   var adminInsightsEl = document.getElementById("adminInsights");
+  var adminDisputesEl = document.getElementById("adminDisputes");
+  var adminDisputesTitleEl = document.getElementById("adminDisputesTitle");
+  var adminDisputesNoteEl = document.getElementById("adminDisputesNote");
+  var adminDisputesListEl = document.getElementById("adminDisputesList");
+  var disputeShowResolvedEl = document.getElementById("disputeShowResolved");
+  var openDisputeQuestionIds = {};
+  var lastAttemptId = null;
+  var disputeEditorReturn = false;
+  var openDisputeCount = 0;
+  var adminDisputeRows = [];
   var adminInsightsNoteEl = document.getElementById("adminInsightsNote");
   var adminMissedQuestionsEl = document.getElementById("adminMissedQuestions");
   var adminInactiveMembersEl = document.getElementById("adminInactiveMembers");
@@ -555,6 +567,9 @@
     if (adminQuestionsEl) {
       adminQuestionsEl.hidden = true;
     }
+    if (adminDisputesEl) {
+      adminDisputesEl.hidden = true;
+    }
     authBarEl.hidden = true;
     authEmailEl.textContent = "";
     signInEl.hidden = false;
@@ -599,6 +614,7 @@
     loadAdminProgress();
     loadAdminLinkClicks();
     loadAdminQuestions();
+    loadAdminDisputes();
     loadMissedPool();
     applySetupTab(showSetup.forceQuizTab ? "quiz" : readSavedSetupTab());
     showSetup.forceQuizTab = false;
@@ -660,13 +676,15 @@
     panelProgressEl.hidden = tabName !== "progress";
     panelAdminEl.hidden = tabName !== "admin";
     if (tabName === "admin") {
-      var selectedAdmin = adminTabInsightsEl && adminTabInsightsEl.getAttribute("aria-selected") === "true"
-        ? "insights"
-        : adminTabQuestionsEl.getAttribute("aria-selected") === "true"
-          ? "questions"
-          : adminTabProgressEl.getAttribute("aria-selected") === "true"
-            ? "progress"
-            : "requests";
+      var selectedAdmin = adminTabDisputesEl && adminTabDisputesEl.getAttribute("aria-selected") === "true"
+        ? "disputes"
+        : adminTabInsightsEl && adminTabInsightsEl.getAttribute("aria-selected") === "true"
+          ? "insights"
+          : adminTabQuestionsEl.getAttribute("aria-selected") === "true"
+            ? "questions"
+            : adminTabProgressEl.getAttribute("aria-selected") === "true"
+              ? "progress"
+              : "requests";
       showAdminSection(selectedAdmin);
     }
     saveSetupTab(tabName);
@@ -1835,6 +1853,8 @@
 
     if (authStubRequested()) {
       var stubAttempts = readStubAttempts();
+      payload.id = "stub-attempt-" + Date.now();
+      lastAttemptId = payload.id;
       stubAttempts.unshift(payload);
       writeStubAttempts(stubAttempts);
       setSaveStatus("Stub attempt saved locally. This is not written to Supabase.", "saved");
@@ -1850,11 +1870,14 @@
     supabaseClient
       .from("quiz_attempts")
       .insert(payload)
+      .select("id")
+      .single()
       .then(function (insertResult) {
         if (insertResult.error) {
           setSaveStatus("Could not save this attempt. Your score is still shown below.", "failed");
           return;
         }
+        lastAttemptId = insertResult.data && insertResult.data.id ? insertResult.data.id : null;
         setSaveStatus("Attempt saved.", "saved");
         loadMissedPool();
       })
@@ -2588,11 +2611,31 @@
         escapeHtml(q.explanation) + "</p>";
       html += "<p><span class=\"review-label\">Reference:</span> " +
         referenceHtml(q) + "</p>";
+      html += disputeBlockHtml(q);
       html += "</article>";
     }
 
     reviewListEl.innerHTML = html;
     bindReviewImageControls();
+  }
+
+  function disputeBlockHtml(question) {
+    var disputed = !!openDisputeQuestionIds[question.id];
+    var html = '<div class="dispute-block" data-question-id="' + escapeHtml(question.id) + '">';
+    if (disputed) {
+      html += '<button type="button" class="restart-button dispute-button" disabled>Disputed ✓</button>';
+    } else {
+      html += '<button type="button" class="restart-button dispute-button" data-dispute-open="' +
+        escapeHtml(question.id) + '">Dispute answer</button>';
+      html += '<form class="dispute-form" hidden data-dispute-form="' + escapeHtml(question.id) + '">';
+      html += '<label>Comment (optional)<textarea maxlength="1000" rows="3" data-dispute-comment></textarea></label>';
+      html += '<button type="submit" class="restart-button">Submit</button>';
+      html += '<button type="button" class="restart-button" data-dispute-cancel="' + escapeHtml(question.id) + '">Cancel</button>';
+      html += '<p class="setup-help" data-dispute-error hidden></p>';
+      html += "</form>";
+    }
+    html += "</div>";
+    return html;
   }
 
   function setResultsReviewMode(mode) {
@@ -2604,7 +2647,9 @@
     }
     resultsReviewMode = resultsReviewMode === mode ? "" : mode;
     updateResultsActionButtons();
-    renderReviewItems(lastQuizResult, resultsReviewMode);
+    loadMyOpenDisputes().then(function () {
+      renderReviewItems(lastQuizResult, resultsReviewMode);
+    });
   }
 
   function renderReview(result) {
@@ -2644,6 +2689,7 @@
     reviewListEl.innerHTML = "";
     lastQuizResult = null;
     resultsReviewMode = "";
+    lastAttemptId = null;
     setSaveStatus("", "");
 
     disposeSurvey();
@@ -2760,6 +2806,7 @@
     reviewListEl.innerHTML = "";
     lastQuizResult = null;
     resultsReviewMode = "";
+    lastAttemptId = null;
     setSaveStatus("", "");
     disposeSurvey();
     currentSurvey = new Survey.Model(toSurveyJson(activeQuestions));
@@ -3331,22 +3378,343 @@
     });
   }
 
+  function readStubDisputes() {
+    try {
+      var raw = window.sessionStorage.getItem(STUB_DISPUTES_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeStubDisputes(rows) {
+    window.sessionStorage.setItem(STUB_DISPUTES_KEY, JSON.stringify(rows));
+  }
+
+  function currentDisputeUserId() {
+    if (currentUser && currentUser.id) {
+      return currentUser.id;
+    }
+    return "stub-user";
+  }
+
+  function loadMyOpenDisputes() {
+    openDisputeQuestionIds = {};
+    if (!currentUser || !isActiveMember(currentMember)) {
+      return Promise.resolve([]);
+    }
+    if (authStubRequested()) {
+      readStubDisputes().forEach(function (row) {
+        if (row.status === "open" && row.user_id === currentDisputeUserId()) {
+          openDisputeQuestionIds[row.question_id] = true;
+        }
+      });
+      return Promise.resolve([]);
+    }
+    if (!supabaseClient) {
+      return Promise.resolve([]);
+    }
+    return supabaseClient
+      .from("question_disputes")
+      .select("question_id")
+      .eq("status", "open")
+      .eq("user_id", currentDisputeUserId())
+      .then(function (result) {
+        if (result.error) {
+          return [];
+        }
+        (result.data || []).forEach(function (row) {
+          openDisputeQuestionIds[row.question_id] = true;
+        });
+        return result.data || [];
+      })
+      .catch(function () {
+        return [];
+      });
+  }
+
+  function findReviewItem(questionId) {
+    var review = lastQuizResult && lastQuizResult.review ? lastQuizResult.review : [];
+    var i;
+    for (i = 0; i < review.length; i++) {
+      if (review[i].question && review[i].question.id === questionId) {
+        return review[i];
+      }
+    }
+    return null;
+  }
+
+  function submitQuestionDispute(questionId, comment) {
+    var item = findReviewItem(questionId);
+    if (!item) {
+      return Promise.reject(new Error("That question is not in this review."));
+    }
+    var payload = {
+      question_id: questionId,
+      attempt_id: lastAttemptId,
+      given_answer: formatAnswer(item.question, item.given),
+      correct_answer_snapshot: formatCorrectAnswer(item.question),
+      prompt_snapshot: item.question.prompt || questionId,
+      comment: comment || null
+    };
+    if (authStubRequested()) {
+      var rows = readStubDisputes();
+      var alreadyOpen = rows.some(function (row) {
+        return row.status === "open" && row.user_id === currentDisputeUserId() && row.question_id === questionId;
+      });
+      if (alreadyOpen) {
+        openDisputeQuestionIds[questionId] = true;
+        return Promise.resolve();
+      }
+      rows.unshift({
+        id: "stub-dispute-" + Date.now(),
+        question_id: questionId,
+        user_id: currentDisputeUserId(),
+        email: (currentUser && currentUser.email) || "stub.user@example.com",
+        attempt_id: lastAttemptId,
+        given_answer: payload.given_answer,
+        correct_answer_snapshot: payload.correct_answer_snapshot,
+        prompt_snapshot: payload.prompt_snapshot,
+        comment: payload.comment,
+        status: "open",
+        created_at: new Date().toISOString()
+      });
+      writeStubDisputes(rows);
+      openDisputeQuestionIds[questionId] = true;
+      return Promise.resolve();
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Could not save the dispute."));
+    }
+    return supabaseClient
+      .from("question_disputes")
+      .insert(payload)
+      .then(function (result) {
+        if (result.error) {
+          if (String(result.error.message || "").toLowerCase().indexOf("duplicate") !== -1 ||
+              result.error.code === "23505") {
+            openDisputeQuestionIds[questionId] = true;
+            return;
+          }
+          throw new Error(result.error.message || "Could not save the dispute.");
+        }
+        openDisputeQuestionIds[questionId] = true;
+      });
+  }
+
+  function updateDisputesTabLabel() {
+    if (!adminTabDisputesEl) {
+      return;
+    }
+    adminTabDisputesEl.textContent = openDisputeCount ? "Disputes (" + openDisputeCount + ")" : "Disputes";
+  }
+
+  function readAdminDisputes() {
+    if (authStubRequested()) {
+      return Promise.resolve(readStubDisputes());
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Could not load disputes."));
+    }
+    return supabaseClient
+      .from("question_disputes")
+      .select("id, question_id, email, given_answer, correct_answer_snapshot, prompt_snapshot, comment, status, created_at, resolution, resolution_note, resolved_at")
+      .order("created_at", { ascending: false })
+      .then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not load disputes.");
+        }
+        return result.data || [];
+      });
+  }
+
+  function currentCorrectAnswerText(row) {
+    if (!row) {
+      return "";
+    }
+    return formatCorrectAnswer(rowToQuestion(row));
+  }
+
+  function renderAdminDisputes() {
+    if (!adminDisputesListEl || !isAdminMember(currentMember)) {
+      return;
+    }
+    var showResolved = !!(disputeShowResolvedEl && disputeShowResolvedEl.checked);
+    var groups = {};
+    var order = [];
+    adminDisputeRows.forEach(function (row) {
+      if (!showResolved && row.status !== "open") {
+        return;
+      }
+      if (!groups[row.question_id]) {
+        groups[row.question_id] = [];
+        order.push(row.question_id);
+      }
+      groups[row.question_id].push(row);
+    });
+    openDisputeCount = adminDisputeRows.filter(function (row) {
+      return row.status === "open";
+    }).length;
+    updateDisputesTabLabel();
+    if (adminDisputesTitleEl) {
+      adminDisputesTitleEl.textContent = "Open disputes (" + openDisputeCount + ")";
+    }
+    if (!order.length) {
+      adminDisputesListEl.innerHTML = "<p class=\"setup-help\">" +
+        (showResolved ? "No disputes to show." : "No open disputes.") + "</p>";
+      return;
+    }
+    var html = "";
+    order.forEach(function (questionId) {
+      var disputes = groups[questionId];
+      var questionRow = adminQuestionRows.filter(function (item) { return item.id === questionId; })[0];
+      var openCount = disputes.filter(function (item) { return item.status === "open"; }).length;
+      var prompt = questionRow ? questionRow.prompt : (disputes[0].prompt_snapshot || questionId);
+      html += '<article class="dispute-group" data-dispute-question="' + escapeHtml(questionId) + '">';
+      html += "<h4>" + escapeHtml(prompt) + "</h4>";
+      if (!questionRow) {
+        html += "<p class=\"setup-help\">This question is no longer in the question bank. The prompt above is the snapshot saved with the dispute.</p>";
+        html += "<p><span class=\"review-label\">Correct answer at dispute time:</span> " +
+          escapeHtml(disputes[0].correct_answer_snapshot || "") + "</p>";
+      } else {
+        html += "<p><span class=\"review-label\">Current correct answer:</span> " +
+          escapeHtml(currentCorrectAnswerText(questionRow)) + "</p>";
+      }
+      html += "<p>" + disputes.length + (disputes.length === 1 ? " dispute" : " disputes") +
+        (openCount ? " · " + openCount + " open" : "") + "</p>";
+      disputes.forEach(function (dispute) {
+        html += '<div class="dispute-entry">';
+        html += "<p>" + escapeHtml(dispute.email || "") + " · " + escapeHtml(formatAttemptDate(dispute.created_at)) +
+          " · " + escapeHtml(dispute.status || "") + "</p>";
+        html += "<p><span class=\"review-label\">Their answer:</span> " + escapeHtml(dispute.given_answer || "(no answer)") + "</p>";
+        html += "<p><span class=\"review-label\">Comment:</span> " + escapeHtml(dispute.comment || "(none)") + "</p>";
+        if (dispute.status === "resolved") {
+          html += "<p><span class=\"review-label\">Resolution:</span> " + escapeHtml(dispute.resolution || "") +
+            (dispute.resolution_note ? " · " + escapeHtml(dispute.resolution_note) : "") + "</p>";
+        }
+        html += "</div>";
+      });
+      html += '<div class="dispute-actions">';
+      if (questionRow) {
+        html += '<button type="button" class="restart-button" data-dispute-edit="' + escapeHtml(questionId) + '">Edit question</button>';
+      }
+      if (openCount) {
+        html += '<button type="button" class="restart-button" data-dispute-resolve-open="' + escapeHtml(questionId) + '">Resolve</button>';
+      }
+      html += "</div>";
+      if (openCount) {
+        html += '<form class="dispute-resolve" hidden data-dispute-resolve-form="' + escapeHtml(questionId) + '">';
+        html += '<label>Resolution<select data-dispute-resolution>' +
+          '<option value="Question corrected">Question corrected</option>' +
+          '<option value="Answer stands">Answer stands</option>' +
+          "</select></label>";
+        html += '<label>Resolution note (optional)<textarea maxlength="1000" rows="2" data-dispute-resolution-note></textarea></label>';
+        html += '<button type="submit" class="restart-button">Save resolution</button>';
+        html += '<button type="button" class="restart-button" data-dispute-resolve-cancel="' + escapeHtml(questionId) + '">Cancel</button>';
+        html += "</form>";
+      }
+      html += "</article>";
+    });
+    adminDisputesListEl.innerHTML = html;
+  }
+
+  function loadAdminDisputes() {
+    if (!isAdminMember(currentMember)) {
+      openDisputeCount = 0;
+      updateDisputesTabLabel();
+      if (adminDisputesEl) {
+        adminDisputesEl.hidden = true;
+      }
+      return Promise.resolve([]);
+    }
+    if (adminDisputesNoteEl) {
+      adminDisputesNoteEl.textContent = "Loading disputes…";
+    }
+    return Promise.all([
+      readAdminDisputes(),
+      fetchQuestionRows(true)
+    ]).then(function (results) {
+      adminDisputeRows = results[0] || [];
+      adminQuestionRows = results[1] || adminQuestionRows;
+      if (adminDisputesNoteEl) {
+        adminDisputesNoteEl.textContent = authStubRequested()
+          ? "Stub disputes stay in this browser tab only."
+          : "";
+      }
+      renderAdminDisputes();
+      return adminDisputeRows;
+    }).catch(function (error) {
+      adminDisputeRows = [];
+      if (adminDisputesNoteEl) {
+        adminDisputesNoteEl.textContent = error.message || "Could not load disputes.";
+      }
+      if (adminDisputesListEl) {
+        adminDisputesListEl.innerHTML = "";
+      }
+      return [];
+    });
+  }
+
+  function resolveQuestionDisputes(questionId, resolution, note) {
+    if (authStubRequested()) {
+      var rows = readStubDisputes().map(function (row) {
+        if (row.question_id === questionId && row.status === "open") {
+          row.status = "resolved";
+          row.resolution = resolution;
+          row.resolution_note = note || null;
+          row.resolved_at = new Date().toISOString();
+          row.resolved_by = currentDisputeUserId();
+        }
+        return row;
+      });
+      writeStubDisputes(rows);
+      return Promise.resolve();
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Could not resolve disputes."));
+    }
+    return supabaseClient
+      .from("question_disputes")
+      .update({
+        status: "resolved",
+        resolved_at: new Date().toISOString(),
+        resolved_by: currentUser && currentUser.id ? currentUser.id : null,
+        resolution: resolution,
+        resolution_note: note || null
+      })
+      .eq("question_id", questionId)
+      .eq("status", "open")
+      .then(function (result) {
+        if (result.error) {
+          throw new Error(result.error.message || "Could not resolve disputes.");
+        }
+      });
+  }
+
   function showAdminSection(section) {
     var requests = section === "requests";
     var progress = section === "progress";
     var questions = section === "questions";
     var insights = section === "insights";
+    var disputes = section === "disputes";
     adminRequestsEl.hidden = !requests;
     adminProgressEl.hidden = !progress;
     adminQuestionsEl.hidden = !questions || !isAdminMember(currentMember);
     if (adminInsightsEl) {
       adminInsightsEl.hidden = !insights || !isAdminMember(currentMember);
     }
+    if (adminDisputesEl) {
+      adminDisputesEl.hidden = !disputes || !isAdminMember(currentMember);
+    }
     adminTabRequestsEl.setAttribute("aria-selected", requests ? "true" : "false");
     adminTabProgressEl.setAttribute("aria-selected", progress ? "true" : "false");
     adminTabQuestionsEl.setAttribute("aria-selected", questions ? "true" : "false");
     if (adminTabInsightsEl) {
       adminTabInsightsEl.setAttribute("aria-selected", insights ? "true" : "false");
+    }
+    if (adminTabDisputesEl) {
+      adminTabDisputesEl.setAttribute("aria-selected", disputes ? "true" : "false");
     }
   }
 
@@ -4228,6 +4596,115 @@
       loadAdminInsights();
     });
   }
+  if (adminTabDisputesEl) {
+    adminTabDisputesEl.addEventListener("click", function () {
+      showAdminSection("disputes");
+      loadAdminDisputes();
+    });
+  }
+  if (disputeShowResolvedEl) {
+    disputeShowResolvedEl.addEventListener("change", renderAdminDisputes);
+  }
+  if (reviewListEl) {
+    reviewListEl.addEventListener("click", function (event) {
+      var openId = event.target && event.target.getAttribute("data-dispute-open");
+      var cancelId = event.target && event.target.getAttribute("data-dispute-cancel");
+      var block;
+      if (openId) {
+        block = reviewListEl.querySelector('.dispute-block[data-question-id="' + openId + '"]');
+        if (block) {
+          block.querySelector(".dispute-button").hidden = true;
+          block.querySelector(".dispute-form").hidden = false;
+        }
+      }
+      if (cancelId) {
+        block = reviewListEl.querySelector('.dispute-block[data-question-id="' + cancelId + '"]');
+        if (block) {
+          block.querySelector(".dispute-button").hidden = false;
+          block.querySelector(".dispute-form").hidden = true;
+        }
+      }
+    });
+    reviewListEl.addEventListener("submit", function (event) {
+      var form = event.target && event.target.closest ? event.target.closest("[data-dispute-form]") : null;
+      if (!form) {
+        return;
+      }
+      event.preventDefault();
+      var questionId = form.getAttribute("data-dispute-form");
+      var commentEl = form.querySelector("[data-dispute-comment]");
+      var errorEl = form.querySelector("[data-dispute-error]");
+      var comment = commentEl ? commentEl.value.trim() : "";
+      if (comment.length > 1000) {
+        if (errorEl) {
+          errorEl.hidden = false;
+          errorEl.textContent = "Comment must be 1000 characters or fewer.";
+        }
+        return;
+      }
+      submitQuestionDispute(questionId, comment).then(function () {
+        renderReviewItems(lastQuizResult, resultsReviewMode);
+      }).catch(function (error) {
+        if (errorEl) {
+          errorEl.hidden = false;
+          errorEl.textContent = error.message || "Could not save the dispute.";
+        }
+      });
+    });
+  }
+  if (adminDisputesListEl) {
+    adminDisputesListEl.addEventListener("click", function (event) {
+      var editId = event.target && event.target.getAttribute("data-dispute-edit");
+      var resolveId = event.target && event.target.getAttribute("data-dispute-resolve-open");
+      var cancelId = event.target && event.target.getAttribute("data-dispute-resolve-cancel");
+      var form;
+      if (editId) {
+        fetchQuestionRows(true).then(function (rows) {
+          adminQuestionRows = rows;
+          var row = rows.filter(function (item) { return item.id === editId; })[0];
+          if (!row) {
+            if (adminDisputesNoteEl) {
+              adminDisputesNoteEl.textContent = "That question is no longer in the question bank.";
+            }
+            return;
+          }
+          disputeEditorReturn = true;
+          showAdminSection("questions");
+          loadAdminQuestions();
+          openQuestionEditor(row);
+        });
+      }
+      if (resolveId) {
+        form = adminDisputesListEl.querySelector('[data-dispute-resolve-form="' + resolveId + '"]');
+        if (form) {
+          form.hidden = false;
+        }
+      }
+      if (cancelId) {
+        form = adminDisputesListEl.querySelector('[data-dispute-resolve-form="' + cancelId + '"]');
+        if (form) {
+          form.hidden = true;
+        }
+      }
+    });
+    adminDisputesListEl.addEventListener("submit", function (event) {
+      var form = event.target && event.target.closest ? event.target.closest("[data-dispute-resolve-form]") : null;
+      if (!form) {
+        return;
+      }
+      event.preventDefault();
+      var questionId = form.getAttribute("data-dispute-resolve-form");
+      var resolution = form.querySelector("[data-dispute-resolution]").value;
+      var note = (form.querySelector("[data-dispute-resolution-note]").value || "").trim();
+      resolveQuestionDisputes(questionId, resolution, note).then(function () {
+        return loadAdminDisputes();
+      }).catch(function (error) {
+        if (adminDisputesNoteEl) {
+          adminDisputesNoteEl.textContent = error.message || "Could not resolve disputes.";
+        }
+      });
+    });
+  }
   ["insightTopicFilter", "insightQualificationFilter"].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) {
@@ -4307,6 +4784,11 @@
   document.getElementById("questionCancelButton").addEventListener("click", function () {
     questionEditorEl.hidden = true;
     editingQuestionId = null;
+    if (disputeEditorReturn) {
+      disputeEditorReturn = false;
+      showAdminSection("disputes");
+      loadAdminDisputes();
+    }
   });
   questionEditorEl.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -4320,7 +4802,13 @@
       questionEditorEl.hidden = true;
       editingQuestionId = null;
       setQuestionEditorError("");
-      return refreshQuestionsAfterSave();
+      return refreshQuestionsAfterSave().then(function () {
+        if (disputeEditorReturn) {
+          disputeEditorReturn = false;
+          showAdminSection("disputes");
+          return loadAdminDisputes();
+        }
+      });
     }).catch(function (error) {
       setQuestionEditorError(error.message || "Could not save the question.");
     });

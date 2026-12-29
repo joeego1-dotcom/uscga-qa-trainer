@@ -112,6 +112,10 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
+## Answer disputes
+
+Step 18 lets an active member dispute a question from the results review list. Each review card has **Dispute answer**. The member can add an optional comment. One open dispute is allowed per member per question. Admins see **Admin → Disputes**, grouped by question, and can edit the question or resolve every open dispute on it as **Question corrected** or **Answer stands**. Run `supabase/migrations/0008_question_disputes.sql` in the SQL Editor after migrations `0001` through `0007`. The owner reviews and applies that file. The app does not apply it.
+
 ## Aviation qualifications
 
 Step 17 adds six aviation qualifications to the existing hard-coded lists: Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, and Flight Examiner. The full order is Crew, Coxswain, Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, Flight Examiner. Run `supabase/migrations/0007_aviation_qualifications.sql` in the SQL Editor after `0003`. The owner reviews and applies that file. The app does not apply it. `public.members` and `public.questions` have no qualification check constraint.
@@ -210,7 +214,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 14. **Step 14:** SAR Trainer link and click tracking.
 15. **Step 15:** review my missed questions.
 16. **Step 16:** admin insights.
-17. **Step 17 (this change):** aviation qualifications.
+17. **Step 17:** aviation qualifications.
+18. **Step 18 (this change):** answer disputes.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

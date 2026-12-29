@@ -167,6 +167,7 @@
           <button type="button" class="setup-tab" id="adminTabProgress" role="tab" aria-controls="adminProgress" aria-selected="false">Member progress</button>
           <button type="button" class="setup-tab" id="adminTabQuestions" role="tab" aria-controls="adminQuestions" aria-selected="false">Questions</button>
           <button type="button" class="setup-tab" id="adminTabInsights" role="tab" aria-controls="adminInsights" aria-selected="false">Insights</button>
+          <button type="button" class="setup-tab" id="adminTabDisputes" role="tab" aria-controls="adminDisputes" aria-selected="false">Disputes</button>
         </div>
 
         <section id="adminRequests" class="recent-attempts">
@@ -218,6 +219,16 @@
           </label>
           <p class="setup-help">days</p>
           <div id="adminInactiveMembers"></div>
+        </section>
+
+        <section id="adminDisputes" class="recent-attempts" hidden>
+          <h3 id="adminDisputesTitle">Open disputes (0)</h3>
+          <label class="dispute-resolved-toggle">
+            <input type="checkbox" id="disputeShowResolved">
+            Show resolved disputes
+          </label>
+          <p id="adminDisputesNote" class="setup-help"></p>
+          <div id="adminDisputesList"></div>
         </section>
 
         <section id="adminQuestions" class="recent-attempts" hidden>
@@ -450,7 +461,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 17 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>Step 18 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>
