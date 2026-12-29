@@ -1,4 +1,4 @@
-# TEST PASS — Step 17 Aviation qualifications
+# TEST PASS — Step 18 Answer disputes
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -32,7 +32,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql, supabase\migrations\0005_questions.sql, supabase\migrations\0006_external_link_clicks.sql, supabase\migrations\0007_aviation_qualifications.sql
+dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql, supabase\migrations\0005_questions.sql, supabase\migrations\0006_external_link_clicks.sql, supabase\migrations\0007_aviation_qualifications.sql, supabase\migrations\0008_question_disputes.sql
 ```
 
 5. Start a local web server:
@@ -727,6 +727,55 @@ Sign in with an admin account.
 ### Earlier checks still pass
 
 - [ ] Access requests, questions editor, CSV upload, Insights, quiz filters, and the TEST badge still pass on localhost.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 18 — answer disputes
+
+Stay on this branch for the Step 18 checks. Do not merge until TEST PASS. Apply migration `0008` yourself before the live dispute checks. The app does not apply it.
+
+In the Supabase SQL Editor, paste `supabase/migrations/0008_question_disputes.sql` and click **Run**.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/answer-disputes-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+### Member dispute
+
+Sign in with an allowlisted Google account.
+
+- [ ] Finish a quiz, then open **Review missed** or **Review all**. Each question card shows **Dispute answer**.
+- [ ] The same button appears on the review list after a **Practice past misses** quiz.
+- [ ] **Dispute answer** opens an inline form with an optional comment, **Submit**, and **Cancel**.
+- [ ] **Cancel** closes the form and leaves **Dispute answer** available.
+- [ ] **Submit** saves the dispute. The button becomes **Disputed ✓** and is disabled.
+- [ ] Opening the review again still shows **Disputed ✓** for that question.
+- [ ] A second open dispute on the same question is not created.
+- [ ] The dispute form stays inside the card on a narrow phone-width window and on a desktop window.
+
+### Admin disputes
+
+Sign in with an admin account. Open **Admin**, then **Disputes**.
+
+- [ ] **Disputes** is after **Insights**. The tab label includes the open-dispute count when any are open.
+- [ ] Open disputes are grouped by question, with the prompt, current correct answer, dispute count, member email, their answer, comment, and date.
+- [ ] **Edit question** opens the existing question editor. After save or cancel, the page returns to **Disputes**.
+- [ ] **Resolve** accepts **Question corrected** or **Answer stands** and an optional note, then marks every open dispute on that question resolved.
+- [ ] **Show resolved disputes** lists resolved disputes too.
+- [ ] A dispute whose question was later deleted still shows the saved prompt and says the question is no longer in the bank.
+- [ ] A non-admin member does not see Admin or Disputes.
+
+### Earlier checks still pass
+
+- [ ] Aviation qualifications, Insights, practice past misses, results review, quiz filters, and the TEST badge still pass on localhost.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
