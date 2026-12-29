@@ -44,7 +44,7 @@ Every question uses these fields:
 | `correctAnswer` | varies | yes | See the type notes below. |
 | `explanation` | string | yes | Shown on the review screen after the quiz. |
 | `difficulty` | string | yes | `basic`, `intermediate`, or `advanced`. |
-| `qualifications` | array of strings | yes | Example values: `"Crew"`, `"Coxswain"`, `"Aircrew"`. |
+| `qualifications` | array of strings | yes | Allowed values: `"Crew"`, `"Coxswain"`, `"Aircrew"`, `"Air Observer"`, `"Copilot"`, `"First Pilot"`, `"Aircraft Commander"`, `"Instructor Pilot"`, `"Flight Examiner"`. |
 | `topic` | string | yes | Short topic label. |
 | `reference` | string | no | Legacy citation string. Still shown if `referenceId` is missing or unknown. |
 | `referenceId` | string | no | Must match an `id` in `references/references.json`. |
@@ -253,7 +253,7 @@ Admins can download `templates/questions-template.csv`. The header row is:
 Conventions:
 
 - One question per row. Keep the header.
-- Lists use `|`, for example `Crew|Coxswain` or `port|the port side`.
+- Lists use `|`, for example `Crew|Coxswain`, `Instructor Pilot|Flight Examiner`, or `port|the port side`.
 - Multiple-choice `choices` use `value=Choice text|value=Choice text`. `correctAnswer` is the choice `value`.
 - True/false `correctAnswer` is `true` or `false`. Leave `choices` and `matchColumns` empty.
 - Fill-in `correctAnswer` is one accepted answer, or several separated by `|`.

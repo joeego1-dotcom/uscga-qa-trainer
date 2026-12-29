@@ -1,4 +1,4 @@
-# TEST PASS — Step 16 Admin insights
+# TEST PASS — Step 17 Aviation qualifications
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -32,7 +32,7 @@ cd C:\Users\jmego\src\uscga-qa-trainer
 4. Confirm you are in the right place:
 
 ```powershell
-dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql, supabase\migrations\0005_questions.sql, supabase\migrations\0006_external_link_clicks.sql
+dir index.html, questions\sample.json, references\references.json, js\app.js, js\config.js, images, supabase\migrations\0001_members_allowlist.sql, supabase\migrations\0002_quiz_attempts.sql, supabase\migrations\0003_access_requests.sql, supabase\migrations\0004_progress_views.sql, supabase\migrations\0005_questions.sql, supabase\migrations\0006_external_link_clicks.sql, supabase\migrations\0007_aviation_qualifications.sql
 ```
 
 5. Start a local web server:
@@ -677,6 +677,56 @@ Sign in with an admin account. Open **Admin**, then **Insights**.
 
 - [ ] **Practice past misses (N)** and **My progress** **Past misses to practice: N** still work on this branch.
 - [ ] After a quiz, the results screen shows the score, save status, then **Review missed**, **Review all**, and **Return to filters**, with no per-question review until one of the review buttons is used.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 17 — aviation qualifications
+
+Stay on this branch for the Step 17 checks. Do not merge until TEST PASS. Apply migration `0007` yourself before the live access-request checks. The app does not apply it.
+
+In the Supabase SQL Editor, paste `supabase/migrations/0007_aviation_qualifications.sql` and click **Run**.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/aviation-qualifications-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+The qualification names, in order, are **Crew**, **Coxswain**, **Aircrew**, **Air Observer**, **Copilot**, **First Pilot**, **Aircraft Commander**, **Instructor Pilot**, and **Flight Examiner**.
+
+### Access request and approval
+
+Use a signed-in non-member Google test user.
+
+- [ ] **Request access** shows those nine qualification checkboxes, in that order.
+- [ ] The checkbox group wraps and stays inside the card on a narrow phone-width window and on a desktop window.
+- [ ] A request can include **Instructor Pilot** and **Flight Examiner**.
+- [ ] An admin pending request shows the same nine checkboxes, in that order, under **Qualifications to grant**.
+- [ ] Approving that request stores the aviation qualifications on the new member row.
+
+### Admin questions, CSV, and Insights
+
+Sign in with an admin account.
+
+- [ ] **Admin → Questions** editor shows the same nine qualification checkboxes, in that order.
+- [ ] A CSV row with `Instructor Pilot|Flight Examiner` imports without an unknown-qualification error.
+- [ ] A CSV row with an unknown qualification is still blocked.
+- [ ] **Admin → Insights** Qualification filter lists **All** plus those nine names, in that order.
+
+### Quiz filter
+
+- [ ] The Quiz tab Qualification filter still lists **All** plus the qualifications present in the loaded question bank. The current sample bank still shows **All**, **Aircrew**, **Coxswain**, and **Crew**.
+- [ ] Existing Crew, Coxswain, and Aircrew quiz counts still match the Step 2 checklist.
+
+### Earlier checks still pass
+
+- [ ] Access requests, questions editor, CSV upload, Insights, quiz filters, and the TEST badge still pass on localhost.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

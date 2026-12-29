@@ -11,7 +11,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - `index.html`, `css/app.css`, `js/config.js`, and `js/app.js` render sign-in, the setup screen, and the quiz.
 - Google sign-in uses Supabase Auth. After sign-in, the page shows the display name or role and a **Sign out** button.
 - After sign-in, the app reads the user's own `members` row. An active member can open quizzes. A signed-in non-member stays on an access-request screen. An inactive member sees a refusal and is told to contact an admin.
-- Access requests use the verified Google email from the signed-in session. An admin can approve or deny pending requests on the setup screen.
+- Access requests use the verified Google email from the signed-in session. An admin can approve or deny pending requests on the setup screen. Qualification choices are Crew, Coxswain, Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, and Flight Examiner.
 - After migration `0003`, the Before User Created hook always allows sign-up so the existing dashboard hook config does not break. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 - After migration `0005`, quiz questions live in `public.questions`. Active members can read active questions. Admins can add, edit, retire, and restore questions. `questions/sample.json` stays in the repo as a public example and backup.
 - Before the quiz starts, you can filter by qualification, difficulty, topic, and reference. The option lists come from the loaded questions and `references/references.json`.
@@ -112,6 +112,10 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
+## Aviation qualifications
+
+Step 17 adds six aviation qualifications to the existing hard-coded lists: Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, and Flight Examiner. The full order is Crew, Coxswain, Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, Flight Examiner. Run `supabase/migrations/0007_aviation_qualifications.sql` in the SQL Editor after `0003`. The owner reviews and applies that file. The app does not apply it. `public.members` and `public.questions` have no qualification check constraint.
+
 ## Admin insights
 
 Step 16 adds **Admin → Insights**. Admins see most-missed questions, with at least 3 answers, sorted by % wrong, and can open the existing editor from that table. The most-missed counts use regular quizzes only; practice-past-misses quizzes are excluded. Inactive members are active members with no quiz in an adjustable number of days, default 30, and the list also shows the last SAR Trainer open. Inactive last-quiz dates still count any attempt, including practice-past-misses quizzes. The tables are built in the browser from data admins can already read. No new migration is required.
@@ -205,7 +209,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 13. **Step 13:** production config for GitHub Pages.
 14. **Step 14:** SAR Trainer link and click tracking.
 15. **Step 15:** review my missed questions.
-16. **Step 16 (this change):** admin insights.
+16. **Step 16:** admin insights.
+17. **Step 17 (this change):** aviation qualifications.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

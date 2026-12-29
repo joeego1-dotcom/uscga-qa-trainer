@@ -61,10 +61,16 @@
 
         <fieldset>
           <legend>Requested qualifications</legend>
-          <div class="option-list">
+          <div class="option-list qualification-list">
             <label><input type="checkbox" name="requested_qualifications" value="Crew"> Crew</label>
             <label><input type="checkbox" name="requested_qualifications" value="Coxswain"> Coxswain</label>
             <label><input type="checkbox" name="requested_qualifications" value="Aircrew"> Aircrew</label>
+            <label><input type="checkbox" name="requested_qualifications" value="Air Observer"> Air Observer</label>
+            <label><input type="checkbox" name="requested_qualifications" value="Copilot"> Copilot</label>
+            <label><input type="checkbox" name="requested_qualifications" value="First Pilot"> First Pilot</label>
+            <label><input type="checkbox" name="requested_qualifications" value="Aircraft Commander"> Aircraft Commander</label>
+            <label><input type="checkbox" name="requested_qualifications" value="Instructor Pilot"> Instructor Pilot</label>
+            <label><input type="checkbox" name="requested_qualifications" value="Flight Examiner"> Flight Examiner</label>
           </div>
         </fieldset>
 
@@ -193,6 +199,12 @@
                 <option value="Crew">Crew</option>
                 <option value="Coxswain">Coxswain</option>
                 <option value="Aircrew">Aircrew</option>
+                <option value="Air Observer">Air Observer</option>
+                <option value="Copilot">Copilot</option>
+                <option value="First Pilot">First Pilot</option>
+                <option value="Aircraft Commander">Aircraft Commander</option>
+                <option value="Instructor Pilot">Instructor Pilot</option>
+                <option value="Flight Examiner">Flight Examiner</option>
               </select>
             </label>
           </div>
@@ -265,7 +277,7 @@
               <ol>
                 <li>Click <strong>Download CSV template</strong>.</li>
                 <li>Open the file in Google Sheets with <strong>File &gt; Import</strong>, or open it in Excel.</li>
-                <li>Use one row per question. Keep the header row. Lists use a vertical bar, such as <code>Crew|Coxswain</code>. Do not put a vertical bar inside a single choice or answer.</li>
+                <li>Use one row per question. Keep the header row. Lists use a vertical bar, such as <code>Crew|Coxswain</code> or <code>Instructor Pilot|Flight Examiner</code>. Do not put a vertical bar inside a single choice or answer.</li>
                 <li>Multiple-choice choices look like <code>value=Choice text</code>. Matching uses the left items in <code>choices</code>, the right items in <code>matchColumns</code>, and pairs such as <code>left=right</code> in <code>correctAnswer</code>.</li>
                 <li>True/false answers are <code>true</code> or <code>false</code>. Put the image path and alt text in the image columns. Use a <code>referenceId</code> from the reference library.</li>
                 <li>When you are done, use <strong>File &gt; Download &gt; CSV</strong>, then upload that file here.</li>
@@ -363,10 +375,16 @@
 
             <fieldset>
               <legend>Qualifications</legend>
-              <div class="option-list">
+              <div class="option-list qualification-list">
                 <label><input type="checkbox" name="questionQualification" value="Crew"> Crew</label>
                 <label><input type="checkbox" name="questionQualification" value="Coxswain"> Coxswain</label>
                 <label><input type="checkbox" name="questionQualification" value="Aircrew"> Aircrew</label>
+                <label><input type="checkbox" name="questionQualification" value="Air Observer"> Air Observer</label>
+                <label><input type="checkbox" name="questionQualification" value="Copilot"> Copilot</label>
+                <label><input type="checkbox" name="questionQualification" value="First Pilot"> First Pilot</label>
+                <label><input type="checkbox" name="questionQualification" value="Aircraft Commander"> Aircraft Commander</label>
+                <label><input type="checkbox" name="questionQualification" value="Instructor Pilot"> Instructor Pilot</label>
+                <label><input type="checkbox" name="questionQualification" value="Flight Examiner"> Flight Examiner</label>
               </div>
             </fieldset>
 
@@ -432,7 +450,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 16 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>Step 17 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>
