@@ -543,6 +543,10 @@ main,
   text-decoration: none;
 }
 
+#questionShowMoreButton {
+  margin-top: 0.75rem;
+}
+
 .question-upload-label {
   display: inline-flex;
   flex-wrap: wrap;

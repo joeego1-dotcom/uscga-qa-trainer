@@ -1,4 +1,4 @@
-# TEST PASS — Step 18 Answer disputes
+# TEST PASS — Step 19 Scale to 2,500 questions
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -776,6 +776,49 @@ Sign in with an admin account. Open **Admin**, then **Disputes**.
 ### Earlier checks still pass
 
 - [ ] Aviation qualifications, Insights, practice past misses, results review, quiz filters, and the TEST badge still pass on localhost.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 19 — scale to 2,500 questions
+
+Stay on this branch for the Step 19 checks. Do not merge until TEST PASS. No new migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/scale-questions-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+### Questions list
+
+Sign in with an admin account. Open **Admin**, then **Questions**.
+
+- [ ] The title is **Questions (N)**, where N is the total number of loaded questions.
+- [ ] With search empty and every filter on **All**, the list is empty and the page says **Showing 0 of N questions. Use filters to narrow results.** N uses a thousands comma when N is 1,000 or more.
+- [ ] A Qualification filter lists **All** plus the nine qualification names.
+- [ ] Typing one search character does not show the list. Typing two or more characters, or changing any filter away from **All**, shows the first 50 matches.
+- [ ] The count reads **Showing 50 of X matching questions.** when more than 50 match.
+- [ ] **Show 50 more matching questions** adds the next 50 and updates the count.
+- [ ] When every match is shown, the count reads **Showing X of X matching questions.** and the button is hidden.
+- [ ] Changing a filter starts again at the first 50 matches.
+- [ ] **Add question** and the question editor stay on **Questions**.
+- [ ] **Edit** from **Insights** or **Disputes** still opens that question in the editor even when the Questions list is empty.
+
+### Import/Export
+
+- [ ] **Import/Export** is after **Questions**.
+- [ ] CSV upload, JSON export, CSV export, the template download, help text, and import results are on **Import/Export**, not on **Questions**.
+- [ ] After an import finishes, **Questions** shows the new total.
+
+### Earlier checks still pass
+
+- [ ] Answer disputes, aviation qualifications, Insights, quiz filters, and the TEST badge still pass on localhost.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
