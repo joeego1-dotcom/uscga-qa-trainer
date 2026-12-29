@@ -799,7 +799,7 @@ If `python` is not recognized, use `py -m http.server 8000`. Leave that window o
 
 Sign in with an admin account. Open **Admin**, then **Questions**.
 
-- [ ] The title is **Questions (N)**, where N is the total number of loaded questions.
+- [ ] The heading is **N questions in the database**, where N is the total number of loaded questions, with a thousands comma when N is 1,000 or more. One question reads **1 question in the database**.
 - [ ] With search empty and every filter on **All**, the list is empty and the page says **Showing 0 of N questions. Use filters to narrow results.** N uses a thousands comma when N is 1,000 or more.
 - [ ] A Qualification filter lists **All** plus the nine qualification names.
 - [ ] Typing one search character does not show the list. Typing two or more characters, or changing any filter away from **All**, shows the first 50 matches.

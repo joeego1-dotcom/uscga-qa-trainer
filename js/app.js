@@ -2945,6 +2945,11 @@
     return Number(value || 0).toLocaleString("en-US");
   }
 
+  function questionsInDatabaseLabel(count) {
+    var n = Number(count || 0);
+    return formatCount(n) + (n === 1 ? " question in the database" : " questions in the database");
+  }
+
   function fetchQuestionRows(includeRetired) {
     if (authStubRequested()) {
       if (stubParam("questions") === "fail") {
@@ -3800,7 +3805,7 @@
       adminQuestionsEl.hidden = true;
       return;
     }
-    adminQuestionsTitleEl.textContent = "Questions (" + formatCount(adminQuestionRows.length) + ")";
+    adminQuestionsTitleEl.textContent = questionsInDatabaseLabel(adminQuestionRows.length);
     if (!questionListNarrowed()) {
       adminQuestionsNoteEl.textContent = "";
       if (countEl) {
