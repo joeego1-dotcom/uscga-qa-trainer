@@ -1,4 +1,4 @@
-# TEST PASS — Step 18 Answer disputes
+# TEST PASS — Step 19 Scale to 2,500 questions
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -776,6 +776,54 @@ Sign in with an admin account. Open **Admin**, then **Disputes**.
 ### Earlier checks still pass
 
 - [ ] Aviation qualifications, Insights, practice past misses, results review, quiz filters, and the TEST badge still pass on localhost.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 19 — scale to 2,500 questions
+
+Stay on this branch for the Step 19 checks. Do not merge until TEST PASS. No new migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/scale-questions-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+### Questions list
+
+Sign in with an admin account. Open **Admin**, then **Questions**.
+
+- [ ] With search empty and every filter on **All**, the heading is **N questions in the database**, where N is the total number of loaded questions, with a thousands comma when N is 1,000 or more. One question reads **1 question in the database**.
+- [ ] With search empty and every filter on **All**, the list is empty and the page says **Showing 0 of N questions. Use filters to narrow results.** N uses a thousands comma when N is 1,000 or more.
+- [ ] The Search field is on its own row above the dropdowns and spans the filter area. The placeholder is **Words, "exact phrase", question id, or image name**.
+- [ ] The **How search works** button sits next to the Search label. Hover or focus shows the help text. Click or tap toggles it. Escape or a click outside closes it. The help text is: **Type one or more words. A question matches only if it contains every word, in any order. Put an exact phrase in double quotes, e.g. towing "alongside tow". Searches the question id, question text, answer choices, correct answer, explanation, topic, reference, and image file name, alt text, and caption. Capital letters are ignored. Type at least 2 characters.**
+- [ ] A Qualification filter lists **All** plus the nine qualification names.
+- [ ] Typing one non-space search character, not counting quotes, does not show the list. Typing two or more such characters, or changing any filter away from **All**, shows the first 50 matches.
+- [ ] After the list is narrowed, the heading is **X of N questions in the database match your filters**, with thousands commas. One match uses **matches**. A bank of one question uses **question**.
+- [ ] Search ignores capital letters. Every word must appear, in any order. A phrase in double quotes must appear as that exact phrase. An unclosed quote treats the rest of the input as a phrase.
+- [ ] Search can find a question by id, prompt, choice text or value, matching column item, correct answer text, explanation, topic, reference id or detail, image file name, alt text, or caption.
+- [ ] The count reads **Showing 50 of X matching questions.** when more than 50 match.
+- [ ] **Show 50 more matching questions** adds the next 50 and updates the count.
+- [ ] When every match is shown, the count reads **Showing X of X matching questions.** and the button is hidden.
+- [ ] Changing a filter starts again at the first 50 matches.
+- [ ] **Add question** and the question editor stay on **Questions**.
+- [ ] **Edit** from **Insights** or **Disputes** still opens that question in the editor even when the Questions list is empty.
+
+### Import/Export
+
+- [ ] **Import/Export** is after **Questions**.
+- [ ] CSV upload, JSON export, CSV export, the template download, help text, and import results are on **Import/Export**, not on **Questions**.
+- [ ] After an import finishes, **Questions** shows the new total.
+
+### Earlier checks still pass
+
+- [ ] Answer disputes, aviation qualifications, Insights, quiz filters, and the TEST badge still pass on localhost.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

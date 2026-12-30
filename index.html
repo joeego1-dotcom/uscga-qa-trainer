@@ -166,6 +166,7 @@
           <button type="button" class="setup-tab" id="adminTabRequests" role="tab" aria-controls="adminRequests" aria-selected="true">Access requests</button>
           <button type="button" class="setup-tab" id="adminTabProgress" role="tab" aria-controls="adminProgress" aria-selected="false">Member progress</button>
           <button type="button" class="setup-tab" id="adminTabQuestions" role="tab" aria-controls="adminQuestions" aria-selected="false">Questions</button>
+          <button type="button" class="setup-tab" id="adminTabImportExport" role="tab" aria-controls="adminImportExport" aria-selected="false">Import/Export</button>
           <button type="button" class="setup-tab" id="adminTabInsights" role="tab" aria-controls="adminInsights" aria-selected="false">Insights</button>
           <button type="button" class="setup-tab" id="adminTabDisputes" role="tab" aria-controls="adminDisputes" aria-selected="false">Disputes</button>
         </div>
@@ -232,13 +233,19 @@
         </section>
 
         <section id="adminQuestions" class="recent-attempts" hidden>
-          <h3 id="adminQuestionsTitle">Questions (0)</h3>
+          <h3 id="adminQuestionsTitle">0 questions in the database</h3>
           <p id="adminQuestionsNote" class="setup-help"></p>
+          <div class="question-search-block">
+            <div class="question-search-heading">
+              <label for="questionSearch">Search</label>
+              <span class="search-help">
+                <button type="button" id="questionSearchHelpButton" class="search-help-button" aria-label="How search works" aria-expanded="false" aria-controls="questionSearchHelp">ⓘ</button>
+              </span>
+            </div>
+            <input id="questionSearch" class="filter-control" type="search" placeholder='Words, "exact phrase", question id, or image name'>
+            <span id="questionSearchHelp" class="search-help-popover" role="tooltip" hidden>Type one or more words. A question matches only if it contains every word, in any order. Put an exact phrase in double quotes, e.g. towing "alongside tow". Searches the question id, question text, answer choices, correct answer, explanation, topic, reference, and image file name, alt text, and caption. Capital letters are ignored. Type at least 2 characters.</span>
+          </div>
           <div class="filter-row question-filter-row">
-            <label class="compact-field" for="questionSearch">
-              <span>Search</span>
-              <input id="questionSearch" class="filter-control" type="search" placeholder="Id, prompt, or topic">
-            </label>
             <label class="compact-field" for="questionTopicFilter">
               <span>Topic</span>
               <select id="questionTopicFilter" class="filter-control"></select>
@@ -270,61 +277,27 @@
                 <option value="retired">Retired</option>
               </select>
             </label>
+            <label class="compact-field" for="questionQualificationFilter">
+              <span>Qualification</span>
+              <select id="questionQualificationFilter" class="filter-control">
+                <option value="all">All</option>
+                <option value="Crew">Crew</option>
+                <option value="Coxswain">Coxswain</option>
+                <option value="Aircrew">Aircrew</option>
+                <option value="Air Observer">Air Observer</option>
+                <option value="Copilot">Copilot</option>
+                <option value="First Pilot">First Pilot</option>
+                <option value="Aircraft Commander">Aircraft Commander</option>
+                <option value="Instructor Pilot">Instructor Pilot</option>
+                <option value="Flight Examiner">Flight Examiner</option>
+              </select>
+            </label>
             <button type="button" id="questionAddButton" class="restart-button">Add question</button>
           </div>
-
-          <section id="questionBulk" class="question-bulk">
-            <h4>CSV upload and export</h4>
-            <div class="question-bulk-actions">
-              <a id="questionTemplateButton" class="restart-button" href="templates/questions-template.csv" download="questions-template.csv">Download CSV template</a>
-              <label class="question-upload-label" for="questionCsvFile">Upload CSV
-                <input id="questionCsvFile" type="file" accept=".csv,text/csv">
-              </label>
-              <button type="button" id="questionExportJsonButton" class="restart-button">Export JSON</button>
-              <button type="button" id="questionExportCsvButton" class="restart-button">Export CSV</button>
-            </div>
-            <div class="question-csv-help">
-              <h5>How to fill this in</h5>
-              <ol>
-                <li>Click <strong>Download CSV template</strong>.</li>
-                <li>Open the file in Google Sheets with <strong>File &gt; Import</strong>, or open it in Excel.</li>
-                <li>Use one row per question. Keep the header row. Lists use a vertical bar, such as <code>Crew|Coxswain</code> or <code>Instructor Pilot|Flight Examiner</code>. Do not put a vertical bar inside a single choice or answer.</li>
-                <li>Multiple-choice choices look like <code>value=Choice text</code>. Matching uses the left items in <code>choices</code>, the right items in <code>matchColumns</code>, and pairs such as <code>left=right</code> in <code>correctAnswer</code>.</li>
-                <li>True/false answers are <code>true</code> or <code>false</code>. Put the image path and alt text in the image columns. Use a <code>referenceId</code> from the reference library.</li>
-                <li>When you are done, use <strong>File &gt; Download &gt; CSV</strong>, then upload that file here.</li>
-              </ol>
-              <p>The example rows in the template are samples. Replace them or add your own questions. Nothing is saved until you review the preview and click Import.</p>
-            </div>
-            <div id="questionCsvPreview" class="question-csv-preview" hidden>
-              <p id="questionCsvPreviewNote" class="setup-help"></p>
-              <label class="question-update-toggle">
-                <input type="checkbox" id="questionCsvUpdateExisting">
-                Update existing questions with the same id
-              </label>
-              <div class="question-csv-table-wrap">
-                <table id="questionCsvTable" class="question-csv-table">
-                  <thead>
-                    <tr>
-                      <th>Row</th>
-                      <th>Id</th>
-                      <th>Type</th>
-                      <th>Status</th>
-                      <th>Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody id="questionCsvTableBody"></tbody>
-                </table>
-              </div>
-              <p id="questionCsvError" class="empty-message" hidden></p>
-              <div class="admin-actions">
-                <button type="button" id="questionCsvImportButton" class="restart-button" disabled>Import 0 questions</button>
-                <button type="button" id="questionCsvClearButton" class="restart-button">Clear preview</button>
-              </div>
-            </div>
-            <p id="questionBulkResult" class="setup-help" hidden></p>
-          </section>
+          <p id="adminQuestionsCount" class="setup-help"></p>
 
           <div id="adminQuestionsList"></div>
+          <button type="button" id="questionShowMoreButton" class="restart-button" hidden>Show 50 more matching questions</button>
 
           <form id="questionEditor" class="question-editor" hidden>
             <h3 id="questionEditorTitle">Add question</h3>
@@ -433,6 +406,60 @@
             </div>
           </form>
         </section>
+
+        <section id="adminImportExport" class="recent-attempts" hidden>
+          <h3>Import/Export</h3>
+          <section id="questionBulk" class="question-bulk">
+            <h4>CSV upload and export</h4>
+            <div class="question-bulk-actions">
+              <a id="questionTemplateButton" class="restart-button" href="templates/questions-template.csv" download="questions-template.csv">Download CSV template</a>
+              <label class="question-upload-label" for="questionCsvFile">Upload CSV
+                <input id="questionCsvFile" type="file" accept=".csv,text/csv">
+              </label>
+              <button type="button" id="questionExportJsonButton" class="restart-button">Export JSON</button>
+              <button type="button" id="questionExportCsvButton" class="restart-button">Export CSV</button>
+            </div>
+            <div class="question-csv-help">
+              <h5>How to fill this in</h5>
+              <ol>
+                <li>Click <strong>Download CSV template</strong>.</li>
+                <li>Open the file in Google Sheets with <strong>File &gt; Import</strong>, or open it in Excel.</li>
+                <li>Use one row per question. Keep the header row. Lists use a vertical bar, such as <code>Crew|Coxswain</code> or <code>Instructor Pilot|Flight Examiner</code>. Do not put a vertical bar inside a single choice or answer.</li>
+                <li>Multiple-choice choices look like <code>value=Choice text</code>. Matching uses the left items in <code>choices</code>, the right items in <code>matchColumns</code>, and pairs such as <code>left=right</code> in <code>correctAnswer</code>.</li>
+                <li>True/false answers are <code>true</code> or <code>false</code>. Put the image path and alt text in the image columns. Use a <code>referenceId</code> from the reference library.</li>
+                <li>When you are done, use <strong>File &gt; Download &gt; CSV</strong>, then upload that file here.</li>
+              </ol>
+              <p>The example rows in the template are samples. Replace them or add your own questions. Nothing is saved until you review the preview and click Import.</p>
+            </div>
+            <div id="questionCsvPreview" class="question-csv-preview" hidden>
+              <p id="questionCsvPreviewNote" class="setup-help"></p>
+              <label class="question-update-toggle">
+                <input type="checkbox" id="questionCsvUpdateExisting">
+                Update existing questions with the same id
+              </label>
+              <div class="question-csv-table-wrap">
+                <table id="questionCsvTable" class="question-csv-table">
+                  <thead>
+                    <tr>
+                      <th>Row</th>
+                      <th>Id</th>
+                      <th>Type</th>
+                      <th>Status</th>
+                      <th>Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody id="questionCsvTableBody"></tbody>
+                </table>
+              </div>
+              <p id="questionCsvError" class="empty-message" hidden></p>
+              <div class="admin-actions">
+                <button type="button" id="questionCsvImportButton" class="restart-button" disabled>Import 0 questions</button>
+                <button type="button" id="questionCsvClearButton" class="restart-button">Clear preview</button>
+              </div>
+            </div>
+            <p id="questionBulkResult" class="setup-help" hidden></p>
+          </section>
+        </section>
       </div>
     </section>
 
@@ -461,7 +488,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 18 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>Step 19 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>

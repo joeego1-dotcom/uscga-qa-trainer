@@ -112,6 +112,10 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
+## Scale to 2,500 questions
+
+Step 19 loads the full question bank and other large tables in pages of 1,000 rows, because a single Supabase select stops at 1,000. **Admin → Questions** stays empty until the admin narrows the list with at least two non-space search characters, not counting quotes, or a filter other than All. The heading reads **N questions in the database** until the list is narrowed, then **X of N questions in the database match your filters**. Search is case-insensitive. Every word must appear, in any order, and text in double quotes is an exact phrase. An unclosed quote treats the rest of the input as a phrase. Search covers the question id, prompt, choice text and values, matching column items, correct answer text, explanation, topic, reference id and detail, image file name, alt text, and caption. The search field spans the filter area, and the **How search works** button explains the rules. The list then shows 50 matches at a time. CSV upload, JSON export, CSV export, the template download, and the import help now live on **Admin → Import/Export**, after **Questions**. No new migration is required.
+
 ## Answer disputes
 
 Step 18 lets an active member dispute a question from the results review list. Each review card has **Dispute answer**. The member can add an optional comment. One open dispute is allowed per member per question. Admins see **Admin → Disputes**, grouped by question, and can edit the question or resolve every open dispute on it as **Question corrected** or **Answer stands**. Run `supabase/migrations/0008_question_disputes.sql` in the SQL Editor after migrations `0001` through `0007`. The owner reviews and applies that file. The app does not apply it.
@@ -215,7 +219,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 15. **Step 15:** review my missed questions.
 16. **Step 16:** admin insights.
 17. **Step 17:** aviation qualifications.
-18. **Step 18 (this change):** answer disputes.
+18. **Step 18:** answer disputes.
+19. **Step 19 (this change):** scale to 2,500 questions.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

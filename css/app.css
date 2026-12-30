@@ -440,6 +440,84 @@ main,
   margin: 0 0 0.75rem;
 }
 
+.question-search-block {
+  position: relative;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.question-search-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.2rem;
+  font-weight: 600;
+}
+
+.search-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.search-help-button {
+  margin: 0;
+  padding: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-help-button:focus {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.search-help-popover {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  width: auto;
+  max-width: 100%;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(7, 38, 60, 0.12);
+  color: var(--text);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.search-help-popover-above {
+  top: auto;
+  bottom: calc(100% + 0.35rem);
+}
+
+.setup .question-search-block input.filter-control {
+  display: block;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  min-height: 2.15rem;
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #5c6b7a;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
 .question-filter-row,
 .question-editor-row {
   grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
@@ -541,6 +619,10 @@ main,
 .question-bulk-actions a.restart-button {
   display: inline-block;
   text-decoration: none;
+}
+
+#questionShowMoreButton {
+  margin-top: 0.75rem;
 }
 
 .question-upload-label {

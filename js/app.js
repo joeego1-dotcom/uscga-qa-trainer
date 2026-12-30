@@ -159,6 +159,7 @@
   var questionEditorErrorEl = document.getElementById("questionEditorError");
   var questionEditorTitleEl = document.getElementById("questionEditorTitle");
   var adminQuestionRows = [];
+  var adminQuestionVisibleCount = 50;
   var editingQuestionId = null;
   var questionsLoadError = "";
   var csvPreviewRecords = [];
@@ -567,6 +568,9 @@
     if (adminQuestionsEl) {
       adminQuestionsEl.hidden = true;
     }
+    if (document.getElementById("adminImportExport")) {
+      document.getElementById("adminImportExport").hidden = true;
+    }
     if (adminDisputesEl) {
       adminDisputesEl.hidden = true;
     }
@@ -680,10 +684,12 @@
         ? "disputes"
         : adminTabInsightsEl && adminTabInsightsEl.getAttribute("aria-selected") === "true"
           ? "insights"
-          : adminTabQuestionsEl.getAttribute("aria-selected") === "true"
-            ? "questions"
-            : adminTabProgressEl.getAttribute("aria-selected") === "true"
-              ? "progress"
+          : document.getElementById("adminTabImportExport") && document.getElementById("adminTabImportExport").getAttribute("aria-selected") === "true"
+            ? "import"
+            : adminTabQuestionsEl.getAttribute("aria-selected") === "true"
+              ? "questions"
+              : adminTabProgressEl.getAttribute("aria-selected") === "true"
+                ? "progress"
               : "requests";
       showAdminSection(selectedAdmin);
     }
@@ -1119,21 +1125,18 @@
       return;
     }
 
-    supabaseClient
-      .from("access_requests")
-      .select("id, email, full_name, member_id, flotilla, requested_qualifications, note, status, created_at")
-      .eq("status", "pending")
-      .order("created_at", { ascending: true })
-      .then(function (result) {
-        if (result.error) {
-          renderAdminRequests([], result.error.message || "Could not load pending requests.");
-          return;
-        }
-        renderAdminRequests(result.data || [], "");
-      })
-      .catch(function () {
-        renderAdminRequests([], "Could not load pending requests.");
-      });
+    fetchAllRows(function () {
+      return supabaseClient
+        .from("access_requests")
+        .select("id, email, full_name, member_id, flotilla, requested_qualifications, note, status, created_at")
+        .eq("status", "pending")
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true });
+    }, "Could not load pending requests.").then(function (rows) {
+      renderAdminRequests(rows || [], "");
+    }).catch(function (error) {
+      renderAdminRequests([], error.message || "Could not load pending requests.");
+    });
   }
 
   function reviewAccessRequest(card, action) {
@@ -2082,25 +2085,21 @@
       return Promise.reject(new Error("Sign-in is not available. Reload the page and try again."));
     }
 
-    return supabaseClient
-      .from("progress_attempts")
-      .select("email, completed_at, question_count, correct_count, score_pct, answers")
-      .order("completed_at", { ascending: false })
-      .then(function (result) {
-        if (!result.error) {
-          return result.data || [];
-        }
+    return fetchAllRows(function () {
+      return supabaseClient
+        .from("progress_attempts")
+        .select("id, email, completed_at, question_count, correct_count, score_pct, answers")
+        .order("completed_at", { ascending: false })
+        .order("id", { ascending: false });
+    }, "Could not load progress.").catch(function () {
+      return fetchAllRows(function () {
         return supabaseClient
           .from("quiz_attempts")
-          .select("email, completed_at, question_count, correct_count, score_pct, answers")
+          .select("id, email, completed_at, question_count, correct_count, score_pct, answers")
           .order("completed_at", { ascending: false })
-          .then(function (fallback) {
-            if (fallback.error) {
-              throw new Error(fallback.error.message || "Could not load progress.");
-            }
-            return fallback.data || [];
-          });
-      });
+          .order("id", { ascending: false });
+      }, "Could not load progress.");
+    });
   }
 
   function trainerByKey(linkKey) {
@@ -2209,20 +2208,18 @@
     if (!supabaseClient) {
       return Promise.reject(new Error("Sign-in is not available."));
     }
-    var query = supabaseClient
-      .from("link_clicks")
-      .select("email, link_key, url, clicked_at")
-      .eq("link_key", "sar-trainer")
-      .order("clicked_at", { ascending: false });
-    if (currentUser && currentUser.id) {
-      query = query.eq("user_id", currentUser.id);
-    }
-    return query.then(function (result) {
-      if (result.error) {
-        throw new Error(result.error.message || "Could not load SAR Trainer opens.");
+    return fetchAllRows(function () {
+      var query = supabaseClient
+        .from("link_clicks")
+        .select("id, email, link_key, url, clicked_at")
+        .eq("link_key", "sar-trainer")
+        .order("clicked_at", { ascending: false })
+        .order("id", { ascending: false });
+      if (currentUser && currentUser.id) {
+        query = query.eq("user_id", currentUser.id);
       }
-      return result.data || [];
-    });
+      return query;
+    }, "Could not load SAR Trainer opens.");
   }
 
   function loadMyLinkClicks() {
@@ -2304,20 +2301,16 @@
     }
     adminLinkClicksNoteEl.textContent = "Loading external trainer use…";
     Promise.all([
-      supabaseClient.from("members").select("email, display_name").order("email", { ascending: true }),
-      supabaseClient.from("link_clicks").select("email, link_key, clicked_at").eq("link_key", "sar-trainer")
+      fetchAllRows(function () {
+        return supabaseClient.from("members").select("email, display_name").order("email", { ascending: true });
+      }, "Could not load members."),
+      fetchAllRows(function () {
+        return supabaseClient.from("link_clicks").select("id, email, link_key, clicked_at").eq("link_key", "sar-trainer").order("clicked_at", { ascending: false }).order("id", { ascending: false });
+      }, "Could not load external trainer use.")
     ]).then(function (results) {
-      if (results[0].error) {
-        renderAdminLinkClicks([], [], results[0].error.message || "Could not load members.");
-        return;
-      }
-      if (results[1].error) {
-        renderAdminLinkClicks([], [], results[1].error.message || "Could not load external trainer use.");
-        return;
-      }
-      renderAdminLinkClicks(results[0].data || [], results[1].data || [], "");
-    }).catch(function () {
-      renderAdminLinkClicks([], [], "Could not load external trainer use.");
+      renderAdminLinkClicks(results[0] || [], results[1] || [], "");
+    }).catch(function (error) {
+      renderAdminLinkClicks([], [], error.message || "Could not load external trainer use.");
     });
   }
 
@@ -2495,20 +2488,17 @@
     adminProgressListEl.innerHTML = "";
 
     Promise.all([
-      supabaseClient
-        .from("members")
-        .select("email, display_name, qualifications, role, active")
-        .order("email", { ascending: true }),
+      fetchAllRows(function () {
+        return supabaseClient
+          .from("members")
+          .select("email, display_name, qualifications, role, active")
+          .order("email", { ascending: true });
+      }, "Could not load members."),
       readProgressAttempts()
     ]).then(function (results) {
-      var memberResult = results[0];
-      if (memberResult.error) {
-        renderAdminProgress([], [], memberResult.error.message || "Could not load members.");
-        return;
-      }
-      renderAdminProgress(memberResult.data || [], results[1] || [], "");
-    }).catch(function () {
-      renderAdminProgress([], [], "Could not load member progress.");
+      renderAdminProgress(results[0] || [], results[1] || [], "");
+    }).catch(function (error) {
+      renderAdminProgress([], [], error.message || "Could not load member progress.");
     });
   }
 
@@ -2931,6 +2921,150 @@
     });
   }
 
+  function fetchAllRows(buildQuery, errorMessage) {
+    var pageSize = 1000;
+    var rows = [];
+    function loadPage(from) {
+      return buildQuery().range(from, from + pageSize - 1).then(function (result) {
+        var page;
+        if (result.error) {
+          throw new Error(result.error.message || errorMessage);
+        }
+        page = result.data || [];
+        rows = rows.concat(page);
+        if (page.length < pageSize) {
+          return rows;
+        }
+        return loadPage(from + pageSize);
+      });
+    }
+    return loadPage(0);
+  }
+
+  function formatCount(value) {
+    return Number(value || 0).toLocaleString("en-US");
+  }
+
+  function questionsInDatabaseLabel(count) {
+    var n = Number(count || 0);
+    return formatCount(n) + (n === 1 ? " question in the database" : " questions in the database");
+  }
+
+  function questionsMatchFiltersLabel(matchCount, totalCount) {
+    var matched = Number(matchCount || 0);
+    var total = Number(totalCount || 0);
+    var noun = total === 1 ? "question" : "questions";
+    var verb = matched === 1 ? "matches" : "match";
+    return formatCount(matched) + " of " + formatCount(total) + " " + noun +
+      " in the database " + verb + " your filters";
+  }
+
+  function searchInputNarrowsList(value) {
+    return String(value || "").replace(/"/g, "").replace(/\s+/g, "").length >= 2;
+  }
+
+  function parseQuestionSearch(value) {
+    var text = String(value || "");
+    var terms = [];
+    var phrases = [];
+    var i = 0;
+    while (i < text.length) {
+      while (i < text.length && /\s/.test(text.charAt(i))) {
+        i += 1;
+      }
+      if (i >= text.length) {
+        break;
+      }
+      if (text.charAt(i) === '"') {
+        i += 1;
+        var phraseStart = i;
+        while (i < text.length && text.charAt(i) !== '"') {
+          i += 1;
+        }
+        var phrase = text.slice(phraseStart, i).trim();
+        if (text.charAt(i) === '"') {
+          i += 1;
+        }
+        if (phrase) {
+          phrases.push(phrase.toLowerCase());
+        }
+      } else {
+        var termStart = i;
+        while (i < text.length && !/\s/.test(text.charAt(i)) && text.charAt(i) !== '"') {
+          i += 1;
+        }
+        var term = text.slice(termStart, i);
+        if (term) {
+          terms.push(term.toLowerCase());
+        }
+      }
+    }
+    return { terms: terms, phrases: phrases };
+  }
+
+  function pushSearchText(parts, value) {
+    if (value == null || value === "") {
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(function (item) {
+        pushSearchText(parts, item);
+      });
+      return;
+    }
+    if (typeof value === "object") {
+      pushSearchText(parts, value.text);
+      pushSearchText(parts, value.value);
+      return;
+    }
+    parts.push(String(value));
+  }
+
+  function imageFileName(src) {
+    var path = String(src || "").split("?")[0].split("#")[0];
+    var bits = path.split("/");
+    return bits[bits.length - 1] || "";
+  }
+
+  function questionSearchHaystack(row) {
+    var question = rowToQuestion(row);
+    var image = row.image || {};
+    var parts = [];
+    pushSearchText(parts, row.id);
+    pushSearchText(parts, row.prompt);
+    if (row.type === "matching") {
+      pushSearchText(parts, row.choices);
+      pushSearchText(parts, row.match_columns);
+    } else {
+      pushSearchText(parts, row.choices);
+    }
+    pushSearchText(parts, formatCorrectAnswer(question));
+    pushSearchText(parts, row.explanation);
+    pushSearchText(parts, row.topic);
+    pushSearchText(parts, row.reference_id || row.referenceId);
+    pushSearchText(parts, row.reference_detail || row.referenceDetail);
+    pushSearchText(parts, imageFileName(image.src || row.imageSrc));
+    pushSearchText(parts, image.alt || row.imageAlt);
+    pushSearchText(parts, image.caption || row.imageCaption);
+    return parts.join(" ").toLowerCase();
+  }
+
+  function questionMatchesSearch(row, parsed) {
+    var haystack = questionSearchHaystack(row);
+    var i;
+    for (i = 0; i < parsed.terms.length; i++) {
+      if (haystack.indexOf(parsed.terms[i]) === -1) {
+        return false;
+      }
+    }
+    for (i = 0; i < parsed.phrases.length; i++) {
+      if (haystack.indexOf(parsed.phrases[i]) === -1) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function fetchQuestionRows(includeRetired) {
     if (authStubRequested()) {
       if (stubParam("questions") === "fail") {
@@ -2948,16 +3082,13 @@
     if (!supabaseClient) {
       return Promise.reject(new Error("Supabase is not available, so questions could not be loaded."));
     }
-    var query = supabaseClient.from("questions").select("*").order("id");
-    if (!includeRetired) {
-      query = query.eq("active", true);
-    }
-    return query.then(function (result) {
-      if (result.error) {
-        throw new Error(result.error.message || "Could not load questions from Supabase.");
+    return fetchAllRows(function () {
+      var query = supabaseClient.from("questions").select("*").order("id");
+      if (!includeRetired) {
+        query = query.eq("active", true);
       }
-      return result.data || [];
-    });
+      return query;
+    }, "Could not load questions from Supabase.");
   }
 
   function applyLoadedQuestions(rows) {
@@ -3310,25 +3441,21 @@
     if (!supabaseClient) {
       return Promise.reject(new Error("Sign-in is not available. Reload the page and try again."));
     }
-    return supabaseClient
-      .from("progress_attempts")
-      .select("email, completed_at, filters, question_count, correct_count, score_pct, answers")
-      .order("completed_at", { ascending: false })
-      .then(function (result) {
-        if (!result.error) {
-          return result.data || [];
-        }
+    return fetchAllRows(function () {
+      return supabaseClient
+        .from("progress_attempts")
+        .select("id, email, completed_at, filters, question_count, correct_count, score_pct, answers")
+        .order("completed_at", { ascending: false })
+        .order("id", { ascending: false });
+    }, "Could not load insights.").catch(function () {
+      return fetchAllRows(function () {
         return supabaseClient
           .from("quiz_attempts")
-          .select("email, completed_at, filters, question_count, correct_count, score_pct, answers")
+          .select("id, email, completed_at, filters, question_count, correct_count, score_pct, answers")
           .order("completed_at", { ascending: false })
-          .then(function (fallback) {
-            if (fallback.error) {
-              throw new Error(fallback.error.message || "Could not load insights.");
-            }
-            return fallback.data || [];
-          });
-      });
+          .order("id", { ascending: false });
+      }, "Could not load insights.");
+    });
   }
 
   function loadAdminInsights() {
@@ -3350,18 +3477,12 @@
       adminInsightsNoteEl.textContent = "Could not load insights.";
       return;
     } else {
-      membersPromise = supabaseClient.from("members").select("email, display_name, active").order("email").then(function (result) {
-        if (result.error) {
-          throw new Error(result.error.message || "Could not load members.");
-        }
-        return result.data || [];
-      });
-      clicksPromise = supabaseClient.from("link_clicks").select("email, link_key, clicked_at").eq("link_key", "sar-trainer").then(function (result) {
-        if (result.error) {
-          throw new Error(result.error.message || "Could not load SAR Trainer opens.");
-        }
-        return result.data || [];
-      });
+      membersPromise = fetchAllRows(function () {
+        return supabaseClient.from("members").select("email, display_name, active").order("email");
+      }, "Could not load members.");
+      clicksPromise = fetchAllRows(function () {
+        return supabaseClient.from("link_clicks").select("id, email, link_key, clicked_at").eq("link_key", "sar-trainer").order("clicked_at", { ascending: false }).order("id", { ascending: false });
+      }, "Could not load SAR Trainer opens.");
     }
     Promise.all([readInsightAttempts(), questionsPromise, membersPromise, clicksPromise]).then(function (results) {
       insightAttempts = results[0] || [];
@@ -3415,23 +3536,21 @@
     if (!supabaseClient) {
       return Promise.resolve([]);
     }
-    return supabaseClient
-      .from("question_disputes")
-      .select("question_id")
-      .eq("status", "open")
-      .eq("user_id", currentDisputeUserId())
-      .then(function (result) {
-        if (result.error) {
-          return [];
-        }
-        (result.data || []).forEach(function (row) {
-          openDisputeQuestionIds[row.question_id] = true;
-        });
-        return result.data || [];
-      })
-      .catch(function () {
-        return [];
+    return fetchAllRows(function () {
+      return supabaseClient
+        .from("question_disputes")
+        .select("id, question_id")
+        .eq("status", "open")
+        .eq("user_id", currentDisputeUserId())
+        .order("id");
+    }, "Could not load disputes.").then(function (rows) {
+      (rows || []).forEach(function (row) {
+        openDisputeQuestionIds[row.question_id] = true;
       });
+      return rows || [];
+    }).catch(function () {
+      return [];
+    });
   }
 
   function findReviewItem(questionId) {
@@ -3517,16 +3636,13 @@
     if (!supabaseClient) {
       return Promise.reject(new Error("Could not load disputes."));
     }
-    return supabaseClient
-      .from("question_disputes")
-      .select("id, question_id, email, given_answer, correct_answer_snapshot, prompt_snapshot, comment, status, created_at, resolution, resolution_note, resolved_at")
-      .order("created_at", { ascending: false })
-      .then(function (result) {
-        if (result.error) {
-          throw new Error(result.error.message || "Could not load disputes.");
-        }
-        return result.data || [];
-      });
+    return fetchAllRows(function () {
+      return supabaseClient
+        .from("question_disputes")
+        .select("id, question_id, email, given_answer, correct_answer_snapshot, prompt_snapshot, comment, status, created_at, resolution, resolution_note, resolved_at")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false });
+    }, "Could not load disputes.");
   }
 
   function currentCorrectAnswerText(row) {
@@ -3696,11 +3812,16 @@
     var requests = section === "requests";
     var progress = section === "progress";
     var questions = section === "questions";
+    var importExport = section === "import";
     var insights = section === "insights";
     var disputes = section === "disputes";
+    var importExportEl = document.getElementById("adminImportExport");
     adminRequestsEl.hidden = !requests;
     adminProgressEl.hidden = !progress;
     adminQuestionsEl.hidden = !questions || !isAdminMember(currentMember);
+    if (importExportEl) {
+      importExportEl.hidden = !importExport || !isAdminMember(currentMember);
+    }
     if (adminInsightsEl) {
       adminInsightsEl.hidden = !insights || !isAdminMember(currentMember);
     }
@@ -3710,6 +3831,9 @@
     adminTabRequestsEl.setAttribute("aria-selected", requests ? "true" : "false");
     adminTabProgressEl.setAttribute("aria-selected", progress ? "true" : "false");
     adminTabQuestionsEl.setAttribute("aria-selected", questions ? "true" : "false");
+    if (document.getElementById("adminTabImportExport")) {
+      document.getElementById("adminTabImportExport").setAttribute("aria-selected", importExport ? "true" : "false");
+    }
     if (adminTabInsightsEl) {
       adminTabInsightsEl.setAttribute("aria-selected", insights ? "true" : "false");
     }
@@ -3740,15 +3864,31 @@
     topicSelectEl.value = seen[current] || current === "all" ? current : "all";
   }
 
-  function filteredAdminQuestions() {
-    var search = (document.getElementById("questionSearch").value || "").toLowerCase();
+  function questionListNarrowed() {
+    var search = document.getElementById("questionSearch").value || "";
     var topic = document.getElementById("questionTopicFilter").value || "all";
     var type = document.getElementById("questionTypeFilter").value || "all";
     var difficulty = document.getElementById("questionDifficultyFilter").value || "all";
     var status = document.getElementById("questionActiveFilter").value || "all";
+    var qualification = (document.getElementById("questionQualificationFilter") || {}).value || "all";
+    return searchInputNarrowsList(search) || topic !== "all" || type !== "all" || difficulty !== "all" ||
+      status !== "all" || qualification !== "all";
+  }
+
+  function filteredAdminQuestions() {
+    var search = document.getElementById("questionSearch").value || "";
+    var parsedSearch = parseQuestionSearch(search);
+    var topic = document.getElementById("questionTopicFilter").value || "all";
+    var type = document.getElementById("questionTypeFilter").value || "all";
+    var difficulty = document.getElementById("questionDifficultyFilter").value || "all";
+    var status = document.getElementById("questionActiveFilter").value || "all";
+    var qualification = (document.getElementById("questionQualificationFilter") || {}).value || "all";
+    if (!questionListNarrowed()) {
+      return [];
+    }
     return adminQuestionRows.filter(function (row) {
-      var haystack = [row.id, row.prompt, row.topic].join(" ").toLowerCase();
-      if (search && haystack.indexOf(search) === -1) {
+      var quals = row.qualifications || [];
+      if (searchInputNarrowsList(search) && !questionMatchesSearch(row, parsedSearch)) {
         return false;
       }
       if (topic !== "all" && row.topic !== topic) {
@@ -3758,6 +3898,9 @@
         return false;
       }
       if (difficulty !== "all" && row.difficulty !== difficulty) {
+        return false;
+      }
+      if (qualification !== "all" && quals.indexOf(qualification) === -1) {
         return false;
       }
       if (status === "active" && row.active === false) {
@@ -3771,22 +3914,39 @@
   }
 
   function renderAdminQuestions() {
+    var countEl = document.getElementById("adminQuestionsCount");
+    var moreButton = document.getElementById("questionShowMoreButton");
     if (!isAdminMember(currentMember)) {
       adminQuestionsEl.hidden = true;
-      if (document.getElementById("questionBulk")) {
-        document.getElementById("questionBulk").hidden = true;
-      }
       return;
     }
-    if (document.getElementById("questionBulk")) {
-      document.getElementById("questionBulk").hidden = false;
+    if (!questionListNarrowed()) {
+      adminQuestionsTitleEl.textContent = questionsInDatabaseLabel(adminQuestionRows.length);
+      adminQuestionsNoteEl.textContent = "";
+      if (countEl) {
+        countEl.textContent = "Showing 0 of " + formatCount(adminQuestionRows.length) +
+          " questions. Use filters to narrow results.";
+      }
+      if (moreButton) {
+        moreButton.hidden = true;
+      }
+      adminQuestionsListEl.innerHTML = "";
+      return;
     }
     var rows = filteredAdminQuestions();
-    adminQuestionsTitleEl.textContent = "Questions (" + rows.length + ")";
+    var shown = Math.min(adminQuestionVisibleCount, rows.length);
+    adminQuestionsTitleEl.textContent = questionsMatchFiltersLabel(rows.length, adminQuestionRows.length);
     adminQuestionsNoteEl.textContent = rows.length ? "" : "No questions match these filters.";
+    if (countEl) {
+      countEl.textContent = "Showing " + formatCount(shown) + " of " + formatCount(rows.length) +
+        " matching questions.";
+    }
+    if (moreButton) {
+      moreButton.hidden = shown >= rows.length;
+    }
     var html = "";
     var i;
-    for (i = 0; i < rows.length; i++) {
+    for (i = 0; i < shown; i++) {
       var row = rows[i];
       html += '<article class="question-admin-item" data-question-id="' + escapeHtml(row.id) + '">';
       html += "<p><strong>" + escapeHtml(row.id) + "</strong> · " + escapeHtml(row.type) +
@@ -3802,22 +3962,26 @@
     adminQuestionsListEl.innerHTML = html;
   }
 
+  function resetQuestionListWindow() {
+    adminQuestionVisibleCount = 50;
+    renderAdminQuestions();
+  }
+
   function loadAdminQuestions() {
     if (!isAdminMember(currentMember)) {
       if (adminQuestionsEl) {
         adminQuestionsEl.hidden = true;
       }
-      if (document.getElementById("questionBulk")) {
-        document.getElementById("questionBulk").hidden = true;
-      }
-      return;
+      return Promise.resolve([]);
     }
-    fetchQuestionRows(true).then(function (rows) {
+    return fetchQuestionRows(true).then(function (rows) {
       adminQuestionRows = rows;
       fillQuestionFilterOptions(rows);
       renderAdminQuestions();
+      return rows;
     }).catch(function (error) {
       adminQuestionsNoteEl.textContent = error.message || "Could not load questions.";
+      return [];
     });
   }
 
@@ -4740,10 +4904,110 @@
     });
   }
 
-  document.getElementById("questionSearch").addEventListener("input", renderAdminQuestions);
-  ["questionTopicFilter", "questionTypeFilter", "questionDifficultyFilter", "questionActiveFilter"].forEach(function (id) {
-    document.getElementById(id).addEventListener("change", renderAdminQuestions);
+  document.getElementById("questionSearch").addEventListener("input", resetQuestionListWindow);
+  (function bindQuestionSearchHelp() {
+    var button = document.getElementById("questionSearchHelpButton");
+    var popover = document.getElementById("questionSearchHelp");
+    var helpWrap = button.parentNode;
+    var pinned = false;
+    var hovered = false;
+    var focused = false;
+    var forceClosed = false;
+    var ignoreFocusOpen = false;
+    if (!button || !popover || !helpWrap) {
+      return;
+    }
+    function placePopover() {
+      popover.classList.remove("search-help-popover-above");
+      if (popover.hidden) {
+        return;
+      }
+      if (popover.getBoundingClientRect().bottom > window.innerHeight - 8) {
+        popover.classList.add("search-help-popover-above");
+      }
+    }
+    function sync() {
+      var open = !forceClosed && (pinned || hovered || focused);
+      popover.hidden = !open;
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+      placePopover();
+    }
+    function closeHelp() {
+      pinned = false;
+      hovered = false;
+      focused = false;
+      forceClosed = true;
+      sync();
+    }
+    button.addEventListener("mouseenter", function () {
+      hovered = true;
+      forceClosed = false;
+      sync();
+    });
+    helpWrap.addEventListener("mouseleave", function () {
+      hovered = false;
+      if (!pinned) {
+        forceClosed = false;
+      }
+      sync();
+    });
+    button.addEventListener("focus", function () {
+      focused = true;
+      if (!ignoreFocusOpen) {
+        forceClosed = false;
+      }
+      ignoreFocusOpen = false;
+      sync();
+    });
+    button.addEventListener("blur", function () {
+      focused = false;
+      if (!pinned) {
+        forceClosed = false;
+      }
+      sync();
+    });
+    button.addEventListener("click", function (event) {
+      event.preventDefault();
+      if (pinned) {
+        pinned = false;
+        forceClosed = true;
+      } else {
+        pinned = true;
+        forceClosed = false;
+      }
+      sync();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !popover.hidden) {
+        closeHelp();
+        ignoreFocusOpen = true;
+        button.focus();
+      }
+    });
+    document.addEventListener("click", function (event) {
+      if (button.contains(event.target) || popover.contains(event.target)) {
+        return;
+      }
+      closeHelp();
+    });
+  })();
+  ["questionTopicFilter", "questionTypeFilter", "questionDifficultyFilter", "questionActiveFilter", "questionQualificationFilter"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("change", resetQuestionListWindow);
+    }
   });
+  if (document.getElementById("questionShowMoreButton")) {
+    document.getElementById("questionShowMoreButton").addEventListener("click", function () {
+      adminQuestionVisibleCount += 50;
+      renderAdminQuestions();
+    });
+  }
+  if (document.getElementById("adminTabImportExport")) {
+    document.getElementById("adminTabImportExport").addEventListener("click", function () {
+      showAdminSection("import");
+    });
+  }
 
   document.getElementById("questionAddButton").addEventListener("click", function () {
     openQuestionEditor(null);
