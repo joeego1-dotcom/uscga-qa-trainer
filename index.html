@@ -235,11 +235,17 @@
         <section id="adminQuestions" class="recent-attempts" hidden>
           <h3 id="adminQuestionsTitle">0 questions in the database</h3>
           <p id="adminQuestionsNote" class="setup-help"></p>
+          <div class="question-search-block">
+            <div class="question-search-heading">
+              <label for="questionSearch">Search</label>
+              <span class="search-help">
+                <button type="button" id="questionSearchHelpButton" class="search-help-button" aria-label="How search works" aria-expanded="false" aria-controls="questionSearchHelp">ⓘ</button>
+              </span>
+            </div>
+            <input id="questionSearch" class="filter-control" type="search" placeholder='Words, "exact phrase", question id, or image name'>
+            <span id="questionSearchHelp" class="search-help-popover" role="tooltip" hidden>Type one or more words. A question matches only if it contains every word, in any order. Put an exact phrase in double quotes, e.g. towing "alongside tow". Searches the question id, question text, answer choices, correct answer, explanation, topic, reference, and image file name, alt text, and caption. Capital letters are ignored. Type at least 2 characters.</span>
+          </div>
           <div class="filter-row question-filter-row">
-            <label class="compact-field" for="questionSearch">
-              <span>Search</span>
-              <input id="questionSearch" class="filter-control" type="search" placeholder="Id, prompt, or topic">
-            </label>
             <label class="compact-field" for="questionTopicFilter">
               <span>Topic</span>
               <select id="questionTopicFilter" class="filter-control"></select>

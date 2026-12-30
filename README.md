@@ -114,7 +114,7 @@ Active members can read active questions. Admins use **Admin → Questions** to 
 
 ## Scale to 2,500 questions
 
-Step 19 loads the full question bank and other large tables in pages of 1,000 rows, because a single Supabase select stops at 1,000. **Admin → Questions** stays empty until the admin narrows the list with at least two search characters or a filter other than All. The list then shows 50 matches at a time. CSV upload, JSON export, CSV export, the template download, and the import help now live on **Admin → Import/Export**, after **Questions**. No new migration is required.
+Step 19 loads the full question bank and other large tables in pages of 1,000 rows, because a single Supabase select stops at 1,000. **Admin → Questions** stays empty until the admin narrows the list with at least two non-space search characters, not counting quotes, or a filter other than All. The heading reads **N questions in the database** until the list is narrowed, then **X of N questions in the database match your filters**. Search is case-insensitive. Every word must appear, in any order, and text in double quotes is an exact phrase. An unclosed quote treats the rest of the input as a phrase. Search covers the question id, prompt, choice text and values, matching column items, correct answer text, explanation, topic, reference id and detail, image file name, alt text, and caption. The search field spans the filter area, and the **How search works** button explains the rules. The list then shows 50 matches at a time. CSV upload, JSON export, CSV export, the template download, and the import help now live on **Admin → Import/Export**, after **Questions**. No new migration is required.
 
 ## Answer disputes
 
