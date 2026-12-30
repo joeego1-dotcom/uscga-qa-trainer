@@ -1,6 +1,7 @@
 /* Missed-question hold for regular quizzes.
  * A question stays out of a regular quiz until, after its latest miss,
- * the member has finished at least 2 quizzes totaling at least 20 answers.
+ * the member has finished at least 2 regular quizzes totaling at least 20 answers.
+ * Practice past misses quizzes do not count toward that release.
  */
 (function (root, factory) {
   var api = factory();
@@ -22,6 +23,10 @@
       }
       return String((a && a.id) || "").localeCompare(String((b && b.id) || ""));
     });
+  }
+
+  function isReviewAttempt(attempt) {
+    return !!(attempt && attempt.filters && attempt.filters.mode === "review");
   }
 
   function answeredCount(attempt) {
@@ -58,6 +63,9 @@
       var laterQuizzes = 0;
       var laterAnswers = 0;
       for (i = lastMissIndex[id] + 1; i < sorted.length; i++) {
+        if (isReviewAttempt(sorted[i])) {
+          continue;
+        }
         laterQuizzes += 1;
         laterAnswers += answeredCount(sorted[i]);
       }

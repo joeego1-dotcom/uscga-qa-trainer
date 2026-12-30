@@ -831,7 +831,7 @@ When you are done, click the PowerShell window and press `Ctrl+C` to stop the se
 
 Stay on this branch for the Step 20 checks. Do not merge until TEST PASS. No new migration is required. The hold is computed from the per-question results already stored on saved attempts.
 
-The TEST bank has only 16 questions. Use short quizzes. After you miss a question, that question stays out of regular quizzes until you finish at least 2 later quizzes whose answered questions add up to at least 20. Two quizzes of 10 do that. Two quizzes of 5 do not.
+The TEST bank has only 16 questions. Use short quizzes. After you miss a question, that question stays out of regular quizzes until you finish at least 2 later regular quizzes whose answered questions add up to at least 20. Two regular quizzes of 10 do that. Two regular quizzes of 5 do not. **Practice past misses** quizzes do not count toward that release.
 
 In PowerShell:
 
@@ -847,7 +847,7 @@ If `python` is not recognized, use `py -m http.server 8000`. Leave that window o
 
 Sign in with an allowlisted Google account. Leave the filters on **All** unless a step says otherwise.
 
-- [ ] With no recent misses, **My progress** shows **Recently missed questions on hold: 0** and the help line **A missed question returns to regular quizzes after you finish 2 more quizzes totaling at least 20 questions.**
+- [ ] With no recent misses, **My progress** shows **Recently missed questions on hold: 0** and the help line **A missed question returns to regular quizzes after you finish 2 more regular quizzes totaling at least 20 questions. Practice past misses quizzes don't count.**
 - [ ] Set **# of Questions** to **5 questions**. Start a quiz and miss one question. Note that question.
 - [ ] Finish 2 more quizzes of 5 questions each. Those 2 quizzes contain 10 answers, so the missed question is still on hold.
 - [ ] **My progress** shows **Recently missed questions on hold: N** with N at least 1.
@@ -855,7 +855,7 @@ Sign in with an allowlisted Google account. Leave the filters on **All** unless 
 - [ ] **Practice past misses (N)** still includes the held question.
 - [ ] Finish one more quiz of 10 questions. The later quizzes now total at least 2 quizzes and 20 answers, so the question returns to regular quizzes unless it was missed again.
 - [ ] Miss that question again. It goes back on hold, even if earlier quizzes had already released it.
-- [ ] A **Practice past misses** quiz counts toward the 2 later quizzes and the 20 answers.
+- [ ] A **Practice past misses** quiz does not count toward the 2 later quizzes or the 20 answers. Two practice quizzes of 10 leave the missed question on hold. Two later regular quizzes totaling 20 answers then release it.
 - [ ] If every matching question is on hold, the Quiz tab shows the usual empty message and the hold note, and **Start quiz** stays disabled.
 - [ ] Admin Insights is unchanged.
 
@@ -863,4 +863,4 @@ When you are done, click the PowerShell window and press `Ctrl+C` to stop the se
 
 ## After TEST PASS
 
-Do not merge or enable GitHub Pages until this checklist passes. Pages stays off until the owner chooses to enable it. Production deploy steps are in the README.
+Do not merge or enable GitHub Pages until this checklist passes. Production deploy steps are in the README.

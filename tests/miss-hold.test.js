@@ -41,8 +41,12 @@ assert.deepStrictEqual(hold.heldQuestionIds([miss, quiz2, quiz3, quiz4, remiss])
 
 const reviewA = attempt("r1", "2026-01-02T00:00:00Z", 10, [], "review");
 const reviewB = attempt("r2", "2026-01-03T00:00:00Z", 10, [], "review");
+const regularA = attempt("g1", "2026-01-04T00:00:00Z", 10, []);
+const regularB = attempt("g2", "2026-01-05T00:00:00Z", 10, []);
 assert.deepStrictEqual(hold.heldQuestionIds([miss, reviewA]), ["held-q"]);
-assert.deepStrictEqual(hold.heldQuestionIds([miss, reviewA, reviewB]), []);
+assert.deepStrictEqual(hold.heldQuestionIds([miss, reviewA, reviewB]), ["held-q"]);
+assert.deepStrictEqual(hold.heldQuestionIds([miss, reviewA, reviewB, regularA]), ["held-q"]);
+assert.deepStrictEqual(hold.heldQuestionIds([miss, reviewA, reviewB, regularA, regularB]), []);
 
 const oneLong = attempt("long", "2026-01-02T00:00:00Z", 20, []);
 assert.deepStrictEqual(hold.heldQuestionIds([miss, oneLong]), ["held-q"]);
