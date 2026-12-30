@@ -22,7 +22,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score, the save status, and **Review missed**, **Review all**, and **Return to filters**. The per-question review stays hidden until **Review missed** or **Review all** is used.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
-- You can optionally limit the number of questions. The matching questions are shuffled first.
+- You can optionally limit the number of questions. Questions are picked at random from those that match your filters.
 - When a quiz finishes, the app saves one attempt and lists the last 3 attempts, with **Show more** for up to 10.
 - Active members see **My progress**. Admins also see **Member progress**.
 - Signed-in active members can open **SAR Trainer** from the Quiz tab. The trainer records those opens for the member and for admins.
@@ -115,6 +115,10 @@ Active members can read active questions. Admins use **Admin → Questions** to 
 ## Missed-question hold
 
 Step 20 keeps a recently missed question out of regular quizzes until the member has finished at least 2 later regular quizzes that together contain at least 20 answered questions. The hold uses the latest incorrect answer for that question. A new miss restarts the hold. Only regular quizzes count toward the 2 quizzes and 20 answers. A shortened regular quiz counts as one quiz with the questions that were answered. **Practice past misses** quizzes do not count toward release. **Practice past misses** still includes held questions, and its two-correct-in-a-row rule is unchanged. If the hold makes the quiz shorter than the requested length, the Quiz tab and the quiz screen say how many questions are on hold. **My progress** shows **Recently missed questions on hold: N**. Admin Insights are unchanged. No new migration is required, because the hold is computed from the per-question results already stored on saved attempts.
+
+## Shuffle answers and question order
+
+Step 22 shuffles question order for every quiz, including **All matching** and **Practice past misses**. Multiple-choice answers are shuffled for each quiz, and matching questions shuffle both columns. True/false stays **True**, **False**. Choices such as **All of the above**, **None of the above**, **Both ...**, **Neither ...**, and answers that name other options by letter stay at the end in their original order. Grading uses choice values, not screen positions. The results review uses the same shuffled question the user saw. No database change is required.
 
 ## Scale to 2,500 questions
 
@@ -230,7 +234,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 18. **Step 18:** answer disputes.
 19. **Step 19:** scale to 2,500 questions.
 20. **Step 20:** missed-question hold.
-21. **Step 21 (this change):** quiz by reference and section.
+21. **Step 21:** quiz by reference and section.
+22. **Step 22 (this change):** shuffle answers and question order.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

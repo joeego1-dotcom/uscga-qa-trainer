@@ -16,6 +16,7 @@
   <script src="js/config.js"></script>
   <script src="js/questions-csv.js"></script>
   <script src="js/miss-hold.js"></script>
+  <script src="js/choice-order.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -153,7 +154,7 @@
             </div>
           </div>
           <p id="pastMissesHelp" class="setup-help" hidden>Questions you've missed in any quiz. Each one drops off after you answer it right twice in a row.</p>
-          <p class="setup-help">If you choose a limit, matching questions are shuffled first.</p>
+          <p class="setup-help">Questions are picked at random from those that match your filters.</p>
           <p id="matchCount" class="match-count"></p>
           <p id="holdNote" class="setup-help" hidden></p>
           <p id="emptyMessage" class="empty-message" hidden></p>
@@ -524,7 +525,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 21 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>Step 22 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>
