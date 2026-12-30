@@ -125,7 +125,7 @@
                   <button type="button" id="sectionHelpButton" class="search-help-button" aria-label="How section filter works" aria-expanded="false" aria-controls="sectionHelp">ⓘ</button>
                 </span>
               </span>
-              <input id="sectionFilter" class="filter-control" type="text" placeholder="Chapter, section, or paragraph (e.g., Chapter 3, 4.B)">
+              <input id="sectionFilter" class="filter-control" type="text" placeholder="e.g., Chapter 3, 4.B">
               <span id="sectionHelp" class="search-help-popover" role="tooltip" hidden>Narrows the quiz to questions whose citation contains every word you type, in any order. Use quotes for an exact phrase, e.g. "Chapter 3". Works best with one reference selected.</span>
             </div>
 
@@ -310,6 +310,23 @@
                 <option value="Flight Examiner">Flight Examiner</option>
               </select>
             </label>
+            <div class="compact-field">
+              <span id="adminReferenceLabel">Reference</span>
+              <details id="adminReferenceDetails" class="compact-details">
+                <summary id="adminReferenceSummary" class="filter-control" aria-expanded="false" aria-controls="adminReferenceOptions">All references</summary>
+                <div id="adminReferenceOptions" class="option-list reference-option-list" aria-labelledby="adminReferenceLabel"></div>
+              </details>
+            </div>
+            <div class="compact-field section-field">
+              <span class="section-label-row">
+                <label for="adminSectionFilter">Section</label>
+                <span class="search-help">
+                  <button type="button" id="adminSectionHelpButton" class="search-help-button" aria-label="How section filter works" aria-expanded="false" aria-controls="adminSectionHelp">ⓘ</button>
+                </span>
+              </span>
+              <input id="adminSectionFilter" class="filter-control" type="text" placeholder="e.g., Chapter 3, 4.B">
+              <span id="adminSectionHelp" class="search-help-popover" role="tooltip" hidden>Narrows the quiz to questions whose citation contains every word you type, in any order. Use quotes for an exact phrase, e.g. "Chapter 3". Works best with one reference selected.</span>
+            </div>
             <button type="button" id="questionAddButton" class="restart-button">Add question</button>
           </div>
           <p id="adminQuestionsCount" class="setup-help"></p>

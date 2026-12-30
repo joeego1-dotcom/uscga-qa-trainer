@@ -234,6 +234,30 @@ main,
   text-align: left;
 }
 
+.filter-row .compact-field > span,
+.filter-row .section-label-row {
+  display: flex;
+  align-items: center;
+  min-height: 1.3em;
+  line-height: 1.3;
+}
+
+.filter-row .search-help-button {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  padding: 0;
+  font-size: 1em;
+  line-height: 1;
+}
+
+.filter-row select,
+.filter-row summary.filter-control,
+.filter-row input.filter-control {
+  height: 2.15rem;
+  min-height: 2.15rem;
+}
+
 .compact-details {
   position: relative;
   width: 100%;
@@ -261,7 +285,8 @@ main,
   box-shadow: 0 4px 12px rgba(7, 38, 60, 0.12);
 }
 
-#referenceDetails[open] .reference-option-list {
+#referenceDetails[open] .reference-option-list,
+#adminReferenceDetails[open] .reference-option-list {
   right: auto;
   width: max-content;
   min-width: 100%;
@@ -270,7 +295,24 @@ main,
   overflow: auto;
 }
 
+#adminReferenceDetails[open] .reference-option-list {
+  left: auto;
+  right: 0;
+  width: min(22rem, calc(100vw - 2rem));
+  max-width: min(22rem, calc(100vw - 2rem));
+}
+
+.reference-option-list {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.2rem;
+}
+
 .reference-option-list label {
+  display: flex;
+  width: 100%;
   white-space: normal;
 }
 
@@ -283,8 +325,12 @@ main,
 }
 
 .reference-group-heading {
-  margin: 0.45rem 0 0.15rem;
+  display: block;
+  width: 100%;
+  margin: 0.55rem 0 0.2rem;
+  font-size: 0.85rem;
   font-weight: 700;
+  line-height: 1.3;
   color: var(--navy-dark);
 }
 
@@ -299,7 +345,7 @@ main,
 .section-label-row {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
 }
 
 .section-field .search-help-popover {
