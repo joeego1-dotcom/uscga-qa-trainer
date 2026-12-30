@@ -8,7 +8,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 
 ## What the current site includes
 
-- `index.html`, `css/app.css`, `js/config.js`, and `js/app.js` render sign-in, the setup screen, and the quiz.
+- `index.html`, `css/app.css`, `js/config.js`, and `js/app.js` render sign-in, the setup screen, and the quiz. `js/back-to-top.js` adds the floating **Back to top** button on every page.
 - Google sign-in uses Supabase Auth. After sign-in, the page shows the display name or role and a **Sign out** button.
 - After sign-in, the app reads the user's own `members` row. An active member can open quizzes. A signed-in non-member stays on an access-request screen. An inactive member sees a refusal and is told to contact an admin.
 - Access requests use the verified Google email from the signed-in session. An admin can approve or deny pending requests on the setup screen. Qualification choices are Crew, Coxswain, Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, and Flight Examiner.
@@ -119,6 +119,10 @@ Step 20 keeps a recently missed question out of regular quizzes until the member
 ## Shuffle answers and question order
 
 Step 22 shuffles question order for every quiz, including **All matching** and **Practice past misses**. Multiple-choice answers are shuffled for each quiz, and matching questions shuffle both columns. True/false stays **True**, **False**. Choices such as **All of the above**, **None of the above**, **Both ...**, **Neither ...**, and answers that name other options by letter stay at the end in their original order. Grading uses choice values, not screen positions. The results review uses the same shuffled question the user saw. No database change is required.
+
+## Footer text and Back to top button
+
+Step 23 replaces the prototype footer with **USCG Auxiliary Q&A Training Aid by Joe Ego. Quiz questions load from the database after sign-in. Privacy**. The **Privacy** link still opens `privacy.html`. `privacy.html` also has **Back to the Q&A Training Aid** near the top, linking to `index.html`. Every page also has a floating **Back to top** button. The button appears only after the page can scroll and the reader has scrolled down. It smooth-scrolls to the top, stays usable by keyboard and on phones, and hides while the image viewer is open. Extra space at the bottom of the page keeps the button from covering the footer, quiz buttons, results buttons, or **Show 50 more matching questions**. No database change is required.
 
 ## Scale to 2,500 questions
 
@@ -235,7 +239,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 19. **Step 19:** scale to 2,500 questions.
 20. **Step 20:** missed-question hold.
 21. **Step 21:** quiz by reference and section.
-22. **Step 22 (this change):** shuffle answers and question order.
+22. **Step 22:** shuffle answers and question order.
+23. **Step 23 (this change):** footer text and Back to top button.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
