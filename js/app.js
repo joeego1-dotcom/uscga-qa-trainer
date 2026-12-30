@@ -88,7 +88,11 @@
   var panelAdminEl = document.getElementById("panelAdmin");
   var attemptsMoreButton = document.getElementById("attemptsMoreButton");
   var topicSelect = document.getElementById("topicSelect");
-  var referenceSelect = document.getElementById("referenceSelect");
+  var referenceDetailsEl = document.getElementById("referenceDetails");
+  var referenceSummaryEl = document.getElementById("referenceSummary");
+  var referenceOptionsEl = document.getElementById("referenceOptions");
+  var sectionFilterEl = document.getElementById("sectionFilter");
+  var REFERENCE_GROUP_ORDER = ["Auxiliary", "Coast Guard", "FAA", "NMC", "Other", "Example"];
   var limitSelect = document.getElementById("limitSelect");
   var matchCountEl = document.getElementById("matchCount");
   var emptyMessageEl = document.getElementById("emptyMessage");
@@ -326,25 +330,126 @@
   }
 
   function usedReferenceOptions(questions) {
-    var seen = {};
+    var counts = {};
     var options = [];
-    var hasUnassigned = false;
+    var unassignedCount = 0;
     var i;
     for (i = 0; i < questions.length; i++) {
       var refId = questionReferenceId(questions[i]);
       if (refId === UNASSIGNED_REFERENCE) {
-        hasUnassigned = true;
+        unassignedCount += 1;
         continue;
       }
-      if (!seen[refId]) {
-        seen[refId] = true;
-        options.push(findReference(refId));
-      }
+      counts[refId] = (counts[refId] || 0) + 1;
     }
+    Object.keys(counts).forEach(function (refId) {
+      var ref = findReference(refId);
+      if (ref) {
+        options.push({
+          id: ref.id,
+          title: ref.title || ref.id,
+          group: ref.group || "Other",
+          count: counts[refId]
+        });
+      }
+    });
     options.sort(function (a, b) {
+      var groupDiff = referenceGroupRank(a.group) - referenceGroupRank(b.group);
+      if (groupDiff !== 0) {
+        return groupDiff;
+      }
       return String(a.title || a.id).localeCompare(String(b.title || b.id));
     });
-    return { options: options, hasUnassigned: hasUnassigned };
+    return { options: options, unassignedCount: unassignedCount };
+  }
+
+  function referenceGroupRank(group) {
+    var index = REFERENCE_GROUP_ORDER.indexOf(group);
+    return index === -1 ? REFERENCE_GROUP_ORDER.length : index;
+  }
+
+  function selectedReferences() {
+    if (!referenceOptionsEl) {
+      return [];
+    }
+    var boxes = referenceOptionsEl.querySelectorAll('input[name="reference"]:checked');
+    var values = [];
+    var i;
+    for (i = 0; i < boxes.length; i++) {
+      values.push(boxes[i].value);
+    }
+    return values;
+  }
+
+  function updateReferenceSummary() {
+    var selected = selectedReferences();
+    if (!referenceSummaryEl) {
+      return;
+    }
+    if (!selected.length) {
+      referenceSummaryEl.textContent = "All references";
+      return;
+    }
+    if (selected.length === 1) {
+      var only = selected[0];
+      if (only === UNASSIGNED_REFERENCE) {
+        referenceSummaryEl.textContent = "Unassigned";
+        return;
+      }
+      var ref = findReference(only);
+      referenceSummaryEl.textContent = ref ? (ref.title || ref.id) : only;
+      return;
+    }
+    referenceSummaryEl.textContent = selected.length + " references";
+  }
+
+  function sectionFilterText() {
+    return sectionFilterEl ? String(sectionFilterEl.value || "") : "";
+  }
+
+  function questionMatchesSection(question, sectionText) {
+    var parsed = parseQuestionSearch(sectionText);
+    var haystack = String((question && question.referenceDetail) || "").toLowerCase();
+    var i;
+    if (!parsed.terms.length && !parsed.phrases.length) {
+      return true;
+    }
+    for (i = 0; i < parsed.terms.length; i++) {
+      if (haystack.indexOf(parsed.terms[i]) === -1) {
+        return false;
+      }
+    }
+    for (i = 0; i < parsed.phrases.length; i++) {
+      if (haystack.indexOf(parsed.phrases[i]) === -1) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function savedReferenceIds(filters) {
+    var data = filters || {};
+    if (Array.isArray(data.references)) {
+      return data.references.slice();
+    }
+    if (data.reference && data.reference !== "All") {
+      return [data.reference];
+    }
+    return [];
+  }
+
+  function formatSavedReferences(filters) {
+    var ids = savedReferenceIds(filters);
+    if (!ids.length) {
+      return "All";
+    }
+    return ids.map(function (id) {
+      if (id === UNASSIGNED_REFERENCE) {
+        return "Unassigned";
+      }
+      var ref = findReference(id);
+      return ref ? (ref.title || ref.id) : id;
+    }).join(", ");
   }
 
   function formatQuestionReference(question) {
@@ -405,7 +510,9 @@
     qualificationSelect.innerHTML = "";
     difficultyOptionsEl.innerHTML = "";
     topicSelect.innerHTML = "";
-    referenceSelect.innerHTML = "";
+    if (referenceOptionsEl) {
+      referenceOptionsEl.innerHTML = "";
+    }
 
     addOption(qualificationSelect, "All", "All");
     collectQualifications(questions).forEach(function (qualification) {
@@ -422,14 +529,34 @@
       addOption(topicSelect, topic, topic);
     });
 
-    addOption(referenceSelect, "All", "All references");
     var used = usedReferenceOptions(questions);
+    var currentGroup = "";
     used.options.forEach(function (ref) {
-      addOption(referenceSelect, ref.id, ref.title || ref.id);
+      if (ref.group !== currentGroup) {
+        currentGroup = ref.group;
+        var heading = document.createElement("p");
+        heading.className = "reference-group-heading";
+        heading.textContent = currentGroup;
+        referenceOptionsEl.appendChild(heading);
+      }
+      addCheckbox(
+        referenceOptionsEl,
+        "reference",
+        ref.id,
+        (ref.title || ref.id) + " (" + ref.count + ")",
+        false
+      );
     });
-    if (used.hasUnassigned) {
-      addOption(referenceSelect, UNASSIGNED_REFERENCE, "Unassigned");
+    if (used.unassignedCount) {
+      addCheckbox(
+        referenceOptionsEl,
+        "reference",
+        UNASSIGNED_REFERENCE,
+        "Unassigned (" + used.unassignedCount + ")",
+        false
+      );
     }
+    updateReferenceSummary();
   }
 
   function selectedQualification() {
@@ -445,25 +572,27 @@
     return values;
   }
 
-  function questionMatches(question, qualification, difficulties, topic, referenceId) {
+  function questionMatches(question, qualification, difficulties, topic, referenceIds, sectionText) {
     var quals = question.qualifications || [];
     var qualificationOk = qualification === "All" || quals.indexOf(qualification) !== -1;
     var difficultyOk = difficulties.indexOf(question.difficulty) !== -1;
     var topicOk = topic === "All" || question.topic === topic;
-    var referenceOk = referenceId === "All" || questionReferenceId(question) === referenceId;
-    return qualificationOk && difficultyOk && topicOk && referenceOk;
+    var referenceOk = !referenceIds.length || referenceIds.indexOf(questionReferenceId(question)) !== -1;
+    var sectionOk = questionMatchesSection(question, sectionText);
+    return qualificationOk && difficultyOk && topicOk && referenceOk && sectionOk;
   }
 
   function matchingQuestions() {
     var qualification = selectedQualification();
     var difficulties = selectedDifficulties();
     var topic = topicSelect.value || "All";
-    var referenceId = referenceSelect.value || "All";
+    var referenceIds = selectedReferences();
+    var sectionText = sectionFilterText();
     var matches = [];
     var questions = bank.questions || [];
 
     for (var i = 0; i < questions.length; i++) {
-      if (questionMatches(questions[i], qualification, difficulties, topic, referenceId)) {
+      if (questionMatches(questions[i], qualification, difficulties, topic, referenceIds, sectionText)) {
         matches.push(questions[i]);
       }
     }
@@ -1848,7 +1977,9 @@
       qualification: selectedQualification(),
       difficulty: selectedDifficulties(),
       topic: topicSelect.value || "All",
-      reference: referenceSelect.value || "All",
+      reference: selectedReferences().length === 1 ? selectedReferences()[0] : (selectedReferences().length ? selectedReferences() : "All"),
+      references: selectedReferences(),
+      section: sectionFilterText().trim(),
       limit: limitSelect.value || "all"
     };
   }
@@ -1873,8 +2004,9 @@
     var difficulty = Array.isArray(data.difficulty) ? data.difficulty.join(", ") : (data.difficulty || "all");
     var limit = data.limit && data.limit !== "all" ? data.limit : "all";
     var mode = data.mode === "review" ? "review · " : "";
+    var section = data.section ? " · " + data.section : "";
     return mode + (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") +
-      " · " + (data.reference || "All") + " · limit " + limit;
+      " · " + formatSavedReferences(data) + section + " · limit " + limit;
   }
 
   function buildAttemptPayload(result) {
@@ -3250,8 +3382,14 @@
 
   filterForm.addEventListener("change", function () {
     updateDifficultySummary();
+    updateReferenceSummary();
     updateMatchSummary();
   });
+  if (sectionFilterEl) {
+    sectionFilterEl.addEventListener("input", function () {
+      updateMatchSummary();
+    });
+  }
 
   function watchCustomDropdown(details) {
     function syncOpenState() {
@@ -3270,6 +3408,9 @@
   }
 
   watchCustomDropdown(difficultyDetailsEl);
+  if (referenceDetailsEl) {
+    watchCustomDropdown(referenceDetailsEl);
+  }
 
   document.addEventListener("pointerdown", function (event) {
     var list = customDropdowns();
@@ -4099,8 +4240,27 @@
     var select = document.getElementById("questionReference");
     select.innerHTML = "";
     addOption(select, "", "No reference");
-    referenceLibrary.forEach(function (ref) {
-      addOption(select, ref.id, ref.title || ref.id);
+    var grouped = referenceLibrary.slice().sort(function (a, b) {
+      var groupDiff = referenceGroupRank(a.group || "Other") - referenceGroupRank(b.group || "Other");
+      if (groupDiff !== 0) {
+        return groupDiff;
+      }
+      return String(a.title || a.id).localeCompare(String(b.title || b.id));
+    });
+    var currentGroup = "";
+    var optgroup = null;
+    grouped.forEach(function (ref) {
+      var group = ref.group || "Other";
+      if (group !== currentGroup) {
+        currentGroup = group;
+        optgroup = document.createElement("optgroup");
+        optgroup.label = group;
+        select.appendChild(optgroup);
+      }
+      var option = document.createElement("option");
+      option.value = ref.id;
+      option.textContent = ref.title || ref.id;
+      optgroup.appendChild(option);
     });
   }
 
@@ -5014,6 +5174,92 @@
     var button = document.getElementById("questionSearchHelpButton");
     var popover = document.getElementById("questionSearchHelp");
     var helpWrap = button.parentNode;
+    var pinned = false;
+    var hovered = false;
+    var focused = false;
+    var forceClosed = false;
+    var ignoreFocusOpen = false;
+    if (!button || !popover || !helpWrap) {
+      return;
+    }
+    function placePopover() {
+      popover.classList.remove("search-help-popover-above");
+      if (popover.hidden) {
+        return;
+      }
+      if (popover.getBoundingClientRect().bottom > window.innerHeight - 8) {
+        popover.classList.add("search-help-popover-above");
+      }
+    }
+    function sync() {
+      var open = !forceClosed && (pinned || hovered || focused);
+      popover.hidden = !open;
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+      placePopover();
+    }
+    function closeHelp() {
+      pinned = false;
+      hovered = false;
+      focused = false;
+      forceClosed = true;
+      sync();
+    }
+    button.addEventListener("mouseenter", function () {
+      hovered = true;
+      forceClosed = false;
+      sync();
+    });
+    helpWrap.addEventListener("mouseleave", function () {
+      hovered = false;
+      if (!pinned) {
+        forceClosed = false;
+      }
+      sync();
+    });
+    button.addEventListener("focus", function () {
+      focused = true;
+      if (!ignoreFocusOpen) {
+        forceClosed = false;
+      }
+      ignoreFocusOpen = false;
+      sync();
+    });
+    button.addEventListener("blur", function () {
+      focused = false;
+      if (!pinned) {
+        forceClosed = false;
+      }
+      sync();
+    });
+    button.addEventListener("click", function (event) {
+      event.preventDefault();
+      if (pinned) {
+        pinned = false;
+        forceClosed = true;
+      } else {
+        pinned = true;
+        forceClosed = false;
+      }
+      sync();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !popover.hidden) {
+        closeHelp();
+        ignoreFocusOpen = true;
+        button.focus();
+      }
+    });
+    document.addEventListener("click", function (event) {
+      if (button.contains(event.target) || popover.contains(event.target)) {
+        return;
+      }
+      closeHelp();
+    });
+  })();
+  (function bindSectionHelp() {
+    var button = document.getElementById("sectionHelpButton");
+    var popover = document.getElementById("sectionHelp");
+    var helpWrap = button && button.parentNode;
     var pinned = false;
     var hovered = false;
     var focused = false;

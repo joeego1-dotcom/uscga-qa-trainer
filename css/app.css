@@ -261,6 +261,57 @@ main,
   box-shadow: 0 4px 12px rgba(7, 38, 60, 0.12);
 }
 
+#referenceDetails[open] .reference-option-list {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(28rem, calc(100vw - 2rem));
+  max-height: 18rem;
+  overflow: auto;
+}
+
+.reference-option-list label {
+  white-space: normal;
+}
+
+.filter-row > .section-field {
+  flex: 1 1 16rem;
+}
+
+.filter-row > .compact-field:has(#limitSelect) {
+  flex: 0 1 10rem;
+}
+
+.reference-group-heading {
+  margin: 0.45rem 0 0.15rem;
+  font-weight: 700;
+  color: var(--navy-dark);
+}
+
+.reference-group-heading:first-child {
+  margin-top: 0;
+}
+
+.section-field {
+  position: relative;
+}
+
+.section-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.section-field .search-help-popover {
+  left: auto;
+  right: 0;
+  width: min(22rem, calc(100vw - 2rem));
+}
+
+.section-field > .search-help-popover[hidden] {
+  display: none;
+}
+
 .filter-row .restart-button {
   margin: 0;
   align-self: end;

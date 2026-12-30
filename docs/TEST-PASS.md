@@ -1,4 +1,4 @@
-# TEST PASS — Step 20 Missed-question hold
+# TEST PASS — Step 21 Quiz by reference and section
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -858,6 +858,38 @@ Sign in with an allowlisted Google account. Leave the filters on **All** unless 
 - [ ] A **Practice past misses** quiz does not count toward the 2 later quizzes or the 20 answers. Two practice quizzes of 10 leave the missed question on hold. Two later regular quizzes totaling 20 answers then release it.
 - [ ] If every matching question is on hold, the Quiz tab shows the usual empty message and the hold note, and **Start quiz** stays disabled.
 - [ ] Admin Insights is unchanged.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 21 — quiz by reference and section
+
+Stay on this branch for the Step 21 checks. Do not merge until TEST PASS. No new migration is required. The TEST bank still has 16 sample questions, and those questions use the three **Example** references. After the real seed bank is imported, the Reference list will show the real documents and their question counts.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/reference-section-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with an allowlisted Google account. Leave the other filters on **All** unless a step says otherwise.
+
+- [ ] The Quiz tab **Reference** control is a checkbox dropdown like **Difficulty**, and it opens in the same direction.
+- [ ] With no reference checked, the summary reads **All references** and the page says **16 questions match these filters.**
+- [ ] Opening **Reference** shows an **Example** group with **Example: Aircrew Guide (2)**, **Example: Boat Crew Handbook (8)**, and **Example: Navigation Rules (6)**.
+- [ ] Checking one reference shows that title in the summary and updates the match count. Checking a second reference changes the summary to **2 references** and includes questions from either reference.
+- [ ] **Section** sits after **Reference**. The placeholder is **Chapter, section, or paragraph (e.g., Chapter 3, 4.B)**.
+- [ ] The Section info button shows: **Narrows the quiz to questions whose citation contains every word you type, in any order. Use quotes for an exact phrase, e.g. "Chapter 3". Works best with one reference selected.**
+- [ ] Typing in **Section** updates the match count immediately. **Chapter 1** matches citations that contain both words, in any order. **"Chapter 1"** matches that exact phrase. Capital letters are ignored.
+- [ ] An empty **Section** box does not change the match count.
+- [ ] A finished quiz saves the selected references and section text. Older attempts that stored one reference still show in recent attempts.
+- [ ] **Admin → Questions → Add question** lists the new references grouped as Auxiliary, Coast Guard, FAA, NMC, Other, and Example.
+- [ ] The filter row wraps and stays usable from 360px to 1400px.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

@@ -14,10 +14,10 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - Access requests use the verified Google email from the signed-in session. An admin can approve or deny pending requests on the setup screen. Qualification choices are Crew, Coxswain, Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, and Flight Examiner.
 - After migration `0003`, the Before User Created hook always allows sign-up so the existing dashboard hook config does not break. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 - After migration `0005`, quiz questions live in `public.questions`. Active members can read active questions. Admins can add, edit, retire, and restore questions. `questions/sample.json` stays in the repo as a public example and backup.
-- Before the quiz starts, you can filter by qualification, difficulty, topic, and reference. The option lists come from the loaded questions and `references/references.json`.
+- Before the quiz starts, you can filter by qualification, difficulty, topic, reference, and section. The option lists come from the loaded questions and `references/references.json`.
 - The signed-in setup screen uses **Quiz**, **My progress**, and, for admins, **Admin** tabs.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching. Migration `0005` seeds those same questions into Supabase.
-- `references/references.json` holds the approved reference library. Sample titles are prefixed **Example:**.
+- `references/references.json` holds the approved reference library, grouped as Auxiliary, Coast Guard, FAA, NMC, Other, and Example. Sample titles are prefixed **Example:**.
 - `templates/questions-template.csv` is the starter sheet for Admin CSV upload. Lists use `|`.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score, the save status, and **Review missed**, **Review all**, and **Return to filters**. The per-question review stays hidden until **Review missed** or **Review all** is used.
@@ -153,6 +153,10 @@ In **Admin → Questions**, an admin can:
 
 The JSON export uses the sample-bank question shape plus an `active` flag. CSV updates keep the current active or retired status, because the template has no `active` column.
 
+## Quiz by reference and section
+
+Step 21 replaces the reference library with the grouped document list and turns the Quiz tab **Reference** filter into a multi-select like **Difficulty**. The list shows only references used by loaded active questions, grouped, with each question count. **Section** narrows the quiz to questions whose `referenceDetail` contains every typed word, in any order, or an exact phrase in double quotes. Saved attempts store the selected reference list and section text, and older attempts that stored one reference id still display. The Admin question editor lists the new references in the same groups. No database change is required.
+
 ## Reference filter
 
 Step 10 adds a Reference dropdown. Questions point at `references/references.json` with `referenceId`. The review screen shows the reference title and optional detail. No database change is required.
@@ -225,7 +229,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 17. **Step 17:** aviation qualifications.
 18. **Step 18:** answer disputes.
 19. **Step 19:** scale to 2,500 questions.
-20. **Step 20 (this change):** missed-question hold.
+20. **Step 20:** missed-question hold.
+21. **Step 21 (this change):** quiz by reference and section.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
