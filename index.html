@@ -15,6 +15,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/questions-csv.js"></script>
+  <script src="js/miss-hold.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -140,6 +141,7 @@
           <p id="pastMissesHelp" class="setup-help" hidden>Questions you've missed in any quiz. Each one drops off after you answer it right twice in a row.</p>
           <p class="setup-help">If you choose a limit, matching questions are shuffled first.</p>
           <p id="matchCount" class="match-count"></p>
+          <p id="holdNote" class="setup-help" hidden></p>
           <p id="emptyMessage" class="empty-message" hidden></p>
         </form>
       </div>
@@ -151,6 +153,8 @@
           <div id="myProgressBody"></div>
           <p id="myLinkClicks" class="setup-help"></p>
           <p id="myMissedCount" class="setup-help"></p>
+          <p id="myHoldCount" class="setup-help"></p>
+          <p id="myHoldHelp" class="setup-help">A missed question returns to regular quizzes after you finish 2 more quizzes totaling at least 20 questions.</p>
         </section>
 
         <section id="recentAttempts" class="recent-attempts">
@@ -463,6 +467,7 @@
       </div>
     </section>
 
+    <p id="quizHoldNote" class="setup-help" hidden></p>
     <div id="surveyContainer" hidden></div>
 
     <section id="results" class="results" hidden>
@@ -488,7 +493,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 19 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>Step 20 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>

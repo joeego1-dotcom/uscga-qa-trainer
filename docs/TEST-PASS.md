@@ -1,4 +1,4 @@
-# TEST PASS — Step 19 Scale to 2,500 questions
+# TEST PASS — Step 20 Missed-question hold
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -824,6 +824,40 @@ Sign in with an admin account. Open **Admin**, then **Questions**.
 ### Earlier checks still pass
 
 - [ ] Answer disputes, aviation qualifications, Insights, quiz filters, and the TEST badge still pass on localhost.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 20 — missed-question hold
+
+Stay on this branch for the Step 20 checks. Do not merge until TEST PASS. No new migration is required. The hold is computed from the per-question results already stored on saved attempts.
+
+The TEST bank has only 16 questions. Use short quizzes. After you miss a question, that question stays out of regular quizzes until you finish at least 2 later quizzes whose answered questions add up to at least 20. Two quizzes of 10 do that. Two quizzes of 5 do not.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/miss-hold-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with an allowlisted Google account. Leave the filters on **All** unless a step says otherwise.
+
+- [ ] With no recent misses, **My progress** shows **Recently missed questions on hold: 0** and the help line **A missed question returns to regular quizzes after you finish 2 more quizzes totaling at least 20 questions.**
+- [ ] Set **# of Questions** to **5 questions**. Start a quiz and miss one question. Note that question.
+- [ ] Finish 2 more quizzes of 5 questions each. Those 2 quizzes contain 10 answers, so the missed question is still on hold.
+- [ ] **My progress** shows **Recently missed questions on hold: N** with N at least 1.
+- [ ] Set **# of Questions** to **All matching**. The Quiz tab says the recently missed questions are on hold and gives the shorter quiz length. **Start quiz** builds that shorter quiz, and the same note appears on the quiz screen.
+- [ ] **Practice past misses (N)** still includes the held question.
+- [ ] Finish one more quiz of 10 questions. The later quizzes now total at least 2 quizzes and 20 answers, so the question returns to regular quizzes unless it was missed again.
+- [ ] Miss that question again. It goes back on hold, even if earlier quizzes had already released it.
+- [ ] A **Practice past misses** quiz counts toward the 2 later quizzes and the 20 answers.
+- [ ] If every matching question is on hold, the Quiz tab shows the usual empty message and the hold note, and **Start quiz** stays disabled.
+- [ ] Admin Insights is unchanged.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
