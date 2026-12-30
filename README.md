@@ -112,6 +112,10 @@ Step 11 stores quiz questions in `public.questions`. Run `supabase/migrations/00
 
 Active members can read active questions. Admins use **Admin → Questions** to search, add, edit, preview, retire, and restore questions. There is no hard delete. If the questions query fails, the Quiz tab shows an error and does not fall back to `questions/sample.json`.
 
+## Missed-question hold
+
+Step 20 keeps a recently missed question out of regular quizzes until the member has finished at least 2 later regular quizzes that together contain at least 20 answered questions. The hold uses the latest incorrect answer for that question. A new miss restarts the hold. Only regular quizzes count toward the 2 quizzes and 20 answers. A shortened regular quiz counts as one quiz with the questions that were answered. **Practice past misses** quizzes do not count toward release. **Practice past misses** still includes held questions, and its two-correct-in-a-row rule is unchanged. If the hold makes the quiz shorter than the requested length, the Quiz tab and the quiz screen say how many questions are on hold. **My progress** shows **Recently missed questions on hold: N**. Admin Insights are unchanged. No new migration is required, because the hold is computed from the per-question results already stored on saved attempts.
+
 ## Scale to 2,500 questions
 
 Step 19 loads the full question bank and other large tables in pages of 1,000 rows, because a single Supabase select stops at 1,000. **Admin → Questions** stays empty until the admin narrows the list with at least two non-space search characters, not counting quotes, or a filter other than All. The heading reads **N questions in the database** until the list is narrowed, then **X of N questions in the database match your filters**. Search is case-insensitive. Every word must appear, in any order, and text in double quotes is an exact phrase. An unclosed quote treats the rest of the input as a phrase. Search covers the question id, prompt, choice text and values, matching column items, correct answer text, explanation, topic, reference id and detail, image file name, alt text, and caption. The search field spans the filter area, and the **How search works** button explains the rules. The list then shows 50 matches at a time. CSV upload, JSON export, CSV export, the template download, and the import help now live on **Admin → Import/Export**, after **Questions**. No new migration is required.
@@ -220,7 +224,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 16. **Step 16:** admin insights.
 17. **Step 17:** aviation qualifications.
 18. **Step 18:** answer disputes.
-19. **Step 19 (this change):** scale to 2,500 questions.
+19. **Step 19:** scale to 2,500 questions.
+20. **Step 20 (this change):** missed-question hold.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

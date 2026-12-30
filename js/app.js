@@ -55,6 +55,10 @@
   var activeFilters = null;
   var currentSurvey = null;
   var missedQuestionIds = [];
+  var heldQuestionIds = [];
+  var holdNoteEl = document.getElementById("holdNote");
+  var quizHoldNoteEl = document.getElementById("quizHoldNote");
+  var myHoldCountEl = document.getElementById("myHoldCount");
   var reviewMissedButton = document.getElementById("reviewMissedButton");
   var pastMissesHelpEl = document.getElementById("pastMissesHelp");
   var myMissedCountEl = document.getElementById("myMissedCount");
@@ -489,9 +493,62 @@
     return shuffle(questions).slice(0, limit);
   }
 
+  function heldIdLookup() {
+    var lookup = {};
+    var i;
+    for (i = 0; i < heldQuestionIds.length; i++) {
+      lookup[heldQuestionIds[i]] = true;
+    }
+    return lookup;
+  }
+
+  function availableMatchingQuestions() {
+    var lookup = heldIdLookup();
+    return matchingQuestions().filter(function (question) {
+      return !lookup[question.id];
+    });
+  }
+
+  function plannedQuizLength(availableCount) {
+    var limitValue = limitSelect.value;
+    var limit;
+    if (limitValue === "all") {
+      return availableCount;
+    }
+    limit = parseInt(limitValue, 10);
+    if (!limit || availableCount <= limit) {
+      return availableCount;
+    }
+    return limit;
+  }
+
+  function holdNoteText(heldCount, quizLength) {
+    var heldNoun = heldCount === 1 ? "question is" : "questions are";
+    var quizNoun = quizLength === 1 ? "question" : "questions";
+    return heldCount + " recently missed " + heldNoun + " on hold, so this quiz has " +
+      quizLength + " " + quizNoun + ".";
+  }
+
+  function setHoldNote(message) {
+    if (!holdNoteEl) {
+      return;
+    }
+    holdNoteEl.hidden = !message;
+    holdNoteEl.textContent = message || "";
+  }
+
+  function setQuizHoldNote(message) {
+    if (!quizHoldNoteEl) {
+      return;
+    }
+    quizHoldNoteEl.hidden = !message;
+    quizHoldNoteEl.textContent = message || "";
+  }
+
   function updateMatchSummary() {
     if (questionsLoadError) {
       matchCountEl.textContent = "0 questions match these filters.";
+      setHoldNote("");
       emptyMessageEl.hidden = false;
       emptyMessageEl.textContent = questionsLoadError;
       startButton.disabled = true;
@@ -499,10 +556,14 @@
     }
     var difficulties = selectedDifficulties();
     var matches = matchingQuestions();
+    var available = availableMatchingQuestions();
     var count = matches.length;
+    var heldInPool = count - available.length;
+    var quizLength = plannedQuizLength(available.length);
 
     if (difficulties.length === 0) {
       matchCountEl.textContent = "0 questions match these filters.";
+      setHoldNote("");
       emptyMessageEl.hidden = false;
       emptyMessageEl.textContent =
         "Select at least one difficulty level. Then choose filters that match at least one sample question.";
@@ -514,6 +575,13 @@
       count + (count === 1 ? " question matches" : " questions match") + " these filters.";
 
     if (count === 0) {
+      setHoldNote("");
+      emptyMessageEl.hidden = false;
+      emptyMessageEl.textContent =
+        "No sample questions match those filters. Try All qualifications, another difficulty, All topics, or All references.";
+      startButton.disabled = true;
+    } else if (available.length === 0) {
+      setHoldNote(holdNoteText(heldInPool, 0));
       emptyMessageEl.hidden = false;
       emptyMessageEl.textContent =
         "No sample questions match those filters. Try All qualifications, another difficulty, All topics, or All references.";
@@ -522,6 +590,11 @@
       emptyMessageEl.hidden = true;
       emptyMessageEl.textContent = "";
       startButton.disabled = false;
+      if (heldInPool > 0 && quizLength < plannedQuizLength(count)) {
+        setHoldNote(holdNoteText(heldInPool, quizLength));
+      } else {
+        setHoldNote("");
+      }
     }
   }
 
@@ -556,6 +629,9 @@
     currentUser = null;
     currentMember = null;
     missedQuestionIds = [];
+    heldQuestionIds = [];
+    setHoldNote("");
+    setQuizHoldNote("");
     renderMissedControls();
     allowlistChecking = false;
     hideQuizScreens();
@@ -610,6 +686,7 @@
     accessGateEl.hidden = true;
     disposeSurvey();
     setupEl.hidden = false;
+    setQuizHoldNote("");
     updateMatchSummary();
     renderExternalTrainerLinks();
     loadRecentAttempts();
@@ -2323,6 +2400,10 @@
         var own = attempts;
         if (authStubRequested()) {
           renderMyProgress(own, "Stub progress uses attempts saved in this browser tab only.");
+          missedQuestionIds = missedIdsFromAttempts(own);
+          heldQuestionIds = heldIdsFromAttempts(own);
+          renderMissedControls();
+          updateMatchSummary();
           return;
         }
         var email = currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : "";
@@ -2335,7 +2416,9 @@
         }
         renderMyProgress(filtered, "");
         missedQuestionIds = missedIdsFromAttempts(filtered);
+        heldQuestionIds = heldIdsFromAttempts(filtered);
         renderMissedControls();
+        updateMatchSummary();
       })
       .catch(function () {
         renderMyProgress([], "Could not load progress.");
@@ -2665,12 +2748,18 @@
       return;
     }
     var matches = matchingQuestions();
-    if (matches.length === 0) {
+    var available = availableMatchingQuestions();
+    if (available.length === 0) {
       updateMatchSummary();
       return;
     }
 
-    activeQuestions = applyLimit(matches);
+    activeQuestions = applyLimit(available);
+    if (activeQuestions.length < plannedQuizLength(matches.length)) {
+      setQuizHoldNote(holdNoteText(matches.length - available.length, activeQuestions.length));
+    } else {
+      setQuizHoldNote("");
+    }
     activeFilters = currentFilterSnapshot();
     quizStartedAt = new Date().toISOString();
     resultsEl.hidden = true;
@@ -2743,6 +2832,13 @@
     });
   }
 
+  function heldIdsFromAttempts(attempts) {
+    var ids = window.UscgaMissHold ? window.UscgaMissHold.heldQuestionIds(attempts) : [];
+    return ids.filter(function (id) {
+      return !!activeQuestionById(id);
+    });
+  }
+
   function renderMissedControls() {
     var count = missedQuestionIds.length;
     var showPractice = !!(currentUser && isActiveMember(currentMember));
@@ -2756,6 +2852,9 @@
     if (myMissedCountEl) {
       myMissedCountEl.textContent = "Past misses to practice: " + count;
     }
+    if (myHoldCountEl) {
+      myHoldCountEl.textContent = "Recently missed questions on hold: " + heldQuestionIds.length;
+    }
   }
 
   function loadMissedPool() {
@@ -2765,12 +2864,17 @@
       return Promise.resolve([]);
     }
     return readProgressAttempts().then(function (attempts) {
-      missedQuestionIds = missedIdsFromAttempts(ownAttempts(attempts));
+      var own = ownAttempts(attempts);
+      missedQuestionIds = missedIdsFromAttempts(own);
+      heldQuestionIds = heldIdsFromAttempts(own);
       renderMissedControls();
+      updateMatchSummary();
       return missedQuestionIds;
     }).catch(function () {
       missedQuestionIds = [];
+      heldQuestionIds = [];
       renderMissedControls();
+      updateMatchSummary();
       return [];
     });
   }
@@ -2788,6 +2892,7 @@
     activeQuestions = questions;
     activeFilters = currentFilterSnapshot();
     activeFilters.mode = "review";
+    setQuizHoldNote("");
     activeFilters.limit = "all";
     quizStartedAt = new Date().toISOString();
     resultsEl.hidden = true;
