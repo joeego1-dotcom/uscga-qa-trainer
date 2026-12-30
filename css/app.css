@@ -647,6 +647,8 @@ main,
 .setup .question-editor textarea {
   box-sizing: border-box;
   min-height: 2.15rem;
+  margin: 0;
+  max-width: none;
   padding: 0.4rem 0.5rem;
   border: 1px solid #5c6b7a;
   border-radius: 4px;
