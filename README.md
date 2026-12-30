@@ -122,7 +122,7 @@ Step 22 shuffles question order for every quiz, including **All matching** and *
 
 ## Footer text and Back to top button
 
-Step 23 replaces the prototype footer with **USCG Auxiliary Q&A Training Tool by Joe Ego. Quiz questions load from Supabase after sign-in. Privacy**. The **Privacy** link still opens `privacy.html`. Every page also has a floating **Back to top** button. The button appears only after the page can scroll and the reader has scrolled down. It smooth-scrolls to the top, stays usable by keyboard and on phones, and hides while the image viewer is open. Extra space at the bottom of the page keeps the button from covering the footer, quiz buttons, results buttons, or **Show 50 more matching questions**. No database change is required.
+Step 23 replaces the prototype footer with **USCG Auxiliary Q&A Training Aid by Joe Ego. Quiz questions load from the database after sign-in. Privacy**. The **Privacy** link still opens `privacy.html`. `privacy.html` also has **Back to the Q&A Training Aid** near the top, linking to `index.html`. Every page also has a floating **Back to top** button. The button appears only after the page can scroll and the reader has scrolled down. It smooth-scrolls to the top, stays usable by keyboard and on phones, and hides while the image viewer is open. Extra space at the bottom of the page keeps the button from covering the footer, quiz buttons, results buttons, or **Show 50 more matching questions**. No database change is required.
 
 ## Scale to 2,500 questions
 

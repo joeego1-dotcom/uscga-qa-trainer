@@ -941,8 +941,8 @@ python -m http.server 8000
 
 If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
 
-- [ ] The `index.html` footer reads **USCG Auxiliary Q&A Training Tool by Joe Ego. Quiz questions load from Supabase after sign-in. Privacy**. **Privacy** still opens `privacy.html`.
-- [ ] `privacy.html` uses that same footer text. The **Back to the Q&A Trainer** link still returns to the quiz page.
+- [ ] The `index.html` footer reads **USCG Auxiliary Q&A Training Aid by Joe Ego. Quiz questions load from the database after sign-in. Privacy**. **Privacy** still opens `privacy.html`.
+- [ ] `privacy.html` uses that same footer text. **Back to the Q&A Training Aid** near the top of the page returns to `index.html`.
 - [ ] On a short page that does not scroll, **Back to top** stays hidden.
 - [ ] Sign in with an allowlisted Google account. Start an **All matching** quiz, scroll down past about 300px, and confirm **Back to top** appears at the bottom right.
 - [ ] Click **Back to top**. The page smooth-scrolls to the top and the button hides again.
