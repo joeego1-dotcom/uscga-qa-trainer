@@ -1,4 +1,4 @@
-# TEST PASS — Step 21 Quiz by reference and section
+# TEST PASS — Step 22 Shuffle answers and question order
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -893,6 +893,35 @@ Sign in with an allowlisted Google account. Leave the other filters on **All** u
 - [ ] **Admin → Questions** has the same grouped **Reference** multi-select and **Section** box. The counts include retired questions.
 - [ ] Checking an Admin reference, or typing 2 or more characters in Admin **Section**, narrows the list and changes the heading to **X of N questions in the database match your filters**.
 - [ ] The filter row wraps and stays usable from 360px to 1400px.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 22 — shuffle answers and question order
+
+Stay on this branch for the Step 22 checks. Do not merge until TEST PASS. No new migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/shuffle-answers-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with an allowlisted Google account.
+
+- [ ] The Quiz tab hint reads **Questions are picked at random from those that match your filters.**
+- [ ] Start an **All matching** quiz twice. The question order is not always the bank order.
+- [ ] On a multiple-choice question, the answer order can change between quizzes. Choosing the correct answer text still scores that question correct.
+- [ ] A true/false question still shows **True** and **False** in that order.
+- [ ] On a matching question, the right-hand choices can change order between quizzes. Matching by meaning still scores the question correct.
+- [ ] **Practice past misses** also shuffles question order and answer order.
+- [ ] **Review all** shows the same answer text the quiz accepted, not a letter position.
+- [ ] `node tests/choice-order.test.js` passes. It checks that **All of the above**, **Both A and C**, and **A, B, and C** stay at the end.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

@@ -637,14 +637,39 @@
 
   function applyLimit(questions) {
     var limitValue = limitSelect.value;
+    var ordered = shuffle(questions);
+    var limit;
     if (limitValue === "all") {
-      return questions.slice();
+      return ordered;
     }
-    var limit = parseInt(limitValue, 10);
-    if (!limit || questions.length <= limit) {
-      return questions.slice();
+    limit = parseInt(limitValue, 10);
+    if (!limit || ordered.length <= limit) {
+      return ordered;
     }
-    return shuffle(questions).slice(0, limit);
+    return ordered.slice(0, limit);
+  }
+
+  function shuffleQuizChoices(question) {
+    var copy = {};
+    var key;
+    for (key in question) {
+      if (Object.prototype.hasOwnProperty.call(question, key)) {
+        copy[key] = question[key];
+      }
+    }
+    if (question.type === "multiple-choice" && window.UscgaChoiceOrder) {
+      copy.choices = window.UscgaChoiceOrder.shuffleChoicesKeepingPinned(question.choices || []);
+    } else if (question.type === "matching" && question.choices) {
+      copy.choices = {
+        rows: shuffle((question.choices.rows || []).slice()),
+        columns: shuffle((question.choices.columns || []).slice())
+      };
+    }
+    return copy;
+  }
+
+  function prepareQuizQuestions(questions) {
+    return shuffle(questions).map(shuffleQuizChoices);
   }
 
   function heldIdLookup() {
@@ -1630,6 +1655,11 @@
     }
 
     if (question.type === "multiple-choice") {
+      if (Array.isArray(answer)) {
+        return answer.map(function (value) {
+          return choiceText(question.choices, value);
+        }).join(", ");
+      }
       return choiceText(question.choices, answer);
     }
 
@@ -1671,11 +1701,25 @@
 
   function isCorrect(question, answer) {
     if (question.type === "multiple-choice") {
-      return String(answer) === String(question.correctAnswer);
+      var expected = Array.isArray(question.correctAnswer) ? question.correctAnswer.slice() : [question.correctAnswer];
+      var given = Array.isArray(answer) ? answer.slice() : [answer];
+      if (given.length !== expected.length) {
+        return false;
+      }
+      expected = expected.map(String).sort();
+      given = given.map(String).sort();
+      return expected.every(function (value, index) {
+        return value === given[index];
+      });
     }
 
     if (question.type === "true-false") {
-      return answer === question.correctAnswer;
+      var givenTrue = answer === true || answer === "true";
+      var givenFalse = answer === false || answer === "false";
+      if (!givenTrue && !givenFalse) {
+        return false;
+      }
+      return givenTrue === (question.correctAnswer === true);
     }
 
     if (question.type === "fill-in") {
@@ -1923,16 +1967,17 @@
     };
 
     if (question.type === "multiple-choice") {
-      common.type = "radiogroup";
+      common.type = Array.isArray(question.correctAnswer) ? "checkbox" : "radiogroup";
       common.choices = question.choices;
       return common;
     }
 
     if (question.type === "true-false") {
-      common.type = "boolean";
-      common.labelTrue = "True";
-      common.labelFalse = "False";
-      common.displayMode = "radio";
+      common.type = "radiogroup";
+      common.choices = [
+        { value: "true", text: "True" },
+        { value: "false", text: "False" }
+      ];
       return common;
     }
 
@@ -2911,7 +2956,7 @@
       return;
     }
 
-    activeQuestions = applyLimit(available);
+    activeQuestions = applyLimit(available).map(shuffleQuizChoices);
     if (activeQuestions.length < plannedQuizLength(matches.length)) {
       setQuizHoldNote(holdNoteText(matches.length - available.length, activeQuestions.length));
     } else {
@@ -3046,7 +3091,7 @@
       renderMissedControls();
       return;
     }
-    activeQuestions = questions;
+    activeQuestions = prepareQuizQuestions(questions);
     activeFilters = currentFilterSnapshot();
     activeFilters.mode = "review";
     setQuizHoldNote("");
