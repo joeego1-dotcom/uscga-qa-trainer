@@ -1,4 +1,4 @@
-# TEST PASS — Step 22 Shuffle answers and question order
+# TEST PASS — Step 23 Footer text and Back to top button
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -922,6 +922,36 @@ Sign in with an allowlisted Google account.
 - [ ] **Practice past misses** also shuffles question order and answer order.
 - [ ] **Review all** shows the same answer text the quiz accepted, not a letter position.
 - [ ] `node tests/choice-order.test.js` passes. It checks that **All of the above**, **Both A and C**, and **A, B, and C** stay at the end.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 23 — footer text and Back to top button
+
+Stay on this branch for the Step 23 checks. Do not merge until TEST PASS. No new migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/footer-back-to-top-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+- [ ] The `index.html` footer reads **USCG Auxiliary Q&A Training Tool by Joe Ego. Quiz questions load from Supabase after sign-in. Privacy**. **Privacy** still opens `privacy.html`.
+- [ ] `privacy.html` uses that same footer text. The **Back to the Q&A Trainer** link still returns to the quiz page.
+- [ ] On a short page that does not scroll, **Back to top** stays hidden.
+- [ ] Sign in with an allowlisted Google account. Start an **All matching** quiz, scroll down past about 300px, and confirm **Back to top** appears at the bottom right.
+- [ ] Click **Back to top**. The page smooth-scrolls to the top and the button hides again.
+- [ ] Tab to **Back to top** and press Enter or Space. The page returns to the top. The button has the accessible name **Back to top**.
+- [ ] Scroll a long quiz to the bottom. **Next**, **Finish and see score**, and the footer stay fully visible above the button.
+- [ ] Finish a quiz, open **Review all**, and scroll to the bottom. **Review missed**, **Review all**, **Return to filters**, and the footer stay fully visible above the button.
+- [ ] Open a question image. **Back to top** hides while the image viewer is open, and it does not cover the viewer.
+- [ ] As an admin, open **Admin → Questions**, narrow the list so more than 50 questions match, and scroll to the bottom. **Show 50 more matching questions** and the footer stay fully visible above the button.
+- [ ] Repeat the long-page checks at a phone width of about 390px. **Back to top** stays on screen, remains tappable, and still does not cover the bottom controls.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
