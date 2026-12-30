@@ -1,24 +1,399 @@
 {
-  "exampleContent": true,
   "references": [
+    {
+      "id": "aux-boat-crew-qualification",
+      "title": "Auxiliary Boat Crew Qualification Handbook",
+      "edition": "ABQH 16794.52C, February 2024",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/Auxiliary_Boat_Crew_Qualification_Handbook-16794.52C_Electronic_Signature.pdf",
+      "group": "Auxiliary"
+    },
+    {
+      "id": "aux-opg-vol1-surface",
+      "title": "Auxiliary Operations Process Guide, Volume I: General/Surface",
+      "edition": "AOPG 16798.31A, August 2023",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/Auxiliary_Operations_Process_Guide_Volume_I_General_Surface_Master_ESIGNED.pdf",
+      "notes": "7 SAR questions to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "Auxiliary"
+    },
+    {
+      "id": "aux-opg-vol2-air",
+      "title": "Auxiliary Operations Process Guide, Volume II: Air Operations",
+      "edition": "AOPG 16798.32A, August 2023",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/Auxiliary_Operations_Process_Guide_Volume_II-Air_Operations.pdf",
+      "notes": "17 SAR questions to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "Auxiliary"
+    },
+    {
+      "id": "aux-opg-vol3-telecom",
+      "title": "Auxiliary Operations Process Guide, Volume III: Telecommunications",
+      "edition": "AOPG 16798.33B, June 2025",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/Auxiliary_Operations_Process_Guide_Volume_III-Telecommunications.pdf",
+      "notes": "1 SAR question to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "Auxiliary"
+    },
+    {
+      "id": "aux-aviation-training",
+      "title": "Auxiliary Training Handbook - Aviation",
+      "edition": "ATH 16798.5A, August 2023",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/Auxiliary_Training_Handbook-Aviation.pdf",
+      "notes": "56 SAR questions to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "Auxiliary"
+    },
+    {
+      "id": "aux-boat-crew-training",
+      "title": "Auxiliary Training Handbook - Boat Crew",
+      "edition": "ATH 16794.51C, February 2024",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/Auxiliary_Training_Handbook-Boat_Crew_ATH-16794.51C_Electronic_Signature.pdf",
+      "group": "Auxiliary"
+    },
+    {
+      "id": "aux-boat-crew-trainee-study-key",
+      "title": "Boat Crewmember Trainee Study Guide Answer Key",
+      "edition": "File dated February 2024",
+      "url": "https://wow.uscgaux.info/Uploads_wowII/R-DEPT/Surface%20docs/Boat_Crewmember_Trainee_Study_Guide_Answer_Key.pdf",
+      "notes": "February 2024 trainee study guide—verify against current policy.",
+      "group": "Auxiliary"
+    },
+    {
+      "id": "aux-coxswain-trainee-study-key",
+      "title": "Coxswain Trainee Study Guide Answer Key",
+      "edition": "File dated February 2024",
+      "url": "https://wow.uscgaux.info/Uploads_wowII/R-DEPT/Surface%20docs/Coxswain_Trainee_Study_Guide_Answer_key.pdf",
+      "notes": "February 2024 trainee study guide—verify against current policy.",
+      "group": "Auxiliary"
+    },
+    {
+      "id": "uscg-boat-crew-seamanship-manual",
+      "title": "Boat Crew Seamanship Manual",
+      "edition": "COMDTINST M16114.5C",
+      "url": "http://rdept.cgaux.org/documents/BoatCrewHandbooks/16114_5C%20BoatCrew%20Seamanship%20Manual.pdf",
+      "notes": "Outdated—verify. Discontinued copy—reference only.",
+      "group": "Coast Guard"
+    },
+    {
+      "id": "uscg-bch-seamanship",
+      "title": "Coast Guard Boat Crew Handbook - Seamanship Fundamentals",
+      "edition": "BCH 16114.4A, September 2020",
+      "url": "https://d113-cloud.d11nr.info/diraux/OTO/BCH_Seamanship_Fundamentals.pdf",
+      "notes": "September 2020 edition; currency unconfirmed—verify against current guidance.",
+      "group": "Coast Guard"
+    },
+    {
+      "id": "nav-rules-handbook",
+      "title": "USCG Navigation Rules Handbook",
+      "edition": "Corrected August 12, 2024",
+      "url": "https://www.navcen.uscg.gov/sites/default/files/pdf/navRules/Handbook/Nav%20Rules%20Handbook_Corrected_08-12-2024.pdf",
+      "group": "Coast Guard"
+    },
+    {
+      "id": "14cfr-91",
+      "title": "14 CFR Part 91 - General Operating and Flight Rules",
+      "edition": "eCFR text retrieved December 28, 2026",
+      "url": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-aim",
+      "title": "FAA Aeronautical Information Manual",
+      "edition": "Basic February 20, 2025, through Change 3, July 9, 2026",
+      "url": "https://www.faa.gov/air_traffic/publications/media/aim_basic_w_chg1_chg2_and_chg3_dtd_7_9_26_notice_to_airmen.pdf",
+      "notes": "5 SAR questions to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-afh",
+      "title": "FAA Airplane Flying Handbook",
+      "edition": "FAA-H-8083-3C, 2021",
+      "url": "https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/airplane_handbook/00_afh_full.pdf",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-aih",
+      "title": "FAA Aviation Instructor's Handbook",
+      "edition": "FAA-H-8083-9B, 2020",
+      "url": "https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/aviation_instructors_handbook/aviation_instructors_handbook.pdf",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-weather-handbook",
+      "title": "FAA Aviation Weather Handbook",
+      "edition": "FAA-H-8083-28B, 2026",
+      "url": "https://www.faa.gov/sites/faa.gov/files/FAA-H-8083-28B.pdf",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-cfi-acs",
+      "title": "FAA Flight Instructor for Airplane - Airman Certification Standards",
+      "edition": "FAA-S-ACS-25, November 2023",
+      "url": "https://www.faa.gov/training_testing/testing/acs/cfi_airplane_acs_25.pdf",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-foi-sample",
+      "title": "FAA Fundamentals of Instructing (FOI) Sample Questions",
+      "edition": "August 10, 2021",
+      "url": "https://www.faa.gov/sites/faa.gov/files/training_testing/testing/test_questions/foi_questions.pdf",
+      "notes": "Older sample set; original had no answer key. Included answers were checked against official FAA passages.",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-phak",
+      "title": "FAA Pilot's Handbook of Aeronautical Knowledge",
+      "edition": "FAA-H-8083-25C, 2023",
+      "url": "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/faa-h-8083-25c.pdf",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-private-pilot-acs",
+      "title": "FAA Private Pilot for Airplane - Airman Certification Standards",
+      "edition": "FAA-S-ACS-6C, November 2023",
+      "url": "https://www.faa.gov/training_testing/testing/acs/private_airplane_acs_6.pdf",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-par-sample",
+      "title": "FAA Private Pilot-Airplane (PAR) Sample Questions",
+      "edition": "August 10, 2021",
+      "url": "https://www.faa.gov/sites/faa.gov/files/training_testing/testing/test_questions/par_questions.pdf",
+      "notes": "Older sample set; original had no answer key. Included answers were checked against official FAA passages.",
+      "group": "FAA"
+    },
+    {
+      "id": "faa-rmh",
+      "title": "FAA Risk Management Handbook",
+      "edition": "FAA-H-8083-2A, 2022",
+      "url": "https://www.faa.gov/sites/faa.gov/files/2022-06/risk_management_handbook_2A.pdf",
+      "group": "FAA"
+    },
+    {
+      "id": "nmc-q100",
+      "title": "NMC Q100 Rules of the Road - Inland - International Sample Examination",
+      "edition": "August 10, 2026",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q100_ror_inland-international.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q120",
+      "title": "NMC Q120 Deck General Sample Examination",
+      "edition": "2026-08-12 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q120_deck_general.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 1 question with commercial-vessel context; apply only as relevant to Auxiliary boats.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q150",
+      "title": "NMC Q150 Deck General Sample Examination",
+      "edition": "2026-08-13 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q150_deck_general.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q151",
+      "title": "NMC Q151 Deck Safety Sample Examination",
+      "edition": "2026-08-13 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q151_deck_safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 1 SAR question to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q152",
+      "title": "NMC Q152 Navigation General - Oceans or Near Coastal Sample Examination",
+      "edition": "2026-08-13 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q152_nav_general_oceans_nc.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q156",
+      "title": "NMC Q156 Navigation and Deck General - Safety Sample Examination",
+      "edition": "2026-08-13 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q156_nav_and_deck_general-safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 1 SAR question to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q158",
+      "title": "NMC Q158 Navigation and Deck General - Safety Sample Examination",
+      "edition": "2026-08-13 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q158_nav_and_deck_general-safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 2 SAR questions to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q171",
+      "title": "NMC Q171 Navigation General - Near Coastal Sample Examination",
+      "edition": "2025-08-07 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q171_nav_general_near_coastal.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q301",
+      "title": "NMC Q301 Rules of the Road - Inland Sample Examination",
+      "edition": "August 26, 2026",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q301_rules_of_the_road-inland.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q302",
+      "title": "NMC Q302 Deck General Sample Examination",
+      "edition": "August 19, 2026",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q302_deck_general.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q303",
+      "title": "NMC Q303 Deck Safety Sample Examination",
+      "edition": "August 19, 2026",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q303_deck_safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 1 SAR question to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q304",
+      "title": "NMC Q304 Navigation General - Great Lakes and Inland Sample Examination",
+      "edition": "2026-08-19 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q304_nav_general-great_lakes_inland.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 1 SAR question to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q346",
+      "title": "NMC Q346 Navigation and Deck General - Safety Sample Examination",
+      "edition": "2026-08-20 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q346_nav_deck_gen_safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 1 SAR question to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q352",
+      "title": "NMC Q352 Navigation and Deck General - Safety Sample Examination",
+      "edition": "2026-08-25 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q352_nav_deck_general_safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q356",
+      "title": "NMC Q356 Deck General - Safety Sample Examination",
+      "edition": "2025-08-19 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q356_deck_general_deck_safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 2 SAR questions to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q357",
+      "title": "NMC Q357 Navigation General - Great Lakes Inland Sample Examination",
+      "edition": "August 26, 2026",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q357_nav_general.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q360",
+      "title": "NMC Q360 Deck General - Deck Safety Sample Examination",
+      "edition": "August 26, 2026",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q360_deck_general_safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q361",
+      "title": "NMC Q361 Navigation General Sample Examination",
+      "edition": "2026-08-26 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q361_nav_general.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q410",
+      "title": "NMC Q410 Deck General Sample Examination",
+      "edition": "2026-08-26 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q410_deck_general.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q411",
+      "title": "NMC Q411 Deck Safety Sample Examination",
+      "edition": "2026-08-26 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q411_deck_safety.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 3 SAR questions to recheck against the COMDTINST 16101 series (October 2026).",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q412",
+      "title": "NMC Q412 Navigation General - Near Coastal Sample Examination",
+      "edition": "2026-08-27 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q412_nav_general-near_coastal.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 1 SAR question to recheck against the COMDTINST 16101 series (October 2026). 2 questions with commercial-vessel context; apply only as relevant to Auxiliary boats.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q418",
+      "title": "NMC Q418 Deck General - Great Lakes and Inland Towing Sample Examination",
+      "edition": "2026-08-27 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q418_deck_general.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations. 1 question with commercial-vessel context; apply only as relevant to Auxiliary boats.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q450",
+      "title": "NMC Q450 Navigation General - Rules of the Road Sample Examination",
+      "edition": "2026-08-27 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q450_nav_general_and_ror.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q460",
+      "title": "NMC Q460 Auxiliary Sail Sample Examination",
+      "edition": "2026-08-26 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q460_auxiliary_sail.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "nmc-q461",
+      "title": "NMC Q461 Assistance Towing Sample Examination",
+      "edition": "2026-08-26 00:00:00",
+      "url": "https://www.dco.uscg.mil/Portals/9/NMC/pdfs/examinations/q461_assistance_towing.pdf",
+      "notes": "Merchant-mariner exam pool; use where relevant to Auxiliary operations.",
+      "group": "NMC"
+    },
+    {
+      "id": "quizlet-aux-boat-crew-qe",
+      "title": "USCG Auxiliary Boat Crew QE Study Guide",
+      "edition": "Not stated; accessed December 28, 2026",
+      "url": "https://quizlet.com/ae/309203185/uscg-auxiliary-boat-crew-qe-study-guide-flash-cards/",
+      "notes": "User-contributed; not authoritative; copyright unclear—verify before use. Two included cards conflict with the official Navigation Rules.",
+      "group": "Other"
+    },
     {
       "id": "example-boat-crew",
       "title": "Example: Boat Crew Handbook",
       "edition": "Sample edition",
-      "notes": "Placeholder handbook for the trainer prototype. Not an official USCGA manual."
+      "notes": "Placeholder handbook for the trainer prototype. Not an official USCGA manual.",
+      "group": "Example"
     },
     {
       "id": "example-nav-rules",
       "title": "Example: Navigation Rules",
       "edition": "Sample edition",
       "url": "https://example.com/navigation-rules",
-      "notes": "Placeholder navigation-rules booklet for the trainer prototype. Not an official citation."
+      "notes": "Placeholder navigation-rules booklet for the trainer prototype. Not an official citation.",
+      "group": "Example"
     },
     {
       "id": "example-aircrew",
       "title": "Example: Aircrew Guide",
       "edition": "Sample edition",
-      "notes": "Placeholder aircrew guide for the trainer prototype. Not an official USCGA manual."
+      "notes": "Placeholder aircrew guide for the trainer prototype. Not an official USCGA manual.",
+      "group": "Example"
     }
   ]
 }

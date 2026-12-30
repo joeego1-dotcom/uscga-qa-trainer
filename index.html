@@ -110,10 +110,24 @@
               <select id="topicSelect" class="filter-control"></select>
             </label>
 
-            <label class="compact-field" for="referenceSelect">
-              <span>Reference</span>
-              <select id="referenceSelect" class="filter-control"></select>
-            </label>
+            <div class="compact-field">
+              <span id="referenceLabel">Reference</span>
+              <details id="referenceDetails" class="compact-details">
+                <summary id="referenceSummary" class="filter-control" aria-expanded="false" aria-controls="referenceOptions">All references</summary>
+                <div id="referenceOptions" class="option-list reference-option-list" aria-labelledby="referenceLabel"></div>
+              </details>
+            </div>
+
+            <div class="compact-field section-field">
+              <span class="section-label-row">
+                <label for="sectionFilter">Section</label>
+                <span class="search-help">
+                  <button type="button" id="sectionHelpButton" class="search-help-button" aria-label="How section filter works" aria-expanded="false" aria-controls="sectionHelp">ⓘ</button>
+                </span>
+              </span>
+              <input id="sectionFilter" class="filter-control" type="text" placeholder="e.g., Chapter 3, 4.B">
+              <span id="sectionHelp" class="search-help-popover" role="tooltip" hidden>Narrows the quiz to questions whose citation contains every word you type, in any order. Use quotes for an exact phrase, e.g. "Chapter 3". Works best with one reference selected.</span>
+            </div>
 
             <div class="compact-field">
               <span id="difficultyLabel">Difficulty</span>
@@ -296,6 +310,23 @@
                 <option value="Flight Examiner">Flight Examiner</option>
               </select>
             </label>
+            <div class="compact-field">
+              <span id="adminReferenceLabel">Reference</span>
+              <details id="adminReferenceDetails" class="compact-details">
+                <summary id="adminReferenceSummary" class="filter-control" aria-expanded="false" aria-controls="adminReferenceOptions">All references</summary>
+                <div id="adminReferenceOptions" class="option-list reference-option-list" aria-labelledby="adminReferenceLabel"></div>
+              </details>
+            </div>
+            <div class="compact-field section-field">
+              <span class="section-label-row">
+                <label for="adminSectionFilter">Section</label>
+                <span class="search-help">
+                  <button type="button" id="adminSectionHelpButton" class="search-help-button" aria-label="How section filter works" aria-expanded="false" aria-controls="adminSectionHelp">ⓘ</button>
+                </span>
+              </span>
+              <input id="adminSectionFilter" class="filter-control" type="text" placeholder="e.g., Chapter 3, 4.B">
+              <span id="adminSectionHelp" class="search-help-popover" role="tooltip" hidden>Narrows the quiz to questions whose citation contains every word you type, in any order. Use quotes for an exact phrase, e.g. "Chapter 3". Works best with one reference selected.</span>
+            </div>
             <button type="button" id="questionAddButton" class="restart-button">Add question</button>
           </div>
           <p id="adminQuestionsCount" class="setup-help"></p>
@@ -493,7 +524,7 @@
   </div>
 
   <footer class="site-footer">
-    <p>Step 20 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>Step 21 prototype. Quiz questions load from Supabase after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>

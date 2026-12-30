@@ -234,6 +234,30 @@ main,
   text-align: left;
 }
 
+.filter-row .compact-field > span,
+.filter-row .section-label-row {
+  display: flex;
+  align-items: center;
+  min-height: 1.3em;
+  line-height: 1.3;
+}
+
+.filter-row .search-help-button {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  padding: 0;
+  font-size: 1em;
+  line-height: 1;
+}
+
+.filter-row select,
+.filter-row summary.filter-control,
+.filter-row input.filter-control {
+  height: 2.15rem;
+  min-height: 2.15rem;
+}
+
 .compact-details {
   position: relative;
   width: 100%;
@@ -259,6 +283,79 @@ main,
   border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(7, 38, 60, 0.12);
+}
+
+#referenceDetails[open] .reference-option-list,
+#adminReferenceDetails[open] .reference-option-list {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(28rem, calc(100vw - 2rem));
+  max-height: 18rem;
+  overflow: auto;
+}
+
+#adminReferenceDetails[open] .reference-option-list {
+  left: auto;
+  right: 0;
+  width: min(22rem, calc(100vw - 2rem));
+  max-width: min(22rem, calc(100vw - 2rem));
+}
+
+.reference-option-list {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.2rem;
+}
+
+.reference-option-list label {
+  display: flex;
+  width: 100%;
+  white-space: normal;
+}
+
+.filter-row > .section-field {
+  flex: 1 1 16rem;
+}
+
+.filter-row > .compact-field:has(#limitSelect) {
+  flex: 0 1 10rem;
+}
+
+.reference-group-heading {
+  display: block;
+  width: 100%;
+  margin: 0.55rem 0 0.2rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--navy-dark);
+}
+
+.reference-group-heading:first-child {
+  margin-top: 0;
+}
+
+.section-field {
+  position: relative;
+}
+
+.section-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.section-field .search-help-popover {
+  left: auto;
+  right: 0;
+  width: min(22rem, calc(100vw - 2rem));
+}
+
+.section-field > .search-help-popover[hidden] {
+  display: none;
 }
 
 .filter-row .restart-button {
@@ -550,6 +647,8 @@ main,
 .setup .question-editor textarea {
   box-sizing: border-box;
   min-height: 2.15rem;
+  margin: 0;
+  max-width: none;
   padding: 0.4rem 0.5rem;
   border: 1px solid #5c6b7a;
   border-radius: 4px;
