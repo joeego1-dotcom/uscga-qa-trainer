@@ -754,6 +754,7 @@ main,
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
+  margin: 0 0 0.65rem;
 }
 
 .question-bulk-actions .restart-button,
@@ -766,21 +767,50 @@ main,
   text-decoration: none;
 }
 
+.question-bulk-actions-secondary {
+  margin-bottom: 0.75rem;
+}
+
 #questionShowMoreButton {
   margin-top: 0.75rem;
 }
 
 .question-upload-label {
-  display: inline-flex;
+  display: flex;
+  flex: 1 1 36rem;
   flex-wrap: wrap;
   gap: 0.4rem;
   align-items: center;
+  min-width: min(100%, 36rem);
   font-weight: 600;
 }
 
 .question-upload-label input[type="file"] {
+  flex: 1 1 28rem;
+  width: min(100%, 42rem);
+  min-width: min(100%, 28rem);
+  max-width: 100%;
   font: inherit;
-  max-width: 16rem;
+}
+
+.question-csv-file-name {
+  display: none;
+  flex: 1 1 100%;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .question-upload-label,
+  .question-upload-label input[type="file"] {
+    flex: 1 1 100%;
+    min-width: 100%;
+    width: 100%;
+  }
+
+  .question-csv-file-name:not([hidden]) {
+    display: block;
+  }
 }
 
 .question-csv-help {
@@ -799,6 +829,10 @@ main,
 .question-csv-help li,
 .question-csv-help p {
   margin: 0.25rem 0;
+}
+
+.question-csv-status {
+  margin: 0.35rem 0 0.75rem;
 }
 
 .question-csv-preview {

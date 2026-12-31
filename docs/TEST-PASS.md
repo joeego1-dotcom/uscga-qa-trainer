@@ -1,4 +1,4 @@
-# TEST PASS — Step 23 Footer text and Back to top button
+# TEST PASS — Step 24 Import/Export button layout
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -952,6 +952,36 @@ If `python` is not recognized, use `py -m http.server 8000`. Leave that window o
 - [ ] Open a question image. **Back to top** hides while the image viewer is open, and it does not cover the viewer.
 - [ ] As an admin, open **Admin → Questions**, narrow the list so more than 50 questions match, and scroll to the bottom. **Show 50 more matching questions** and the footer stay fully visible above the button.
 - [ ] Repeat the long-page checks at a phone width of about 390px. **Back to top** stays on screen, remains tappable, and still does not cover the bottom controls.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 24 — Import/Export button layout
+
+Stay on this branch for the Step 24 checks. Do not merge until TEST PASS. No new migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/import-export-layout-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with an admin account. Open **Admin**, then **Import/Export**.
+
+- [ ] The top buttons read **Instructions**, **Download CSV template**, **Upload CSV**, **Show preview**, **Import 0 questions**, **Export JSON**, and **Export CSV**.
+- [ ] The preview table is hidden. The **How to fill this in** card is hidden. **Show preview** and **Import 0 questions** are disabled.
+- [ ] **Instructions** shows the **How to fill this in** card and changes to **Hide instructions**. Clicking it again hides the card.
+- [ ] Upload a CSV with a long file name, such as `Aux Q&A Trainer - Seed Question Bank - Questions 2026-12-30.csv`. Most of that file name stays visible.
+- [ ] After the file is chosen, the summary note appears near the top, **Import N questions** is enabled if the rows are valid, and the preview table stays hidden.
+- [ ] **Show preview** shows the table and changes to **Hide preview**. **Hide preview** hides the table and keeps the chosen file, the summary, and the Import button.
+- [ ] Click **Import N questions**. The success message appears, the file and preview clear, and the new questions appear in **Admin → Questions**.
+- [ ] Upload a file with an error row. **Import** stays disabled. The note says how many rows have errors and to click **Show preview** to see them.
+- [ ] Repeat the layout checks at a phone width of about 390px. The buttons wrap, and the long file name is still mostly visible.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
