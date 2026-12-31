@@ -51,4 +51,25 @@ assert.deepStrictEqual(hold.heldQuestionIds([miss, reviewA, reviewB, regularA, r
 const oneLong = attempt("long", "2026-01-02T00:00:00Z", 20, []);
 assert.deepStrictEqual(hold.heldQuestionIds([miss, oneLong]), ["held-q"]);
 
+function challengeAttempt(id, completedAt, count, kind) {
+  return {
+    id: id,
+    completed_at: completedAt,
+    question_count: count,
+    quiz_kind: kind,
+    filters: { mode: kind === "challenge-practice" ? "challenge" : "challenge", practice: kind === "challenge-practice" },
+    answers: answers(count, []),
+  };
+}
+
+const challengeA = challengeAttempt("c1", "2026-01-02T00:00:00Z", 10, "challenge");
+const challengeB = challengeAttempt("c2", "2026-01-03T00:00:00Z", 10, "challenge");
+const practiceChallenge = challengeAttempt("c3", "2026-01-02T00:00:00Z", 20, "challenge-practice");
+assert.deepStrictEqual(hold.heldQuestionIds([miss, challengeA]), ["held-q"]);
+assert.deepStrictEqual(hold.heldQuestionIds([miss, challengeA, challengeB]), []);
+assert.deepStrictEqual(hold.heldQuestionIds([miss, practiceChallenge]), ["held-q"]);
+assert.deepStrictEqual(hold.heldQuestionIds([miss, practiceChallenge, challengeA, regularA]), []);
+assert.strictEqual(hold.attemptKind({ filters: { mode: "review" } }), "practice-misses");
+assert.strictEqual(hold.attemptKind({ quiz_kind: "challenge" }), "challenge");
+
 console.log("miss-hold tests passed");

@@ -1,4 +1,4 @@
-# TEST PASS — Step 24 Import/Export button layout
+# TEST PASS — Step 25 Weekly Surface and Aviation challenges
 
 Run this checklist in a browser before merging or publishing. Record **TEST PASS** only if every item is checked.
 
@@ -982,6 +982,45 @@ Sign in with an admin account. Open **Admin**, then **Import/Export**.
 - [ ] Click **Import N questions**. The success message appears, the file and preview clear, and the new questions appear in **Admin → Questions**.
 - [ ] Upload a file with an error row. **Import** stays disabled. The note says how many rows have errors and to click **Show preview** to see them.
 - [ ] Repeat the layout checks at a phone width of about 390px. The buttons wrap, and the long file name is still mostly visible.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
+## Step 25 — weekly Surface and Aviation challenges
+
+Stay on this branch for the Step 25 checks. Do not merge until TEST PASS. Run `supabase/migrations/0009_weekly_challenges.sql` in the SQL Editor before these checks. The app does not apply it.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/weekly-challenges-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with an allowlisted member account.
+
+- [ ] The Quiz tab shows **Surface Challenge** and **Aviation Challenge** above the regular filters.
+- [ ] Each card shows **This week:** with the Friday-through-Thursday range, **20 questions**, and **Opens again Friday**.
+- [ ] **Take** starts a 20-question challenge. The quiz heading names the weekly challenge and says there is no time limit.
+- [ ] Question order and answer order can shuffle. The results screen still has **Review missed**, **Review all**, **Dispute answer**, and **Return to filters**.
+- [ ] After submit, that card shows **Completed** with the score, and **Take** is disabled. A second scored attempt is not saved.
+- [ ] Leaving a challenge before **Finish and see score** does not save a score, and **Take** still works.
+- [ ] If a held question is in this week's set, the card says so.
+- [ ] A counted challenge miss appears in **Practice past misses**. A counted challenge also counts toward releasing a held question.
+- [ ] **Past challenges** lists earlier weeks. A practice attempt does not change the scored result, **My progress** regular stats, the missed pool, or the hold.
+- [ ] **My progress** has a separate **Challenge** section with history, score, average, and count. Regular-quiz stats do not include challenges.
+- [ ] A member does not see another member's challenge scores.
+
+Sign in with an admin account.
+
+- [ ] **Admin → Challenge** has a week selector, a track, each active member's score, and **Not taken** for members who have not submitted.
+- [ ] **Admin → Insights** has a Challenge section with participants, average score, and most-missed challenge questions.
+- [ ] The overall most-missed table includes counted challenge answers and still excludes practice past misses and challenge practice.
+- [ ] `node tests/challenge-week.test.js` and `node tests/miss-hold.test.js` pass.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

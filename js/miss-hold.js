@@ -1,7 +1,8 @@
 /* Missed-question hold for regular quizzes.
  * A question stays out of a regular quiz until, after its latest miss,
- * the member has finished at least 2 regular quizzes totaling at least 20 answers.
- * Practice past misses quizzes do not count toward that release.
+ * the member has finished at least 2 counted quizzes totaling at least 20 answers.
+ * Counted quizzes are regular quizzes and weekly challenges.
+ * Practice past misses and challenge-practice quizzes do not count toward that release.
  */
 (function (root, factory) {
   var api = factory();
@@ -25,8 +26,22 @@
     });
   }
 
+  function attemptKind(attempt) {
+    if (attempt && attempt.quiz_kind) {
+      return attempt.quiz_kind;
+    }
+    if (attempt && attempt.filters && attempt.filters.mode === "review") {
+      return "practice-misses";
+    }
+    if (attempt && attempt.filters && attempt.filters.mode === "challenge") {
+      return attempt.filters.practice ? "challenge-practice" : "challenge";
+    }
+    return "regular";
+  }
+
   function isReviewAttempt(attempt) {
-    return !!(attempt && attempt.filters && attempt.filters.mode === "review");
+    var kind = attemptKind(attempt);
+    return kind === "practice-misses" || kind === "challenge-practice";
   }
 
   function answeredCount(attempt) {
@@ -79,6 +94,7 @@
 
   return {
     answeredCount: answeredCount,
+    attemptKind: attemptKind,
     heldQuestionIds: heldQuestionIds
   };
 });
