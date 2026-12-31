@@ -3138,7 +3138,7 @@
     var heldCount = weekRow ? heldQuestionsInChallenge(weekRow.question_ids) : 0;
     if (weekEl && weekApi) {
       weekEl.textContent = "This week: " + weekApi.formatChallengeWeekRange(week) +
-        ". Next challenge opens Friday " + weekApi.formatChallengeDay(weekApi.nextChallengeWeek(week)) + ".";
+        ". Next challenge opens " + weekApi.formatChallengeDay(weekApi.nextChallengeWeek(week)) + " at 12:00 AM ET.";
     }
     if (holdEl) {
       holdEl.hidden = !heldCount;
@@ -3149,7 +3149,8 @@
     }
     if (done) {
       if (statusEl) {
-        statusEl.textContent = "Completed " + done.correct_count + "/" + done.question_count;
+        statusEl.textContent = "Completed: " + done.correct_count + "/" + done.question_count +
+          ". Next challenge opens " + weekApi.formatChallengeDay(weekApi.nextChallengeWeek(week)) + ".";
       }
       if (takeEl) {
         takeEl.disabled = true;

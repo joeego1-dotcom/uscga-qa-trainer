@@ -1004,7 +1004,7 @@ If `python` is not recognized, use `py -m http.server 8000`. Leave that window o
 Sign in with an allowlisted member account.
 
 - [ ] The Quiz tab shows **Surface Challenge** and **Aviation Challenge** above the regular filters.
-- [ ] Each card shows **This week:** with the Friday-through-Thursday range, **20 questions**, and **Opens again Friday**.
+- [ ] Each card shows **This week:** with the Friday-through-Thursday range, **Next challenge opens** with the next Friday and **12:00 AM ET**, and **20 questions**.
 - [ ] **Take** starts a 20-question challenge. The quiz heading names the weekly challenge and says there is no time limit.
 - [ ] Question order and answer order can shuffle. The results screen still has **Review missed**, **Review all**, **Dispute answer**, and **Return to filters**.
 - [ ] After submit, that card shows **Completed** with the score, and **Take** is disabled. A second scored attempt is not saved.
