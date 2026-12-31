@@ -172,6 +172,7 @@
   var questionsLoadError = "";
   var csvPreviewRecords = [];
   var csvPreviewItems = [];
+  var csvPreviewTableVisible = false;
   var IMPORT_BATCH_SIZE = 25;
   var QUESTION_TYPES = ["multiple-choice", "true-false", "fill-in", "matching"];
 
@@ -4894,14 +4895,36 @@
     });
   }
 
-  function renderCsvPreview() {
+  function csvPreviewErrorCount() {
+    return csvPreviewItems.filter(function (item) {
+      return item.status === "Error";
+    }).length;
+  }
+
+  function setCsvPreviewTableVisible(visible) {
     var preview = document.getElementById("questionCsvPreview");
+    var toggle = document.getElementById("questionCsvPreviewToggle");
+    var hasFile = csvPreviewRecords.length > 0;
+    csvPreviewTableVisible = !!(visible && hasFile);
+    if (preview) {
+      preview.hidden = !csvPreviewTableVisible;
+    }
+    if (toggle) {
+      toggle.disabled = !hasFile;
+      toggle.textContent = csvPreviewTableVisible ? "Hide preview" : "Show preview";
+      toggle.setAttribute("aria-expanded", csvPreviewTableVisible ? "true" : "false");
+    }
+    if (csvPreviewTableVisible) {
+      renderCsvPreviewTable();
+    }
+  }
+
+  function renderCsvPreviewTable() {
     var body = document.getElementById("questionCsvTableBody");
-    var importButton = document.getElementById("questionCsvImportButton");
-    var note = document.getElementById("questionCsvPreviewNote");
-    csvPreviewItems = buildCsvPreviewItems(csvPreviewRecords);
-    preview.hidden = false;
     var html = "";
+    if (!body) {
+      return;
+    }
     csvPreviewItems.forEach(function (item) {
       var statusClass = "question-csv-status-" + item.status.toLowerCase();
       html += "<tr>";
@@ -4913,32 +4936,83 @@
       html += "</tr>";
     });
     body.innerHTML = html;
-    var ready = importableCsvItems().length;
-    var errors = csvPreviewItems.filter(function (item) {
-      return item.status === "Error";
-    }).length;
-    var skipped = csvPreviewItems.filter(function (item) {
+  }
+
+  function renderCsvPreview() {
+    var importButton = document.getElementById("questionCsvImportButton");
+    var note = document.getElementById("questionCsvPreviewNote");
+    var status = document.getElementById("questionCsvStatus");
+    var ready;
+    var errors;
+    var skipped;
+    var created;
+    var updated;
+    csvPreviewItems = buildCsvPreviewItems(csvPreviewRecords);
+    ready = importableCsvItems().length;
+    errors = csvPreviewErrorCount();
+    skipped = csvPreviewItems.filter(function (item) {
       return item.status === "Skip";
     }).length;
+    created = csvPreviewItems.filter(function (item) {
+      return item.status === "New";
+    }).length;
+    updated = csvPreviewItems.filter(function (item) {
+      return item.status === "Update";
+    }).length;
+    if (status) {
+      status.hidden = false;
+    }
     note.textContent = csvPreviewItems.length + " row" + (csvPreviewItems.length === 1 ? "" : "s") +
-      " ready to review. " + ready + " will be imported, " + skipped + " skipped, " + errors + " with errors.";
+      ": " + created + " new, " + updated + " update, " + skipped + " skip, " + errors + " with errors.";
+    if (errors) {
+      note.textContent += " Click Show preview to see the errors.";
+    }
     importButton.textContent = "Import " + ready + " question" + (ready === 1 ? "" : "s");
     importButton.disabled = csvPreviewHasErrors() || ready === 0;
     if (csvPreviewHasErrors()) {
-      setQuestionCsvError("Fix the errors above before importing. Nothing has been saved.");
+      setQuestionCsvError(errors + " row" + (errors === 1 ? " has" : "s have") +
+        " errors. Click Show preview to see them. Nothing has been saved.");
     } else {
       setQuestionCsvError("");
     }
+    setCsvPreviewTableVisible(csvPreviewTableVisible);
   }
 
   function clearCsvPreview() {
     csvPreviewRecords = [];
     csvPreviewItems = [];
+    csvPreviewTableVisible = false;
     document.getElementById("questionCsvPreview").hidden = true;
     document.getElementById("questionCsvTableBody").innerHTML = "";
     document.getElementById("questionCsvFile").value = "";
+    setCsvFileName("");
     document.getElementById("questionCsvUpdateExisting").checked = false;
+    document.getElementById("questionCsvPreviewNote").textContent = "";
+    document.getElementById("questionCsvStatus").hidden = true;
+    document.getElementById("questionCsvImportButton").disabled = true;
+    document.getElementById("questionCsvImportButton").textContent = "Import 0 questions";
+    setCsvPreviewTableVisible(false);
     setQuestionCsvError("");
+  }
+
+  function setCsvFileName(name) {
+    var label = document.getElementById("questionCsvFileName");
+    if (!label) {
+      return;
+    }
+    label.hidden = !name;
+    label.textContent = name || "";
+  }
+
+  function setCsvInstructionsVisible(visible) {
+    var help = document.getElementById("questionCsvHelp");
+    var button = document.getElementById("questionCsvInstructionsButton");
+    if (!help || !button) {
+      return;
+    }
+    help.hidden = !visible;
+    button.textContent = visible ? "Hide instructions" : "Instructions";
+    button.setAttribute("aria-expanded", visible ? "true" : "false");
   }
 
   function readCsvFile(file) {
@@ -4998,7 +5072,8 @@
       return;
     }
     if (csvPreviewHasErrors()) {
-      setQuestionCsvError("Fix the errors above before importing. Nothing has been saved.");
+      setQuestionCsvError(csvPreviewErrorCount() + " row" + (csvPreviewErrorCount() === 1 ? " has" : "s have") +
+        " errors. Click Show preview to see them. Nothing has been saved.");
       return;
     }
     var items = importableCsvItems();
@@ -5078,12 +5153,13 @@
     var input = document.getElementById("questionCsvFile");
     var file = input.files && input.files[0];
     setQuestionBulkResult("");
+    setCsvFileName(file ? file.name : "");
     if (!file) {
       return;
     }
     if (!csvApi()) {
       setQuestionCsvError("The CSV helper did not load. Reload the page.");
-      document.getElementById("questionCsvPreview").hidden = false;
+      document.getElementById("questionCsvStatus").hidden = false;
       return;
     }
     fetchQuestionRows(true).then(function (rows) {
@@ -5095,15 +5171,19 @@
         throw new Error("The CSV file has a header but no question rows.");
       }
       document.getElementById("questionCsvUpdateExisting").checked = false;
+      csvPreviewTableVisible = false;
       renderCsvPreview();
     }).catch(function (error) {
       csvPreviewRecords = [];
       csvPreviewItems = [];
-      document.getElementById("questionCsvPreview").hidden = false;
+      csvPreviewTableVisible = false;
+      document.getElementById("questionCsvPreview").hidden = true;
       document.getElementById("questionCsvTableBody").innerHTML = "";
       document.getElementById("questionCsvImportButton").disabled = true;
       document.getElementById("questionCsvImportButton").textContent = "Import 0 questions";
       document.getElementById("questionCsvPreviewNote").textContent = "";
+      document.getElementById("questionCsvStatus").hidden = false;
+      setCsvPreviewTableVisible(false);
       setQuestionCsvError(error.message || "Could not read the CSV file.");
     });
   }
@@ -5499,9 +5579,12 @@
     }
   });
   document.getElementById("questionCsvImportButton").addEventListener("click", importCsvPreview);
-  document.getElementById("questionCsvClearButton").addEventListener("click", function () {
-    clearCsvPreview();
-    setQuestionBulkResult("");
+  document.getElementById("questionCsvPreviewToggle").addEventListener("click", function () {
+    setCsvPreviewTableVisible(!csvPreviewTableVisible);
+  });
+  document.getElementById("questionCsvInstructionsButton").addEventListener("click", function () {
+    var help = document.getElementById("questionCsvHelp");
+    setCsvInstructionsVisible(help && help.hidden);
   });
   document.getElementById("questionExportJsonButton").addEventListener("click", exportQuestionsJson);
   document.getElementById("questionExportCsvButton").addEventListener("click", exportQuestionsCsv);

@@ -448,14 +448,20 @@
           <section id="questionBulk" class="question-bulk">
             <h4>CSV upload and export</h4>
             <div class="question-bulk-actions">
+              <button type="button" id="questionCsvInstructionsButton" class="restart-button" aria-expanded="false" aria-controls="questionCsvHelp">Instructions</button>
               <a id="questionTemplateButton" class="restart-button" href="templates/questions-template.csv" download="questions-template.csv">Download CSV template</a>
               <label class="question-upload-label" for="questionCsvFile">Upload CSV
                 <input id="questionCsvFile" type="file" accept=".csv,text/csv">
+                <span id="questionCsvFileName" class="question-csv-file-name" hidden></span>
               </label>
+            </div>
+            <div class="question-bulk-actions question-bulk-actions-secondary">
+              <button type="button" id="questionCsvPreviewToggle" class="restart-button" disabled aria-expanded="false" aria-controls="questionCsvPreview">Show preview</button>
+              <button type="button" id="questionCsvImportButton" class="restart-button" disabled>Import 0 questions</button>
               <button type="button" id="questionExportJsonButton" class="restart-button">Export JSON</button>
               <button type="button" id="questionExportCsvButton" class="restart-button">Export CSV</button>
             </div>
-            <div class="question-csv-help">
+            <div id="questionCsvHelp" class="question-csv-help" hidden>
               <h5>How to fill this in</h5>
               <ol>
                 <li>Click <strong>Download CSV template</strong>.</li>
@@ -465,14 +471,18 @@
                 <li>True/false answers are <code>true</code> or <code>false</code>. Put the image path and alt text in the image columns. Use a <code>referenceId</code> from the reference library.</li>
                 <li>When you are done, use <strong>File &gt; Download &gt; CSV</strong>, then upload that file here.</li>
               </ol>
-              <p>The example rows in the template are samples. Replace them or add your own questions. Nothing is saved until you review the preview and click Import.</p>
+              <p>The example rows in the template are samples. Replace them or add your own questions. Nothing is saved until you click Import. Use <strong>Show preview</strong> to review the rows first.</p>
             </div>
-            <div id="questionCsvPreview" class="question-csv-preview" hidden>
+            <div id="questionCsvStatus" class="question-csv-status" hidden>
               <p id="questionCsvPreviewNote" class="setup-help"></p>
               <label class="question-update-toggle">
                 <input type="checkbox" id="questionCsvUpdateExisting">
                 Update existing questions with the same id
               </label>
+              <p id="questionCsvError" class="empty-message" hidden></p>
+            </div>
+            <p id="questionBulkResult" class="setup-help" hidden></p>
+            <div id="questionCsvPreview" class="question-csv-preview" hidden>
               <div class="question-csv-table-wrap">
                 <table id="questionCsvTable" class="question-csv-table">
                   <thead>
@@ -487,13 +497,7 @@
                   <tbody id="questionCsvTableBody"></tbody>
                 </table>
               </div>
-              <p id="questionCsvError" class="empty-message" hidden></p>
-              <div class="admin-actions">
-                <button type="button" id="questionCsvImportButton" class="restart-button" disabled>Import 0 questions</button>
-                <button type="button" id="questionCsvClearButton" class="restart-button">Clear preview</button>
-              </div>
             </div>
-            <p id="questionBulkResult" class="setup-help" hidden></p>
           </section>
         </section>
       </div>

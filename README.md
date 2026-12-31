@@ -124,6 +124,10 @@ Step 22 shuffles question order for every quiz, including **All matching** and *
 
 Step 23 replaces the prototype footer with **USCG Auxiliary Q&A Training Aid by Joe Ego. Quiz questions load from the database after sign-in. Privacy**. The **Privacy** link still opens `privacy.html`. `privacy.html` also has **Back to the Q&A Training Aid** near the top, linking to `index.html`. Every page also has a floating **Back to top** button. The button appears only after the page can scroll and the reader has scrolled down. It smooth-scrolls to the top, stays usable by keyboard and on phones, and hides while the image viewer is open. Extra space at the bottom of the page keeps the button from covering the footer, quiz buttons, results buttons, or **Show 50 more matching questions**. No database change is required.
 
+## Import/Export button layout
+
+Step 24 puts every **Admin → Import/Export** action at the top of that tab: **Instructions**, **Download CSV template**, **Upload CSV**, **Show preview**, **Import N questions**, **Export JSON**, and **Export CSV**. The preview table and the **How to fill this in** card stay hidden until those buttons are used. After a file is chosen, the summary, the update checkbox, and any error note stay visible even while the table is hidden. **Import** stays disabled until the file has importable rows and no errors. No database change is required.
+
 ## Scale to 2,500 questions
 
 Step 19 loads the full question bank and other large tables in pages of 1,000 rows, because a single Supabase select stops at 1,000. **Admin → Questions** stays empty until the admin narrows the list with at least two non-space search characters, not counting quotes, or a filter other than All. The heading reads **N questions in the database** until the list is narrowed, then **X of N questions in the database match your filters**. Search is case-insensitive. Every word must appear, in any order, and text in double quotes is an exact phrase. An unclosed quote treats the rest of the input as a phrase. Search covers the question id, prompt, choice text and values, matching column items, correct answer text, explanation, topic, reference id and detail, image file name, alt text, and caption. The search field spans the filter area, and the **How search works** button explains the rules. The list then shows 50 matches at a time. CSV upload, JSON export, CSV export, the template download, and the import help now live on **Admin → Import/Export**, after **Questions**. No new migration is required.
@@ -156,7 +160,7 @@ In **Admin → Questions**, an admin can:
 
 1. Download `templates/questions-template.csv`.
 2. Fill one row per question in Google Sheets or Excel, then download CSV.
-3. Upload the CSV, review New / Update / Skip / Error rows, and import only when every row is valid.
+3. Upload the CSV. The summary stays at the top. Click **Show preview** to review New / Update / Skip / Error rows, then import only when every row is valid.
 4. Export all questions, including retired ones, as JSON or as CSV in the template format.
 
 The JSON export uses the sample-bank question shape plus an `active` flag. CSV updates keep the current active or retired status, because the template has no `active` column.
@@ -240,7 +244,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 20. **Step 20:** missed-question hold.
 21. **Step 21:** quiz by reference and section.
 22. **Step 22:** shuffle answers and question order.
-23. **Step 23 (this change):** footer text and Back to top button.
+23. **Step 23:** footer text and Back to top button.
+24. **Step 24 (this change):** Import/Export button layout.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
