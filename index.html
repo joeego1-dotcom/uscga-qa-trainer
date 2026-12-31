@@ -17,6 +17,7 @@
   <script src="js/questions-csv.js"></script>
   <script src="js/miss-hold.js"></script>
   <script src="js/choice-order.js"></script>
+  <script src="js/challenge-week.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -92,6 +93,29 @@
       </div>
 
       <div id="panelQuiz" class="setup-panel" role="tabpanel" aria-labelledby="tabQuiz">
+        <section id="challengeCards" class="challenge-cards" aria-label="Weekly challenges">
+          <article class="challenge-card" id="surfaceChallengeCard">
+            <h3>Surface Challenge</h3>
+            <p id="surfaceChallengeWeek" class="setup-help"></p>
+            <p id="surfaceChallengeMeta" class="setup-help">20 questions · all difficulties</p>
+            <p id="surfaceChallengeHold" class="setup-help" hidden></p>
+            <p id="surfaceChallengeStatus" class="setup-help"></p>
+            <button type="button" id="surfaceChallengeTake" class="restart-button">Take</button>
+          </article>
+          <article class="challenge-card" id="aviationChallengeCard">
+            <h3>Aviation Challenge</h3>
+            <p id="aviationChallengeWeek" class="setup-help"></p>
+            <p id="aviationChallengeMeta" class="setup-help">20 questions · all difficulties</p>
+            <p id="aviationChallengeHold" class="setup-help" hidden></p>
+            <p id="aviationChallengeStatus" class="setup-help"></p>
+            <button type="button" id="aviationChallengeTake" class="restart-button">Take</button>
+          </article>
+        </section>
+        <section id="pastChallenges" class="recent-attempts">
+          <h3>Past challenges</h3>
+          <p class="setup-help">Past weeks can be taken as practice. Practice scores are saved separately and do not count.</p>
+          <div id="pastChallengesList"></div>
+        </section>
         <h2>Choose quiz filters</h2>
         <p class="setup-help">
           Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the question bank.
@@ -169,7 +193,10 @@
           <p id="myLinkClicks" class="setup-help"></p>
           <p id="myMissedCount" class="setup-help"></p>
           <p id="myHoldCount" class="setup-help"></p>
-          <p id="myHoldHelp" class="setup-help">A missed question returns to regular quizzes after you finish 2 more regular quizzes totaling at least 20 questions. Practice past misses quizzes don't count.</p>
+          <p id="myHoldHelp" class="setup-help">A missed question returns to regular quizzes after you finish 2 more regular quizzes or weekly challenges totaling at least 20 questions. Practice past misses and challenge practice don't count.</p>
+          <h3>Challenge</h3>
+          <p id="myChallengeNote" class="setup-help"></p>
+          <div id="myChallengeBody"></div>
         </section>
 
         <section id="recentAttempts" class="recent-attempts">
@@ -187,6 +214,7 @@
           <button type="button" class="setup-tab" id="adminTabQuestions" role="tab" aria-controls="adminQuestions" aria-selected="false">Questions</button>
           <button type="button" class="setup-tab" id="adminTabImportExport" role="tab" aria-controls="adminImportExport" aria-selected="false">Import/Export</button>
           <button type="button" class="setup-tab" id="adminTabInsights" role="tab" aria-controls="adminInsights" aria-selected="false">Insights</button>
+          <button type="button" class="setup-tab" id="adminTabChallenge" role="tab" aria-controls="adminChallenge" aria-selected="false">Challenge</button>
           <button type="button" class="setup-tab" id="adminTabDisputes" role="tab" aria-controls="adminDisputes" aria-selected="false">Disputes</button>
         </div>
 
@@ -230,7 +258,10 @@
             </label>
           </div>
           <div id="adminMissedQuestions"></div>
-          <p class="setup-help">Counts regular quizzes only; practice-past-misses quizzes are excluded.</p>
+          <p class="setup-help">Counts regular quizzes and weekly challenges. Practice past misses and challenge practice are excluded.</p>
+          <h3>Challenge</h3>
+          <p id="adminInsightsChallengeNote" class="setup-help"></p>
+          <div id="adminInsightsChallenge"></div>
 
           <h3>Inactive members</h3>
           <label class="compact-field insight-days" for="insightInactiveDays">
@@ -239,6 +270,25 @@
           </label>
           <p class="setup-help">days</p>
           <div id="adminInactiveMembers"></div>
+        </section>
+
+        <section id="adminChallenge" class="recent-attempts" hidden>
+          <h3>Challenge</h3>
+          <p id="adminChallengeNote" class="setup-help"></p>
+          <div class="filter-row insight-filter-row">
+            <label class="compact-field" for="adminChallengeWeek">
+              <span>Week</span>
+              <select id="adminChallengeWeek" class="filter-control"></select>
+            </label>
+            <label class="compact-field" for="adminChallengeTrack">
+              <span>Track</span>
+              <select id="adminChallengeTrack" class="filter-control">
+                <option value="surface">Surface</option>
+                <option value="aviation">Aviation</option>
+              </select>
+            </label>
+          </div>
+          <div id="adminChallengeList"></div>
         </section>
 
         <section id="adminDisputes" class="recent-attempts" hidden>
@@ -503,6 +553,7 @@
       </div>
     </section>
 
+    <p id="quizChallengeHeading" class="setup-help" hidden></p>
     <p id="quizHoldNote" class="setup-help" hidden></p>
     <div id="surveyContainer" hidden></div>
 

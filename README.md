@@ -29,6 +29,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - `docs/question-schema.md` documents the JSON schema.
 - `docs/SUPABASE-SETUP.md` documents the allowlist, attempts, and access-request migrations.
 - `docs/TEST-PASS.md` is the manual browser checklist.
+- After migration `0009`, each week has a Surface Challenge and an Aviation Challenge. Both use 20 questions and are the same for every member.
 
 ## Run locally
 
@@ -127,6 +128,18 @@ Step 23 replaces the prototype footer with **USCG Auxiliary Q&A Training Aid by 
 ## Import/Export button layout
 
 Step 24 puts every **Admin → Import/Export** action at the top of that tab: **Instructions**, **Download CSV template**, **Upload CSV**, **Show preview**, **Import N questions**, **Export JSON**, and **Export CSV**. The preview table and the **How to fill this in** card stay hidden until those buttons are used. After a file is chosen, the summary, the update checkbox, and any error note stay visible even while the table is hidden. **Import** stays disabled until the file has importable rows and no errors. No database change is required.
+
+## Weekly Surface and Aviation challenges
+
+Step 25 adds two weekly challenges. A challenge week starts Friday at 12:00 AM America/New_York. Surface uses active questions tagged Crew or Coxswain. Aviation uses active questions tagged Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, or Flight Examiner. A question tagged for both can appear in either challenge. Any allowlisted member can take both, regardless of that member's own qualifications.
+
+The first request in a week creates the 20-question set on the server. Every member gets that same set. The set avoids questions used in earlier weeks of the same track until the eligible pool runs out, then reuse is allowed. Question order and answer order still shuffle for each member. There is no time limit.
+
+Each member gets one scored attempt per challenge per week, and that score stands. Scoring happens when the challenge is submitted. If a member leaves before submitting, the attempt is not saved and the challenge can be started again. Past weeks can be taken as practice. Practice attempts are saved as `challenge-practice` and do not count in stats, the missed-question pool, the hold, or Insights.
+
+A counted challenge works like a regular quiz for misses and the hold. Misses enter **Practice past misses**. The challenge counts toward releasing a held question. Held questions can still appear in the challenge, because the set is fixed for everyone. **My progress** keeps challenge scores in a separate Challenge section. Regular-quiz stats exclude challenges. Admins see a Challenge view and a Challenge section on Insights.
+
+Run `supabase/migrations/0009_weekly_challenges.sql` in the SQL Editor after migrations `0001` through `0008`. The owner reviews and applies that file. The app does not apply it.
 
 ## Scale to 2,500 questions
 
@@ -245,7 +258,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 21. **Step 21:** quiz by reference and section.
 22. **Step 22:** shuffle answers and question order.
 23. **Step 23:** footer text and Back to top button.
-24. **Step 24 (this change):** Import/Export button layout.
+24. **Step 24:** Import/Export button layout.
+25. **Step 25 (this change):** weekly Surface and Aviation challenges.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

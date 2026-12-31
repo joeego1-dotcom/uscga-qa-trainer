@@ -262,11 +262,31 @@ This migration:
 
 Until this migration is applied, **Dispute answer** cannot save a dispute.
 
+## Step 25 — weekly challenges
+
+Run this after migrations `0001` through `0008`. The owner applies it in the SQL Editor. Do not apply it from the app.
+
+### 12. Run the weekly challenges migration
+
+1. Open **SQL Editor**.
+2. Paste the contents of `supabase/migrations/0009_weekly_challenges.sql`.
+3. Click **Run**.
+4. Confirm the result is success. The file is safe to run again.
+
+This migration:
+
+- adds `quiz_kind`, `challenge_week`, and `challenge_track` to `public.quiz_attempts`
+- marks existing practice-past-misses rows as `practice-misses` and leaves other existing rows as `regular`
+- creates `public.challenge_weeks`
+- adds `public.get_weekly_challenge`, which creates or returns the shared 20-question set for a track and week
+
+Until this migration is applied, the challenge cards cannot load a weekly set.
+
 ## Production
 
 The production Supabase URL is `https://vhslsoivucidldjlkfyz.supabase.co`. The GitHub Pages URL is `https://joeego1-dotcom.github.io/uscga-qa-trainer/`. `js/config.js` uses this production project on every host except localhost and `127.0.0.1`.
 
-On the production project, run migrations `0001` through `0008`, then add real member rows. Never put a secret or `service_role` key in this repository.
+On the production project, run migrations `0001` through `0009`, then add real member rows. Never put a secret or `service_role` key in this repository.
 
 Owner dashboard settings:
 

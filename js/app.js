@@ -173,6 +173,10 @@
   var csvPreviewRecords = [];
   var csvPreviewItems = [];
   var csvPreviewTableVisible = false;
+  var activeChallenge = null;
+  var challengeWeekRows = [];
+  var challengeAttemptsCache = [];
+  var STUB_CHALLENGES_KEY = "uscga-qa-trainer-stub-challenges";
   var IMPORT_BATCH_SIZE = 25;
   var QUESTION_TYPES = ["multiple-choice", "true-false", "fill-in", "matching"];
 
@@ -867,6 +871,7 @@
     disposeSurvey();
     setupEl.hidden = false;
     setQuizHoldNote("");
+    setChallengeHeading("");
     updateMatchSummary();
     renderExternalTrainerLinks();
     loadRecentAttempts();
@@ -877,6 +882,7 @@
     loadAdminQuestions();
     loadAdminDisputes();
     loadMissedPool();
+    loadChallenges();
     applySetupTab(showSetup.forceQuizTab ? "quiz" : readSavedSetupTab());
     showSetup.forceQuizTab = false;
     setStatus("");
@@ -939,6 +945,8 @@
     if (tabName === "admin") {
       var selectedAdmin = adminTabDisputesEl && adminTabDisputesEl.getAttribute("aria-selected") === "true"
         ? "disputes"
+        : document.getElementById("adminTabChallenge") && document.getElementById("adminTabChallenge").getAttribute("aria-selected") === "true"
+          ? "challenge"
         : adminTabInsightsEl && adminTabInsightsEl.getAttribute("aria-selected") === "true"
           ? "insights"
           : document.getElementById("adminTabImportExport") && document.getElementById("adminTabImportExport").getAttribute("aria-selected") === "true"
@@ -2074,7 +2082,7 @@
     var data = filters || {};
     var difficulty = Array.isArray(data.difficulty) ? data.difficulty.join(", ") : (data.difficulty || "all");
     var limit = data.limit && data.limit !== "all" ? data.limit : "all";
-    var mode = data.mode === "review" ? "review · " : "";
+    var mode = data.mode === "review" ? "review · " : data.mode === "challenge" ? (data.practice ? "challenge practice · " : "challenge · ") : "";
     var section = data.section ? " · " + data.section : "";
     return mode + (data.qualification || "All") + " · " + difficulty + " · " + (data.topic || "All") +
       " · " + formatSavedReferences(data) + section + " · limit " + limit;
@@ -2106,8 +2114,38 @@
       question_count: total,
       correct_count: result.score,
       score_pct: scorePct,
-      answers: answers
+      answers: answers,
+      quiz_kind: attemptKindFromFilters(activeFilters),
+      challenge_week: activeChallenge ? activeChallenge.week : null,
+      challenge_track: activeChallenge ? activeChallenge.track : null
     };
+  }
+
+  function attemptKindFromFilters(filters) {
+    var data = filters || {};
+    if (data.mode === "review") {
+      return "practice-misses";
+    }
+    if (data.mode === "challenge") {
+      return data.practice ? "challenge-practice" : "challenge";
+    }
+    return "regular";
+  }
+
+  function attemptKind(attempt) {
+    if (window.UscgaMissHold && window.UscgaMissHold.attemptKind) {
+      return window.UscgaMissHold.attemptKind(attempt);
+    }
+    return attemptKindFromFilters(attempt && attempt.filters);
+  }
+
+  function isCountedAttempt(attempt) {
+    var kind = attemptKind(attempt);
+    return kind === "regular" || kind === "challenge";
+  }
+
+  function isRegularStatAttempt(attempt) {
+    return attemptKind(attempt) === "regular" || attemptKind(attempt) === "practice-misses";
   }
 
   function readStubAttempts() {
@@ -2136,12 +2174,21 @@
 
     if (authStubRequested()) {
       var stubAttempts = readStubAttempts();
+      if (payload.quiz_kind === "challenge" && stubAttempts.some(function (attempt) {
+        return attempt.quiz_kind === "challenge" &&
+          attempt.challenge_week === payload.challenge_week &&
+          attempt.challenge_track === payload.challenge_track;
+      })) {
+        setSaveStatus("This week's challenge score is already saved.", "failed");
+        return;
+      }
       payload.id = "stub-attempt-" + Date.now();
       lastAttemptId = payload.id;
       stubAttempts.unshift(payload);
       writeStubAttempts(stubAttempts);
       setSaveStatus("Stub attempt saved locally. This is not written to Supabase.", "saved");
       loadMissedPool();
+      loadChallenges();
       return;
     }
 
@@ -2163,6 +2210,7 @@
         lastAttemptId = insertResult.data && insertResult.data.id ? insertResult.data.id : null;
         setSaveStatus("Attempt saved.", "saved");
         loadMissedPool();
+        loadChallenges();
       })
       .catch(function () {
         setSaveStatus("Could not save this attempt. Your score is still shown below.", "failed");
@@ -2225,6 +2273,7 @@
   }
 
   function summarizeProgress(attempts) {
+    attempts = (attempts || []).filter(isRegularStatAttempt);
     var summary = {
       attemptCount: attempts.length,
       lastAttempt: null,
@@ -2355,6 +2404,7 @@
   function renderMyProgress(attempts, note) {
     myProgressNoteEl.textContent = note || "";
     myProgressBodyEl.innerHTML = renderProgressSummary(summarizeProgress(attempts || []));
+    renderMyChallengeProgress(attempts || []);
   }
 
   function readProgressAttempts() {
@@ -2368,14 +2418,14 @@
     return fetchAllRows(function () {
       return supabaseClient
         .from("progress_attempts")
-        .select("id, email, completed_at, question_count, correct_count, score_pct, answers")
+        .select("id, email, completed_at, filters, question_count, correct_count, score_pct, answers, quiz_kind, challenge_week, challenge_track")
         .order("completed_at", { ascending: false })
         .order("id", { ascending: false });
     }, "Could not load progress.").catch(function () {
       return fetchAllRows(function () {
         return supabaseClient
           .from("quiz_attempts")
-          .select("id, email, completed_at, question_count, correct_count, score_pct, answers")
+          .select("id, email, completed_at, filters, question_count, correct_count, score_pct, answers, quiz_kind, challenge_week, challenge_track")
           .order("completed_at", { ascending: false })
           .order("id", { ascending: false });
       }, "Could not load progress.");
@@ -2945,11 +2995,328 @@
     window.scrollTo(0, 0);
   }
 
+  function setChallengeHeading(message) {
+    var heading = document.getElementById("quizChallengeHeading");
+    if (!heading) {
+      return;
+    }
+    heading.hidden = !message;
+    heading.textContent = message || "";
+  }
+
+  function readStubChallenges() {
+    try {
+      var raw = window.sessionStorage.getItem(STUB_CHALLENGES_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeStubChallenges(rows) {
+    window.sessionStorage.setItem(STUB_CHALLENGES_KEY, JSON.stringify(rows));
+  }
+
+  function currentChallengeWeek() {
+    return window.UscgaChallengeWeek
+      ? window.UscgaChallengeWeek.challengeWeekStart(new Date())
+      : "";
+  }
+
+  function challengeAttemptFor(attempts, week, track, kind) {
+    var i;
+    for (i = 0; i < (attempts || []).length; i++) {
+      var attempt = attempts[i];
+      if (attemptKind(attempt) === kind &&
+          String(attempt.challenge_week || "") === String(week) &&
+          attempt.challenge_track === track) {
+        return attempt;
+      }
+    }
+    return null;
+  }
+
+  function heldQuestionsInChallenge(questionIds) {
+    var held = {};
+    var count = 0;
+    heldQuestionIds.forEach(function (id) {
+      held[id] = true;
+    });
+    (questionIds || []).forEach(function (id) {
+      if (held[id]) {
+        count += 1;
+      }
+    });
+    return count;
+  }
+
+  function stubChallengeQuestions(track) {
+    return ((bank && bank.questions) || []).filter(function (question) {
+      return window.UscgaChallengeWeek && window.UscgaChallengeWeek.questionMatchesTrack(question, track);
+    });
+  }
+
+  function getStubWeeklyChallenge(track, week) {
+    var rows = readStubChallenges();
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i].week_start === week && rows[i].track === track) {
+        return Promise.resolve(rows[i]);
+      }
+    }
+    var eligible = stubChallengeQuestions(track).map(function (question) {
+      return question.id;
+    });
+    var used = [];
+    rows.forEach(function (row) {
+      if (row.track === track && row.week_start < week) {
+        used = used.concat(row.question_ids || []);
+      }
+    });
+    var picked = window.UscgaChallengeWeek.pickChallengeQuestionIds(eligible, used, 20);
+    if (picked.length < 20) {
+      return Promise.reject(new Error("Not enough active questions are available for this challenge."));
+    }
+    var created = {
+      week_start: week,
+      track: track,
+      question_ids: picked,
+      created_at: new Date().toISOString()
+    };
+    rows.push(created);
+    writeStubChallenges(rows);
+    return Promise.resolve(created);
+  }
+
+  function getWeeklyChallenge(track, week) {
+    if (authStubRequested()) {
+      return getStubWeeklyChallenge(track, week);
+    }
+    if (!supabaseClient) {
+      return Promise.reject(new Error("Challenges are unavailable until sign-in is ready."));
+    }
+    return supabaseClient.rpc("get_weekly_challenge", {
+      p_track: track,
+      p_week_start: week
+    }).then(function (result) {
+      if (result.error) {
+        throw new Error(result.error.message || "Could not load the weekly challenge.");
+      }
+      var row = Array.isArray(result.data) ? result.data[0] : result.data;
+      if (!row) {
+        throw new Error("Could not load the weekly challenge.");
+      }
+      return row;
+    });
+  }
+
+  function listChallengeWeeks() {
+    if (authStubRequested()) {
+      return Promise.resolve(readStubChallenges());
+    }
+    if (!supabaseClient) {
+      return Promise.resolve([]);
+    }
+    return fetchAllRows(function () {
+      return supabaseClient
+        .from("challenge_weeks")
+        .select("week_start, track, question_ids, created_at")
+        .order("week_start", { ascending: false });
+    }, "Could not load past challenges.");
+  }
+
+  function renderChallengeCard(track, attempts, weekRow) {
+    var prefix = track === "aviation" ? "aviation" : "surface";
+    var weekEl = document.getElementById(prefix + "ChallengeWeek");
+    var statusEl = document.getElementById(prefix + "ChallengeStatus");
+    var holdEl = document.getElementById(prefix + "ChallengeHold");
+    var takeEl = document.getElementById(prefix + "ChallengeTake");
+    var weekApi = window.UscgaChallengeWeek;
+    var week = currentChallengeWeek();
+    var done = challengeAttemptFor(attempts, week, track, "challenge");
+    var heldCount = weekRow ? heldQuestionsInChallenge(weekRow.question_ids) : 0;
+    if (weekEl && weekApi) {
+      weekEl.textContent = "This week: " + weekApi.formatChallengeWeekRange(week) +
+        ". Next challenge opens " + weekApi.formatChallengeDay(weekApi.nextChallengeWeek(week)) + " at 12:00 AM ET.";
+    }
+    if (holdEl) {
+      holdEl.hidden = !heldCount;
+      holdEl.textContent = heldCount
+        ? heldCount + " recently missed question" + (heldCount === 1 ? "" : "s") +
+          " on hold " + (heldCount === 1 ? "is" : "are") + " in this week's challenge, because the set is the same for everyone."
+        : "";
+    }
+    if (done) {
+      if (statusEl) {
+        statusEl.textContent = "Completed: " + done.correct_count + "/" + done.question_count +
+          ". Next challenge opens " + weekApi.formatChallengeDay(weekApi.nextChallengeWeek(week)) + ".";
+      }
+      if (takeEl) {
+        takeEl.disabled = true;
+        takeEl.textContent = "Completed " + done.correct_count + "/" + done.question_count;
+      }
+    } else {
+      if (statusEl) {
+        statusEl.textContent = "Not taken yet. One scored attempt this week.";
+      }
+      if (takeEl) {
+        takeEl.disabled = false;
+        takeEl.textContent = "Take";
+      }
+    }
+  }
+
+  function renderPastChallenges(weeks, attempts) {
+    var list = document.getElementById("pastChallengesList");
+    var current = currentChallengeWeek();
+    var html = "";
+    if (!list) {
+      return;
+    }
+    (weeks || []).filter(function (row) {
+      return row.week_start < current;
+    }).forEach(function (row) {
+      var practice = challengeAttemptFor(attempts, row.week_start, row.track, "challenge-practice");
+      var label = (row.track === "aviation" ? "Aviation" : "Surface") + " · " +
+        window.UscgaChallengeWeek.formatChallengeWeekRange(row.week_start);
+      html += '<div class="past-challenge-row">';
+      html += "<span>" + escapeHtml(label) + "</span>";
+      if (practice) {
+        html += "<span>Practice " + practice.correct_count + "/" + practice.question_count + "</span>";
+      }
+      html += '<button type="button" class="restart-button" data-challenge-practice="' +
+        escapeHtml(row.track) + '" data-challenge-week="' + escapeHtml(row.week_start) +
+        '">Practice</button>';
+      html += "</div>";
+    });
+    list.innerHTML = html || "<p class=\"setup-help\">No past challenges yet.</p>";
+  }
+
+  function renderMyChallengeProgress(attempts) {
+    var body = document.getElementById("myChallengeBody");
+    var note = document.getElementById("myChallengeNote");
+    var rows = (attempts || []).filter(function (attempt) {
+      return attemptKind(attempt) === "challenge";
+    });
+    var total = 0;
+    var html = "";
+    if (!body) {
+      return;
+    }
+    rows.forEach(function (attempt) {
+      total += Number(attempt.correct_count || 0);
+    });
+    if (note) {
+      note.textContent = rows.length
+        ? "Challenges taken: " + rows.length + ". Average score: " +
+          (rows.length ? (Math.round((total / rows.length) * 10) / 10) : 0) + "/20."
+        : "No counted challenges yet.";
+    }
+    rows.forEach(function (attempt) {
+      html += "<p>" + escapeHtml((attempt.challenge_track === "aviation" ? "Aviation" : "Surface") +
+        " · " + window.UscgaChallengeWeek.formatChallengeWeekRange(attempt.challenge_week) +
+        " · " + attempt.correct_count + "/" + attempt.question_count) + "</p>";
+    });
+    body.innerHTML = html;
+  }
+
+  function loadChallenges() {
+    var week = currentChallengeWeek();
+    if (!currentUser || !isActiveMember(currentMember) || !week) {
+      return Promise.resolve();
+    }
+    return Promise.all([
+      getWeeklyChallenge("surface", week).catch(function (error) {
+        return { error: error.message };
+      }),
+      getWeeklyChallenge("aviation", week).catch(function (error) {
+        return { error: error.message };
+      }),
+      listChallengeWeeks().catch(function () {
+        return [];
+      }),
+      readProgressAttempts().catch(function () {
+        return [];
+      })
+    ]).then(function (results) {
+      var attempts = ownAttempts(results[3] || []);
+      challengeWeekRows = results[2] || [];
+      challengeAttemptsCache = attempts;
+      renderChallengeCard("surface", attempts, results[0] && results[0].question_ids ? results[0] : null);
+      renderChallengeCard("aviation", attempts, results[1] && results[1].question_ids ? results[1] : null);
+      if (results[0] && results[0].error) {
+        document.getElementById("surfaceChallengeStatus").textContent = results[0].error;
+      }
+      if (results[1] && results[1].error) {
+        document.getElementById("aviationChallengeStatus").textContent = results[1].error;
+      }
+      renderPastChallenges(challengeWeekRows, attempts);
+    });
+  }
+
+  function startChallenge(track, week, practice) {
+    if (!currentUser || !isActiveMember(currentMember)) {
+      showSignedOut("Sign in with Google to open the quiz.");
+      return;
+    }
+    if (!practice && challengeAttemptFor(challengeAttemptsCache, week, track, "challenge")) {
+      return;
+    }
+    getWeeklyChallenge(track, week).then(function (row) {
+      var questions = (row.question_ids || []).map(activeQuestionById).filter(Boolean);
+      if (questions.length !== (row.question_ids || []).length) {
+        throw new Error("Some challenge questions are no longer available.");
+      }
+      activeChallenge = {
+        track: track,
+        week: week,
+        practice: !!practice
+      };
+      activeQuestions = prepareQuizQuestions(questions);
+      activeFilters = currentFilterSnapshot();
+      activeFilters.mode = "challenge";
+      activeFilters.practice = !!practice;
+      activeFilters.challengeWeek = week;
+      activeFilters.challengeTrack = track;
+      activeFilters.limit = "all";
+      setQuizHoldNote("");
+      setChallengeHeading(
+        (practice ? "Practice · " : "") +
+        (track === "aviation" ? "Aviation Challenge" : "Surface Challenge") +
+        " · " + window.UscgaChallengeWeek.formatChallengeWeekRange(week) +
+        " · no time limit"
+      );
+      quizStartedAt = new Date().toISOString();
+      resultsEl.hidden = true;
+      setupEl.hidden = true;
+      surveyEl.hidden = false;
+      reviewListEl.innerHTML = "";
+      lastQuizResult = null;
+      resultsReviewMode = "";
+      lastAttemptId = null;
+      setSaveStatus("", "");
+      disposeSurvey();
+      currentSurvey = new Survey.Model(toSurveyJson(activeQuestions));
+      attachQuestionImages(currentSurvey);
+      currentSurvey.onComplete.add(function (sender) {
+        renderReview(gradeQuiz(activeQuestions, sender.data));
+      });
+      currentSurvey.render(surveyEl);
+      setStatus("");
+      window.scrollTo(0, 0);
+    }).catch(function (error) {
+      setStatus(error.message || "Could not start the challenge.", true);
+    });
+  }
+
   function startQuiz() {
     if (!currentUser || !isActiveMember(currentMember)) {
       showSignedOut("Sign in with Google to open the quiz.");
       return;
     }
+    activeChallenge = null;
+    setChallengeHeading("");
     var matches = matchingQuestions();
     var available = availableMatchingQuestions();
     if (available.length === 0) {
@@ -3014,6 +3381,9 @@
     var i;
     var j;
     for (i = 0; i < sorted.length; i++) {
+      if (attemptKind(sorted[i]) === "challenge-practice") {
+        continue;
+      }
       var answers = Array.isArray(sorted[i].answers) ? sorted[i].answers : [];
       for (j = 0; j < answers.length; j++) {
         var answer = answers[j] || {};
@@ -3092,6 +3462,8 @@
       renderMissedControls();
       return;
     }
+    activeChallenge = null;
+    setChallengeHeading("");
     activeQuestions = prepareQuizQuestions(questions);
     activeFilters = currentFilterSnapshot();
     activeFilters.mode = "review";
@@ -3537,6 +3909,34 @@
   if (reviewMissedButton) {
     reviewMissedButton.addEventListener("click", startReviewQuiz);
   }
+  ["surface", "aviation"].forEach(function (track) {
+    var button = document.getElementById(track + "ChallengeTake");
+    if (button) {
+      button.addEventListener("click", function () {
+        startChallenge(track, currentChallengeWeek(), false);
+      });
+    }
+  });
+  if (document.getElementById("pastChallengesList")) {
+    document.getElementById("pastChallengesList").addEventListener("click", function (event) {
+      var button = event.target && event.target.closest ? event.target.closest("[data-challenge-practice]") : null;
+      if (!button) {
+        return;
+      }
+      startChallenge(button.getAttribute("data-challenge-practice"), button.getAttribute("data-challenge-week"), true);
+    });
+  }
+  if (document.getElementById("adminTabChallenge")) {
+    document.getElementById("adminTabChallenge").addEventListener("click", function () {
+      showAdminSection("challenge");
+    });
+  }
+  if (document.getElementById("adminChallengeWeek")) {
+    document.getElementById("adminChallengeWeek").addEventListener("change", renderAdminChallenge);
+  }
+  if (document.getElementById("adminChallengeTrack")) {
+    document.getElementById("adminChallengeTrack").addEventListener("change", renderAdminChallenge);
+  }
 
   if (resultsReviewMissedButton) {
     resultsReviewMissedButton.addEventListener("click", function () {
@@ -3581,8 +3981,7 @@
       questionMap[row.id] = row;
     });
     (attempts || []).forEach(function (attempt) {
-      var filters = attempt && attempt.filters ? attempt.filters : {};
-      if (filters.mode === "review") {
+      if (attemptKind(attempt) !== "regular" && attemptKind(attempt) !== "challenge") {
         return;
       }
       (attempt.answers || []).forEach(function (answer) {
@@ -3648,6 +4047,151 @@
       return 0;
     });
     return rows;
+  }
+
+  function challengeMembers() {
+    if (authStubRequested()) {
+      var stub = readStubAdminProgress();
+      var members = (stub.members || []).slice();
+      var email = currentUser && currentUser.email ? String(currentUser.email).toLowerCase() : "stub.user@example.com";
+      if (!members.some(function (member) { return String(member.email || "").toLowerCase() === email; })) {
+        members.unshift({
+          email: email,
+          display_name: "Stub Admin",
+          active: true
+        });
+      }
+      return Promise.resolve(members);
+    }
+    return fetchAllRows(function () {
+      return supabaseClient.from("members").select("email, display_name, active").order("email");
+    }, "Could not load members.");
+  }
+
+  function renderAdminChallenge() {
+    var weekSelect = document.getElementById("adminChallengeWeek");
+    var trackSelect = document.getElementById("adminChallengeTrack");
+    var list = document.getElementById("adminChallengeList");
+    var note = document.getElementById("adminChallengeNote");
+    var week = weekSelect && weekSelect.value;
+    var track = trackSelect && trackSelect.value;
+    if (!list || !week || !track) {
+      return;
+    }
+    challengeMembers().then(function (members) {
+      return readInsightAttempts().then(function (attempts) {
+        var html = "";
+        var taken = 0;
+        (members || []).filter(function (member) {
+          return member.active !== false;
+        }).forEach(function (member) {
+          var email = String(member.email || "").toLowerCase();
+          var attempt = (attempts || []).filter(function (row) {
+            return attemptKind(row) === "challenge" &&
+              String(row.challenge_week || "") === String(week) &&
+              row.challenge_track === track &&
+              String(row.email || "").toLowerCase() === email;
+          })[0];
+          html += "<p>" + escapeHtml(member.display_name || email) + " · " + escapeHtml(email) + " · ";
+          if (attempt) {
+            taken += 1;
+            html += escapeHtml(attempt.correct_count + "/" + attempt.question_count);
+          } else {
+            html += "Not taken";
+          }
+          html += "</p>";
+        });
+        if (note) {
+          note.textContent = taken + " taken. Members see only their own challenge results.";
+        }
+        list.innerHTML = html || "<p class=\"setup-help\">No active members.</p>";
+      });
+    }).catch(function (error) {
+      if (note) {
+        note.textContent = error.message || "Could not load challenge results.";
+      }
+    });
+  }
+
+  function loadAdminChallenge() {
+    var weekSelect = document.getElementById("adminChallengeWeek");
+    var current = currentChallengeWeek();
+    if (!weekSelect) {
+      return;
+    }
+    listChallengeWeeks().then(function (weeks) {
+      var seen = {};
+      var options = [current];
+      seen[current] = true;
+      (weeks || []).forEach(function (row) {
+        if (row.week_start && !seen[row.week_start]) {
+          seen[row.week_start] = true;
+          options.push(row.week_start);
+        }
+      });
+      options.sort().reverse();
+      weekSelect.innerHTML = "";
+      options.forEach(function (week) {
+        addOption(weekSelect, week, window.UscgaChallengeWeek.formatChallengeWeekRange(week));
+      });
+      weekSelect.value = current;
+      renderAdminChallenge();
+    }).catch(function () {
+      weekSelect.innerHTML = "";
+      addOption(weekSelect, current, window.UscgaChallengeWeek.formatChallengeWeekRange(current));
+      renderAdminChallenge();
+    });
+  }
+
+  function renderAdminInsightsChallenge() {
+    var box = document.getElementById("adminInsightsChallenge");
+    var note = document.getElementById("adminInsightsChallengeNote");
+    var groups = {};
+    if (!box) {
+      return;
+    }
+    (insightAttempts || []).forEach(function (attempt) {
+      var key;
+      if (attemptKind(attempt) !== "challenge") {
+        return;
+      }
+      key = attempt.challenge_week + "|" + attempt.challenge_track;
+      if (!groups[key]) {
+        groups[key] = {
+          week: attempt.challenge_week,
+          track: attempt.challenge_track,
+          participants: 0,
+          scoreTotal: 0,
+          misses: {}
+        };
+      }
+      groups[key].participants += 1;
+      groups[key].scoreTotal += Number(attempt.correct_count || 0);
+      (attempt.answers || []).forEach(function (answer) {
+        if (answer && answer.id && answer.correct === false) {
+          groups[key].misses[answer.id] = (groups[key].misses[answer.id] || 0) + 1;
+        }
+      });
+    });
+    var keys = Object.keys(groups).sort().reverse();
+    var html = "";
+    keys.forEach(function (key) {
+      var group = groups[key];
+      var missIds = Object.keys(group.misses).sort(function (a, b) {
+        return group.misses[b] - group.misses[a];
+      }).slice(0, 3);
+      html += "<p><strong>" + escapeHtml((group.track === "aviation" ? "Aviation" : "Surface") +
+        " · " + window.UscgaChallengeWeek.formatChallengeWeekRange(group.week)) + "</strong></p>";
+      html += "<p>Participants: " + group.participants +
+        ". Average score: " + (Math.round((group.scoreTotal / group.participants) * 10) / 10) + "/20.</p>";
+      html += "<p>Most missed: " + escapeHtml(missIds.length ? missIds.map(function (id) {
+        return id + " (" + group.misses[id] + ")";
+      }).join(", ") : "none") + "</p>";
+    });
+    if (note) {
+      note.textContent = keys.length ? "" : "No counted challenge attempts yet.";
+    }
+    box.innerHTML = html;
   }
 
   function renderAdminInsights() {
@@ -3764,14 +4308,14 @@
     return fetchAllRows(function () {
       return supabaseClient
         .from("progress_attempts")
-        .select("id, email, completed_at, filters, question_count, correct_count, score_pct, answers")
+        .select("id, email, completed_at, filters, question_count, correct_count, score_pct, answers, quiz_kind, challenge_week, challenge_track")
         .order("completed_at", { ascending: false })
         .order("id", { ascending: false });
     }, "Could not load insights.").catch(function () {
       return fetchAllRows(function () {
         return supabaseClient
           .from("quiz_attempts")
-          .select("id, email, completed_at, filters, question_count, correct_count, score_pct, answers")
+          .select("id, email, completed_at, filters, question_count, correct_count, score_pct, answers, quiz_kind, challenge_week, challenge_track")
           .order("completed_at", { ascending: false })
           .order("id", { ascending: false });
       }, "Could not load insights.");
@@ -3814,6 +4358,7 @@
         ? "Stub insights use attempts saved in this browser tab only. Questions need at least 3 answers."
         : "Questions need at least 3 answers. Sorted by % wrong unless you choose another column.";
       renderAdminInsights();
+      renderAdminInsightsChallenge();
     }).catch(function (error) {
       adminInsightsNoteEl.textContent = error.message || "Could not load insights.";
     });
@@ -4135,7 +4680,9 @@
     var importExport = section === "import";
     var insights = section === "insights";
     var disputes = section === "disputes";
+    var challenge = section === "challenge";
     var importExportEl = document.getElementById("adminImportExport");
+    var adminChallengeEl = document.getElementById("adminChallenge");
     adminRequestsEl.hidden = !requests;
     adminProgressEl.hidden = !progress;
     adminQuestionsEl.hidden = !questions || !isAdminMember(currentMember);
@@ -4148,6 +4695,12 @@
     if (adminDisputesEl) {
       adminDisputesEl.hidden = !disputes || !isAdminMember(currentMember);
     }
+    if (adminChallengeEl) {
+      adminChallengeEl.hidden = !challenge || !isAdminMember(currentMember);
+    }
+    if (challenge && isAdminMember(currentMember)) {
+      loadAdminChallenge();
+    }
     adminTabRequestsEl.setAttribute("aria-selected", requests ? "true" : "false");
     adminTabProgressEl.setAttribute("aria-selected", progress ? "true" : "false");
     adminTabQuestionsEl.setAttribute("aria-selected", questions ? "true" : "false");
@@ -4159,6 +4712,9 @@
     }
     if (adminTabDisputesEl) {
       adminTabDisputesEl.setAttribute("aria-selected", disputes ? "true" : "false");
+    }
+    if (document.getElementById("adminTabChallenge")) {
+      document.getElementById("adminTabChallenge").setAttribute("aria-selected", challenge ? "true" : "false");
     }
   }
 
