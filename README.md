@@ -15,17 +15,17 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - After migration `0003`, the Before User Created hook always allows sign-up so the existing dashboard hook config does not break. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 - After migration `0005`, quiz questions live in `public.questions`. Active members can read active questions. Admins can add, edit, retire, and restore questions. `questions/sample.json` stays in the repo as a public example and backup.
 - Before the quiz starts, you can filter by qualification, difficulty, topic, reference, and section. The option lists come from the loaded questions and `references/references.json`.
-- The signed-in setup screen uses **Quiz**, **My progress**, and, for admins, **Admin** tabs.
+- After sign-in, the quiz filters are the main view. The button row is **Weekly Challenges**, **My progress**, **SAR Trainer ↗**, and, for admins, **Admin**.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching. Migration `0005` seeds those same questions into Supabase.
 - `references/references.json` holds the approved reference library, grouped as Auxiliary, Coast Guard, FAA, NMC, Other, and Example. Sample titles are prefixed **Example:**.
 - `templates/questions-template.csv` is the starter sheet for Admin CSV upload. Lists use `|`.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score, the save status, and **Review missed**, **Review all**, and **Return to filters**. The per-question review stays hidden until **Review missed** or **Review all** is used.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
-- You can optionally limit the number of questions. Questions are picked at random from those that match your filters.
+- **# of Questions** is **5**, **10**, **20**, **30**, or **All matching**. The default is **10**. **All matching** shuffles and uses every matching question. If fewer questions match than a numbered limit, the quiz uses every matching question.
 - When a quiz finishes, the app saves one attempt and lists the last 3 attempts, with **Show more** for up to 10.
 - Active members see **My progress**. Admins also see **Member progress**.
-- Signed-in active members can open **SAR Trainer** from the Quiz tab. The trainer records those opens for the member and for admins.
+- Signed-in active members can open **SAR Trainer ↗** from the button row. The trainer records those opens for the member and for admins.
 - `docs/question-schema.md` documents the JSON schema.
 - `docs/SUPABASE-SETUP.md` documents the allowlist, attempts, and access-request migrations.
 - `docs/TEST-PASS.md` is the manual browser checklist.
@@ -140,6 +140,16 @@ Each member gets one scored attempt per challenge per week, and that score stand
 A counted challenge works like a regular quiz for misses and the hold. Misses enter **Practice past misses**. The challenge counts toward releasing a held question. Held questions can still appear in the challenge, because the set is fixed for everyone. **My progress** keeps challenge scores in a separate Challenge section. Regular-quiz stats exclude challenges. Admins see a Challenge view and a Challenge section on Insights.
 
 Run `supabase/migrations/0009_weekly_challenges.sql` in the SQL Editor after migrations `0001` through `0008`. The owner reviews and applies that file. The app does not apply it.
+
+## Weekly Challenges button, quiz home view, Reset filters, footer dates
+
+Step 26 makes the regular quiz the signed-in home view. The heading is **Select questions for your quiz**. The button row is **Weekly Challenges**, **My progress**, **SAR Trainer ↗**, and, for admins, **Admin**. **Weekly Challenges** opens the Surface and Aviation cards and **Past challenges**. **My progress** and **Admin** replace the quiz view the same way. Clicking the open button again, or **Close**, returns to the quiz. After a challenge, **Return to Weekly Challenges** opens **Weekly Challenges**. After a regular quiz or **Practice past misses**, **Return to filters** returns to the quiz view.
+
+**SAR Trainer ↗** opens `https://nationaluscgsar.netlify.app/` in a new tab and still records the click. Hover or keyboard focus shows the SAR Pattern Training Simulator note.
+
+**Reset filters** sits beside **Practice past misses** and restores qualification, difficulty, topic, reference, section, and **# of Questions** to **10**, then updates the match count. The quiz filters have no type or search control. **# of Questions** offers **5**, **10**, **20**, **30**, and **All matching**. **All matching** stays a valid saved limit.
+
+The footer on `index.html` and `privacy.html` has four lines, including **App last updated** and **Question database last updated**. The app date is the latest commit on `main`, shown in America/New_York. The page caches that date in `sessionStorage`. On localhost, or if the GitHub lookup fails, the footer uses `USCGA_APP_LAST_UPDATED` in `js/app-version.js`. Update that constant with each step. The question date is the newest `updated_at` or `created_at` on the questions already loaded after sign-in. Before sign-in, the footer says **Question database last updated after sign-in.** No database change is required.
 
 ## Scale to 2,500 questions
 
@@ -259,7 +269,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 22. **Step 22:** shuffle answers and question order.
 23. **Step 23:** footer text and Back to top button.
 24. **Step 24:** Import/Export button layout.
-25. **Step 25 (this change):** weekly Surface and Aviation challenges.
+25. **Step 25:** weekly Surface and Aviation challenges.
+26. **Step 26 (this change):** Weekly Challenges button, quiz home view, Reset filters, and footer dates.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
