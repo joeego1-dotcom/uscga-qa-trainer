@@ -18,6 +18,8 @@
   <script src="js/miss-hold.js"></script>
   <script src="js/choice-order.js"></script>
   <script src="js/challenge-week.js"></script>
+  <script src="js/app-version.js"></script>
+  <script src="js/footer-dates.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -86,42 +88,22 @@
     </section>
 
     <section id="setup" class="setup" hidden>
-      <div id="setupTabs" class="setup-tabs" role="tablist" aria-label="Setup sections">
-        <button type="button" class="setup-tab" id="tabQuiz" role="tab" aria-controls="panelQuiz" aria-selected="true" tabindex="0">Quiz</button>
-        <button type="button" class="setup-tab" id="tabProgress" role="tab" aria-controls="panelProgress" aria-selected="false" tabindex="-1">My progress</button>
-        <button type="button" class="setup-tab" id="tabAdmin" role="tab" aria-controls="panelAdmin" aria-selected="false" tabindex="-1" hidden>Admin</button>
+      <div id="setupTabs" class="setup-tabs" role="toolbar" aria-label="Trainer sections">
+        <button type="button" class="setup-tab" id="tabChallenges" aria-controls="panelChallenges" aria-pressed="false">Weekly Challenges</button>
+        <button type="button" class="setup-tab" id="tabProgress" aria-controls="panelProgress" aria-pressed="false">My progress</button>
+        <span class="search-help sar-trainer-help">
+          <a id="sarTrainerLink" class="setup-tab sar-trainer-button" href="https://nationaluscgsar.netlify.app/" target="_blank" rel="noopener" data-link-key="sar-trainer" title="SAR Pattern Training Simulator by John Maynard (opens in a new tab). Generates randomized search and rescue scenarios for your district or sector, uses voice synthesis to replicate receiving diversion instructions over a marine radio, and plots your search pattern on live charts." aria-describedby="sarTrainerHelp">SAR Trainer ↗</a>
+          <span id="sarTrainerHelp" class="search-help-popover" role="tooltip" hidden>SAR Pattern Training Simulator by John Maynard (opens in a new tab). Generates randomized search and rescue scenarios for your district or sector, uses voice synthesis to replicate receiving diversion instructions over a marine radio, and plots your search pattern on live charts.</span>
+        </span>
+        <button type="button" class="setup-tab" id="tabAdmin" aria-controls="panelAdmin" aria-pressed="false" hidden>Admin</button>
       </div>
 
-      <div id="panelQuiz" class="setup-panel" role="tabpanel" aria-labelledby="tabQuiz">
-        <section id="challengeCards" class="challenge-cards" aria-label="Weekly challenges">
-          <article class="challenge-card" id="surfaceChallengeCard">
-            <h3>Surface Challenge</h3>
-            <p id="surfaceChallengeWeek" class="setup-help"></p>
-            <p id="surfaceChallengeMeta" class="setup-help">20 questions · all difficulties</p>
-            <p id="surfaceChallengeHold" class="setup-help" hidden></p>
-            <p id="surfaceChallengeStatus" class="setup-help"></p>
-            <button type="button" id="surfaceChallengeTake" class="restart-button">Take</button>
-          </article>
-          <article class="challenge-card" id="aviationChallengeCard">
-            <h3>Aviation Challenge</h3>
-            <p id="aviationChallengeWeek" class="setup-help"></p>
-            <p id="aviationChallengeMeta" class="setup-help">20 questions · all difficulties</p>
-            <p id="aviationChallengeHold" class="setup-help" hidden></p>
-            <p id="aviationChallengeStatus" class="setup-help"></p>
-            <button type="button" id="aviationChallengeTake" class="restart-button">Take</button>
-          </article>
-        </section>
-        <section id="pastChallenges" class="recent-attempts">
-          <h3>Past challenges</h3>
-          <p class="setup-help">Past weeks can be taken as practice. Practice scores are saved separately and do not count.</p>
-          <div id="pastChallengesList"></div>
-        </section>
-        <h2>Choose quiz filters</h2>
+      <div id="panelQuiz" class="setup-panel">
+        <h2>Select questions for your quiz</h2>
         <p class="setup-help">
           Pick a qualification and one or more difficulty levels. The quiz uses only matching questions from the question bank.
         </p>
         <p id="bankNotice" class="bank-notice" hidden></p>
-        <p id="externalTrainerLinks" class="external-trainer-links" hidden></p>
 
         <form id="filterForm">
           <div class="filter-row">
@@ -175,6 +157,7 @@
             <div class="quiz-actions">
               <button type="submit" id="startButton" class="restart-button">Start quiz</button>
               <button type="button" id="reviewMissedButton" class="restart-button" disabled>No past misses</button>
+              <button type="button" id="resetFiltersButton" class="restart-button">Reset filters</button>
             </div>
           </div>
           <p id="pastMissesHelp" class="setup-help" hidden>Questions you've missed in any quiz. Each one drops off after you answer it right twice in a row.</p>
@@ -185,7 +168,39 @@
         </form>
       </div>
 
-      <div id="panelProgress" class="setup-panel" role="tabpanel" aria-labelledby="tabProgress" hidden>
+      <div id="panelChallenges" class="setup-panel" hidden>
+        <div class="panel-toolbar">
+          <button type="button" class="panel-close" id="closeChallenges">Close</button>
+        </div>
+        <section id="challengeCards" class="challenge-cards" aria-label="Weekly challenges">
+          <article class="challenge-card" id="surfaceChallengeCard">
+            <h3>Surface Challenge</h3>
+            <p id="surfaceChallengeWeek" class="setup-help"></p>
+            <p id="surfaceChallengeMeta" class="setup-help">20 questions · all difficulties</p>
+            <p id="surfaceChallengeHold" class="setup-help" hidden></p>
+            <p id="surfaceChallengeStatus" class="setup-help"></p>
+            <button type="button" id="surfaceChallengeTake" class="restart-button">Take</button>
+          </article>
+          <article class="challenge-card" id="aviationChallengeCard">
+            <h3>Aviation Challenge</h3>
+            <p id="aviationChallengeWeek" class="setup-help"></p>
+            <p id="aviationChallengeMeta" class="setup-help">20 questions · all difficulties</p>
+            <p id="aviationChallengeHold" class="setup-help" hidden></p>
+            <p id="aviationChallengeStatus" class="setup-help"></p>
+            <button type="button" id="aviationChallengeTake" class="restart-button">Take</button>
+          </article>
+        </section>
+        <section id="pastChallenges" class="recent-attempts">
+          <h3>Past challenges</h3>
+          <p class="setup-help">Past weeks can be taken as practice. Practice scores are saved separately and do not count.</p>
+          <div id="pastChallengesList"></div>
+        </section>
+      </div>
+
+      <div id="panelProgress" class="setup-panel" hidden>
+        <div class="panel-toolbar">
+          <button type="button" class="panel-close" id="closeProgress">Close</button>
+        </div>
         <section id="myProgress" class="recent-attempts">
           <h3>My progress</h3>
           <p id="myProgressNote" class="setup-help"></p>
@@ -207,7 +222,10 @@
         </section>
       </div>
 
-      <div id="panelAdmin" class="setup-panel" role="tabpanel" aria-labelledby="tabAdmin" hidden>
+      <div id="panelAdmin" class="setup-panel" hidden>
+        <div class="panel-toolbar">
+          <button type="button" class="panel-close" id="closeAdmin">Close</button>
+        </div>
         <div id="adminSubtabs" class="admin-subtabs" role="tablist" aria-label="Admin sections">
           <button type="button" class="setup-tab" id="adminTabRequests" role="tab" aria-controls="adminRequests" aria-selected="true">Access requests</button>
           <button type="button" class="setup-tab" id="adminTabProgress" role="tab" aria-controls="adminProgress" aria-selected="false">Member progress</button>
@@ -580,7 +598,10 @@
   </div>
 
   <footer class="site-footer">
-    <p>USCG Auxiliary Q&amp;A Training Aid by Joe Ego. Quiz questions load from the database after sign-in. <a href="privacy.html">Privacy</a></p>
+    <p>USCG Auxiliary Q&amp;A Training Aid by Joe Ego 2027</p>
+    <p>For USCG Auxiliary use only. Unauthorized reproduction or distribution prohibited.</p>
+    <p>App last updated <span id="footerAppUpdated">Dec 31, 2026</span>. <span id="footerQuestionUpdated">Question database last updated after sign-in.</span></p>
+    <p>Quiz questions load from the database after sign-in. <a href="privacy.html">Privacy</a></p>
   </footer>
 
   <script src="js/app.js"></script>

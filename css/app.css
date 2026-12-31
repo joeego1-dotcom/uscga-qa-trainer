@@ -236,10 +236,57 @@ main,
   cursor: pointer;
 }
 
-.setup-tab[aria-selected="true"] {
+.setup-tab[aria-selected="true"],
+.setup-tab[aria-pressed="true"] {
   background: var(--paper);
   border-color: var(--border);
   color: var(--navy-dark);
+}
+
+.setup-tab[aria-pressed="true"] {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+
+a.setup-tab {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.sar-trainer-help {
+  align-items: stretch;
+}
+
+.sar-trainer-help .search-help-popover {
+  left: 0;
+  right: auto;
+  width: min(22rem, calc(100vw - 2rem));
+  max-width: min(22rem, calc(100vw - 2rem));
+}
+
+.panel-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 0.5rem;
+}
+
+.panel-close {
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.panel-close:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
 }
 
 .setup-tab:focus-visible {
@@ -1254,6 +1301,10 @@ body.lightbox-open {
 .site-footer {
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.site-footer p {
+  margin: 0.15rem 0;
 }
 
 .site-footer a,

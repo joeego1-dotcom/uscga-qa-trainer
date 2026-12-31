@@ -18,7 +18,8 @@
   var STUB_QUESTIONS_KEY = "uscga-qa-trainer-stub-questions";
   var STUB_LINK_CLICKS_KEY = "uscga-qa-trainer-stub-link-clicks";
   var STUB_DISPUTES_KEY = "uscga-qa-trainer-stub-disputes";
-  var SETUP_TAB_KEY = "uscga-qa-trainer-setup-tab";
+  var currentSetupView = "quiz";
+  var returnSetupView = "quiz";
   var EXTERNAL_TRAINERS = [
     {
       key: "sar-trainer",
@@ -80,12 +81,15 @@
   var difficultySummaryEl = document.getElementById("difficultySummary");
   var difficultyDetailsEl = document.getElementById("difficultyDetails");
   var setupTabsEl = document.getElementById("setupTabs");
-  var tabQuizEl = document.getElementById("tabQuiz");
+  var tabChallengesEl = document.getElementById("tabChallenges");
   var tabProgressEl = document.getElementById("tabProgress");
   var tabAdminEl = document.getElementById("tabAdmin");
   var panelQuizEl = document.getElementById("panelQuiz");
+  var panelChallengesEl = document.getElementById("panelChallenges");
   var panelProgressEl = document.getElementById("panelProgress");
   var panelAdminEl = document.getElementById("panelAdmin");
+  var sarTrainerLinkEl = document.getElementById("sarTrainerLink");
+  var resetFiltersButton = document.getElementById("resetFiltersButton");
   var attemptsMoreButton = document.getElementById("attemptsMoreButton");
   var topicSelect = document.getElementById("topicSelect");
   var referenceDetailsEl = document.getElementById("referenceDetails");
@@ -128,7 +132,7 @@
   var myProgressNoteEl = document.getElementById("myProgressNote");
   var myProgressBodyEl = document.getElementById("myProgressBody");
   var myLinkClicksEl = document.getElementById("myLinkClicks");
-  var externalTrainerLinksEl = document.getElementById("externalTrainerLinks");
+  var externalTrainerLinksEl = document.getElementById("sarTrainerLink");
   var adminLinkClicksEl = document.getElementById("adminLinkClicks");
   var adminLinkClicksNoteEl = document.getElementById("adminLinkClicksNote");
   var adminProgressEl = document.getElementById("adminProgress");
@@ -817,6 +821,9 @@
     setHoldNote("");
     setQuizHoldNote("");
     renderMissedControls();
+    if (window.UscgaFooterDates) {
+      window.UscgaFooterDates.clearQuestionDate();
+    }
     allowlistChecking = false;
     hideQuizScreens();
     if (adminRequestsEl) {
@@ -883,34 +890,18 @@
     loadAdminDisputes();
     loadMissedPool();
     loadChallenges();
-    applySetupTab(showSetup.forceQuizTab ? "quiz" : readSavedSetupTab());
-    showSetup.forceQuizTab = false;
+    applySetupTab(showSetup.returnView || "quiz");
+    showSetup.returnView = "quiz";
     setStatus("");
     window.scrollTo(0, 0);
   }
 
   function visibleSetupTabs() {
-    var tabs = [tabQuizEl, tabProgressEl];
+    var tabs = [tabChallengesEl, tabProgressEl];
     if (isAdminMember(currentMember)) {
       tabs.push(tabAdminEl);
     }
     return tabs;
-  }
-
-  function readSavedSetupTab() {
-    try {
-      return window.localStorage.getItem(SETUP_TAB_KEY) || "quiz";
-    } catch (error) {
-      return "quiz";
-    }
-  }
-
-  function saveSetupTab(tabName) {
-    try {
-      window.localStorage.setItem(SETUP_TAB_KEY, tabName);
-    } catch (error) {
-      /* Ignore storage failures; the default tab still works. */
-    }
   }
 
   function updateAdminTabLabel() {
@@ -926,20 +917,23 @@
     if (!admin) {
       pendingRequestCount = 0;
     }
-    if (tabName !== "quiz" && tabName !== "progress" && tabName !== "admin") {
+    if (tabName !== "quiz" && tabName !== "challenges" && tabName !== "progress" && tabName !== "admin") {
       tabName = "quiz";
     }
+    currentSetupView = tabName;
 
-    var selectedTab = tabName === "progress" ? tabProgressEl : tabName === "admin" ? tabAdminEl : tabQuizEl;
-    var tabs = [tabQuizEl, tabProgressEl, tabAdminEl];
+    var buttons = [
+      { el: tabChallengesEl, name: "challenges" },
+      { el: tabProgressEl, name: "progress" },
+      { el: tabAdminEl, name: "admin" }
+    ];
     var i;
-    for (i = 0; i < tabs.length; i++) {
-      var selected = tabs[i] === selectedTab;
-      tabs[i].setAttribute("aria-selected", selected ? "true" : "false");
-      tabs[i].tabIndex = selected ? 0 : -1;
+    for (i = 0; i < buttons.length; i++) {
+      buttons[i].el.setAttribute("aria-pressed", buttons[i].name === tabName ? "true" : "false");
     }
 
     panelQuizEl.hidden = tabName !== "quiz";
+    panelChallengesEl.hidden = tabName !== "challenges";
     panelProgressEl.hidden = tabName !== "progress";
     panelAdminEl.hidden = tabName !== "admin";
     if (tabName === "admin") {
@@ -958,8 +952,22 @@
               : "requests";
       showAdminSection(selectedAdmin);
     }
-    saveSetupTab(tabName);
     updateAdminTabLabel();
+  }
+
+  function toggleSetupView(tabName) {
+    applySetupTab(currentSetupView === tabName ? "quiz" : tabName);
+  }
+
+  function closeSetupPanel() {
+    var opener = currentSetupView === "challenges" ? tabChallengesEl
+      : currentSetupView === "progress" ? tabProgressEl
+        : currentSetupView === "admin" ? tabAdminEl
+          : null;
+    applySetupTab("quiz");
+    if (opener) {
+      opener.focus();
+    }
   }
 
   function redirectUrl() {
@@ -2480,23 +2488,38 @@
   }
 
   function renderExternalTrainerLinks() {
-    if (!externalTrainerLinksEl) {
+    if (!sarTrainerLinkEl) {
       return;
     }
-    if (!currentUser || !isActiveMember(currentMember)) {
-      externalTrainerLinksEl.hidden = true;
-      externalTrainerLinksEl.innerHTML = "";
-      return;
-    }
-    var html = "";
+    sarTrainerLinkEl.hidden = !(currentUser && isActiveMember(currentMember));
+  }
+
+  function resetQuizFilters() {
+    var boxes;
     var i;
-    for (i = 0; i < EXTERNAL_TRAINERS.length; i++) {
-      var trainer = EXTERNAL_TRAINERS[i];
-      html += '<a href="' + escapeHtml(trainer.url) + '" target="_blank" rel="noopener" data-link-key="' +
-        escapeHtml(trainer.key) + '">' + escapeHtml(trainer.label) + " ↗</a>";
+    if (!bank) {
+      return;
     }
-    externalTrainerLinksEl.innerHTML = html;
-    externalTrainerLinksEl.hidden = false;
+    qualificationSelect.value = "All";
+    topicSelect.value = "All";
+    boxes = difficultyOptionsEl.querySelectorAll('input[name="difficulty"]');
+    for (i = 0; i < boxes.length; i++) {
+      boxes[i].checked = true;
+    }
+    if (difficultyDetailsEl) {
+      difficultyDetailsEl.open = false;
+    }
+    renderReferenceChoices(referenceOptionsEl, bank.questions || [], "reference", []);
+    if (referenceDetailsEl) {
+      referenceDetailsEl.open = false;
+    }
+    if (sectionFilterEl) {
+      sectionFilterEl.value = "";
+    }
+    limitSelect.value = "all";
+    updateDifficultySummary();
+    updateReferenceSummary();
+    updateMatchSummary();
   }
 
   function recordLinkClick(trainer) {
@@ -3273,6 +3296,7 @@
         week: week,
         practice: !!practice
       };
+      returnSetupView = "challenges";
       activeQuestions = prepareQuizQuestions(questions);
       activeFilters = currentFilterSnapshot();
       activeFilters.mode = "challenge";
@@ -3316,6 +3340,7 @@
       return;
     }
     activeChallenge = null;
+    returnSetupView = "quiz";
     setChallengeHeading("");
     var matches = matchingQuestions();
     var available = availableMatchingQuestions();
@@ -3463,6 +3488,7 @@
       return;
     }
     activeChallenge = null;
+    returnSetupView = "quiz";
     setChallengeHeading("");
     activeQuestions = prepareQuizQuestions(questions);
     activeFilters = currentFilterSnapshot();
@@ -3585,10 +3611,25 @@
     window.sessionStorage.setItem(STUB_QUESTIONS_KEY, JSON.stringify(rows));
   }
 
+  function stampStubQuestionDates(rows) {
+    var changed = false;
+    (rows || []).forEach(function (row) {
+      if (!row.updated_at && !row.created_at) {
+        row.created_at = "2026-12-31T17:00:00.000Z";
+        row.updated_at = "2026-12-31T17:00:00.000Z";
+        changed = true;
+      }
+    });
+    if (changed) {
+      writeStubQuestions(rows);
+    }
+    return rows;
+  }
+
   function seedStubQuestions() {
     var existing = readStubQuestions();
     if (existing) {
-      return Promise.resolve(existing);
+      return Promise.resolve(stampStubQuestionDates(existing));
     }
     return fetchJson(QUESTION_BANK_URL).then(function (data) {
       var rows = (data.questions || []).map(function (question) {
@@ -3597,7 +3638,7 @@
         return row;
       });
       writeStubQuestions(rows);
-      return rows;
+      return stampStubQuestionDates(rows);
     });
   }
 
@@ -3784,6 +3825,9 @@
     validateQuestionReferences(bank.questions || []);
     buildFilterControls();
     showBankNotice("");
+    if (window.UscgaFooterDates) {
+      window.UscgaFooterDates.setQuestionDateFromRows(rows);
+    }
   }
 
   function loadBank() {
@@ -3909,6 +3953,9 @@
   if (reviewMissedButton) {
     reviewMissedButton.addEventListener("click", startReviewQuiz);
   }
+  if (resetFiltersButton) {
+    resetFiltersButton.addEventListener("click", resetQuizFilters);
+  }
   ["surface", "aviation"].forEach(function (track) {
     var button = document.getElementById(track + "ChallengeTake");
     if (button) {
@@ -3950,7 +3997,7 @@
   }
 
   restartButton.addEventListener("click", function () {
-    showSetup.forceQuizTab = true;
+    showSetup.returnView = returnSetupView === "challenges" ? "challenges" : "quiz";
     showSetup();
   });
 
@@ -6221,16 +6268,23 @@
   });
 
   setupTabsEl.addEventListener("click", function (event) {
-    var tab = event.target.closest ? event.target.closest("[role='tab']") : null;
+    var tab = event.target.closest ? event.target.closest("button.setup-tab") : null;
     if (!tab || tab.hidden) {
       return;
     }
-    if (tab === tabProgressEl) {
-      applySetupTab("progress");
+    if (tab === tabChallengesEl) {
+      toggleSetupView("challenges");
+    } else if (tab === tabProgressEl) {
+      toggleSetupView("progress");
     } else if (tab === tabAdminEl) {
-      applySetupTab("admin");
-    } else {
-      applySetupTab("quiz");
+      toggleSetupView("admin");
+    }
+  });
+
+  ["closeChallenges", "closeProgress", "closeAdmin"].forEach(function (id) {
+    var button = document.getElementById(id);
+    if (button) {
+      button.addEventListener("click", closeSetupPanel);
     }
   });
 
@@ -6255,8 +6309,54 @@
     }
     event.preventDefault();
     tabs[next].focus();
-    tabs[next].click();
+    if (tabs[next] === tabChallengesEl) {
+      applySetupTab("challenges");
+    } else if (tabs[next] === tabProgressEl) {
+      applySetupTab("progress");
+    } else if (tabs[next] === tabAdminEl) {
+      applySetupTab("admin");
+    }
   });
+
+  (function bindSarTrainerHelp() {
+    var link = sarTrainerLinkEl;
+    var popover = document.getElementById("sarTrainerHelp");
+    var helpWrap = link && link.parentNode;
+    var hovered = false;
+    var focused = false;
+    if (!link || !popover || !helpWrap) {
+      return;
+    }
+    function placePopover() {
+      popover.classList.remove("search-help-popover-above");
+      if (popover.hidden) {
+        return;
+      }
+      if (popover.getBoundingClientRect().bottom > window.innerHeight - 8) {
+        popover.classList.add("search-help-popover-above");
+      }
+    }
+    function sync() {
+      popover.hidden = !(hovered || focused);
+      placePopover();
+    }
+    link.addEventListener("mouseenter", function () {
+      hovered = true;
+      sync();
+    });
+    helpWrap.addEventListener("mouseleave", function () {
+      hovered = false;
+      sync();
+    });
+    link.addEventListener("focus", function () {
+      focused = true;
+      sync();
+    });
+    link.addEventListener("blur", function () {
+      focused = false;
+      sync();
+    });
+  })();
 
   attemptsMoreButton.addEventListener("click", function () {
     attemptsExpanded = !attemptsExpanded;

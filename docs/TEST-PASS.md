@@ -1024,6 +1024,39 @@ Sign in with an admin account.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
+## Step 26 — Weekly Challenges button, quiz home view, Reset filters, footer dates
+
+Stay on this branch for the Step 26 checks. Do not merge until TEST PASS. No new migration is required. Step 26 depends on Step 25.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/weekly-challenges-home-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**. Update `js/app-version.js` when the step date changes. On localhost the footer uses that file for **App last updated**.
+
+Sign in with an allowlisted member account.
+
+- [ ] After sign-in, the main view is the quiz. The heading is **Select questions for your quiz**. There is no **Quiz** tab.
+- [ ] The button row is **Weekly Challenges**, **My progress**, **SAR Trainer ↗**, and, for an admin, **Admin** with the pending count when requests are waiting.
+- [ ] **Weekly Challenges** opens the Surface and Aviation cards and **Past challenges**. The open button looks selected. Clicking it again, or **Close**, returns to the quiz.
+- [ ] **My progress** and **Admin** replace the quiz view the same way, and **Close** returns to the quiz.
+- [ ] The buttons, **Close**, and the quiz work from the keyboard and at a phone width of about 390px.
+- [ ] **Take** still starts the challenge quiz. After the results screen, **Return to filters** opens **Weekly Challenges**. After a regular quiz, **Return to filters** returns to the quiz view.
+- [ ] **SAR Trainer ↗** is in the button row after **My progress**. Hover and keyboard focus show: **SAR Pattern Training Simulator by John Maynard (opens in a new tab). Generates randomized search and rescue scenarios for your district or sector, uses voice synthesis to replicate receiving diversion instructions over a marine radio, and plots your search pattern on live charts.**
+- [ ] Clicking **SAR Trainer ↗** opens `https://nationaluscgsar.netlify.app/` in a new tab, and **My progress** counts the open.
+- [ ] **Reset filters** is directly to the right of **Practice past misses**. It restores qualification, difficulty, topic, Reference, Section, and **# of Questions**, then updates the match count.
+- [ ] The footer on the trainer and on **Privacy** has four lines: the 2027 title, the Auxiliary-use notice, **App last updated** and **Question database last updated**, and the sign-in note with the **Privacy** link.
+- [ ] Before sign-in, the question sentence is **Question database last updated after sign-in.** After sign-in, it shows a date from the loaded questions.
+- [ ] **Back to top** still appears after scrolling and returns to the top.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
 ## After TEST PASS
 
 Do not merge or enable GitHub Pages until this checklist passes. Production deploy steps are in the README.
