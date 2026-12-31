@@ -269,7 +269,7 @@ begin
 
   insert into public.challenge_weeks (week_start, track, question_ids)
   values (target_week, p_track, picked)
-  on conflict (week_start, track) do nothing;
+  on conflict on constraint challenge_weeks_pkey do nothing;
 
   return query
   select cw.week_start, cw.track, cw.question_ids, cw.created_at
