@@ -22,7 +22,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score, the save status, and **Review missed**, **Review all**, and **Return to filters**. The per-question review stays hidden until **Review missed** or **Review all** is used.
 - If no questions match, the page shows a friendly message instead of an empty quiz.
-- You can optionally limit the number of questions. Questions are picked at random from those that match your filters.
+- **# of Questions** is **5**, **10**, **20**, **30**, or **All matching**. The default is **10**. **All matching** shuffles and uses every matching question. If fewer questions match than a numbered limit, the quiz uses every matching question.
 - When a quiz finishes, the app saves one attempt and lists the last 3 attempts, with **Show more** for up to 10.
 - Active members see **My progress**. Admins also see **Member progress**.
 - Signed-in active members can open **SAR Trainer ↗** from the button row. The trainer records those opens for the member and for admins.
@@ -143,11 +143,11 @@ Run `supabase/migrations/0009_weekly_challenges.sql` in the SQL Editor after mig
 
 ## Weekly Challenges button, quiz home view, Reset filters, footer dates
 
-Step 26 makes the regular quiz the signed-in home view. The heading is **Select questions for your quiz**. The button row is **Weekly Challenges**, **My progress**, **SAR Trainer ↗**, and, for admins, **Admin**. **Weekly Challenges** opens the Surface and Aviation cards and **Past challenges**. **My progress** and **Admin** replace the quiz view the same way. Clicking the open button again, or **Close**, returns to the quiz. After a challenge, **Return to filters** opens **Weekly Challenges**. After a regular quiz, it returns to the quiz view.
+Step 26 makes the regular quiz the signed-in home view. The heading is **Select questions for your quiz**. The button row is **Weekly Challenges**, **My progress**, **SAR Trainer ↗**, and, for admins, **Admin**. **Weekly Challenges** opens the Surface and Aviation cards and **Past challenges**. **My progress** and **Admin** replace the quiz view the same way. Clicking the open button again, or **Close**, returns to the quiz. After a challenge, **Return to Weekly Challenges** opens **Weekly Challenges**. After a regular quiz or **Practice past misses**, **Return to filters** returns to the quiz view.
 
 **SAR Trainer ↗** opens `https://nationaluscgsar.netlify.app/` in a new tab and still records the click. Hover or keyboard focus shows the SAR Pattern Training Simulator note.
 
-**Reset filters** sits beside **Practice past misses** and restores qualification, difficulty, topic, reference, section, and question limit, then updates the match count. The quiz filters have no type or search control.
+**Reset filters** sits beside **Practice past misses** and restores qualification, difficulty, topic, reference, section, and **# of Questions** to **10**, then updates the match count. The quiz filters have no type or search control. **# of Questions** offers **5**, **10**, **20**, **30**, and **All matching**. **All matching** stays a valid saved limit.
 
 The footer on `index.html` and `privacy.html` has four lines, including **App last updated** and **Question database last updated**. The app date is the latest commit on `main`, shown in America/New_York. The page caches that date in `sessionStorage`. On localhost, or if the GitHub lookup fails, the footer uses `USCGA_APP_LAST_UPDATED` in `js/app-version.js`. Update that constant with each step. The question date is the newest `updated_at` or `created_at` on the questions already loaded after sign-in. Before sign-in, the footer says **Question database last updated after sign-in.** No database change is required.
 

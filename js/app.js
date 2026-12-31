@@ -644,15 +644,23 @@
     return copy;
   }
 
+  function normalizeQuestionLimit(value) {
+    var limit = String(value == null ? "" : value);
+    if (limit === "all" || limit === "5" || limit === "10" || limit === "20" || limit === "30") {
+      return limit;
+    }
+    return "10";
+  }
+
   function applyLimit(questions) {
-    var limitValue = limitSelect.value;
+    var limitValue = normalizeQuestionLimit(limitSelect.value);
     var ordered = shuffle(questions);
     var limit;
     if (limitValue === "all") {
       return ordered;
     }
     limit = parseInt(limitValue, 10);
-    if (!limit || ordered.length <= limit) {
+    if (ordered.length <= limit) {
       return ordered;
     }
     return ordered.slice(0, limit);
@@ -698,13 +706,13 @@
   }
 
   function plannedQuizLength(availableCount) {
-    var limitValue = limitSelect.value;
+    var limitValue = normalizeQuestionLimit(limitSelect.value);
     var limit;
     if (limitValue === "all") {
       return availableCount;
     }
     limit = parseInt(limitValue, 10);
-    if (!limit || availableCount <= limit) {
+    if (availableCount <= limit) {
       return availableCount;
     }
     return limit;
@@ -2067,7 +2075,7 @@
       reference: selectedReferences().length === 1 ? selectedReferences()[0] : (selectedReferences().length ? selectedReferences() : "All"),
       references: selectedReferences(),
       section: sectionFilterText().trim(),
-      limit: limitSelect.value || "all"
+      limit: normalizeQuestionLimit(limitSelect.value)
     };
   }
 
@@ -2516,7 +2524,7 @@
     if (sectionFilterEl) {
       sectionFilterEl.value = "";
     }
-    limitSelect.value = "all";
+    limitSelect.value = normalizeQuestionLimit("10");
     updateDifficultySummary();
     updateReferenceSummary();
     updateMatchSummary();
@@ -3004,6 +3012,9 @@
   function renderReview(result) {
     lastQuizResult = result;
     resultsReviewMode = "";
+    if (restartButton) {
+      restartButton.textContent = returnSetupView === "challenges" ? "Return to Weekly Challenges" : "Return to filters";
+    }
     scoreLineEl.textContent =
       "Score: " + result.score + " out of " + result.total +
       " (" + Math.round((result.score / result.total) * 100) + "%)";
@@ -3867,7 +3878,16 @@
       });
   }
 
+  function syncQuestionLimitSelect() {
+    if (!limitSelect) {
+      return;
+    }
+    limitSelect.value = normalizeQuestionLimit(limitSelect.value);
+  }
+
+  syncQuestionLimitSelect();
   filterForm.addEventListener("change", function () {
+    syncQuestionLimitSelect();
     updateDifficultySummary();
     updateReferenceSummary();
     updateMatchSummary();

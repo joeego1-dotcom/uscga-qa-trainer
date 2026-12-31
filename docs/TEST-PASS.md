@@ -13,7 +13,7 @@ After migration `0005`, the quiz loads **16** active sample questions from Supab
 - Topics: All topics, plus the topic names present in the bank
 - References: All references, plus the titles used by the bank
 
-Leave **# of Questions** on **All matching** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave **Reference** on **All references** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
+Leave **# of Questions** on **10 questions** unless a step says otherwise. Leave **Topic** on **All topics** unless a step says otherwise. Leave **Reference** on **All references** unless a step says otherwise. Leave every difficulty checked unless a step says otherwise.
 
 Use Google accounts that are listed as test users on the Google OAuth app. The Google app is in Testing mode.
 
@@ -851,7 +851,7 @@ Sign in with an allowlisted Google account. Leave the filters on **All** unless 
 - [ ] Set **# of Questions** to **5 questions**. Start a quiz and miss one question. Note that question.
 - [ ] Finish 2 more quizzes of 5 questions each. Those 2 quizzes contain 10 answers, so the missed question is still on hold.
 - [ ] **My progress** shows **Recently missed questions on hold: N** with N at least 1.
-- [ ] Set **# of Questions** to **All matching**. The Quiz tab says the recently missed questions are on hold and gives the shorter quiz length. **Start quiz** builds that shorter quiz, and the same note appears on the quiz screen.
+- [ ] Set **# of Questions** to **All matching**. The quiz view says the recently missed questions are on hold and gives the shorter quiz length. **Start quiz** builds that shorter quiz, and the same note appears on the quiz screen.
 - [ ] **Practice past misses (N)** still includes the held question.
 - [ ] Finish one more quiz of 10 questions. The later quizzes now total at least 2 quizzes and 20 answers, so the question returns to regular quizzes unless it was missed again.
 - [ ] Miss that question again. It goes back on hold, even if earlier quizzes had already released it.
@@ -1047,7 +1047,8 @@ Sign in with an allowlisted member account.
 - [ ] **Weekly Challenges** opens the Surface and Aviation cards and **Past challenges**. The open button looks selected. Clicking it again, or **Close**, returns to the quiz.
 - [ ] **My progress** and **Admin** replace the quiz view the same way, and **Close** returns to the quiz.
 - [ ] The buttons, **Close**, and the quiz work from the keyboard and at a phone width of about 390px.
-- [ ] **Take** still starts the challenge quiz. After the results screen, **Return to filters** opens **Weekly Challenges**. After a regular quiz, **Return to filters** returns to the quiz view.
+- [ ] **Take** still starts the challenge quiz. After the results screen, **Return to Weekly Challenges** opens **Weekly Challenges**. After a regular quiz or **Practice past misses**, **Return to filters** returns to the quiz view.
+- [ ] **# of Questions** offers **5 questions**, **10 questions**, **20 questions**, **30 questions**, and **All matching**, in that order. **3 questions** is gone. The default is **10 questions**, and **Reset filters** returns it to **10 questions**. **All matching** shuffles and uses every matching question. If fewer questions match than a numbered limit, the quiz uses every matching question.
 - [ ] **SAR Trainer ↗** is in the button row after **My progress**. Hover and keyboard focus show: **SAR Pattern Training Simulator by John Maynard (opens in a new tab). Generates randomized search and rescue scenarios for your district or sector, uses voice synthesis to replicate receiving diversion instructions over a marine radio, and plots your search pattern on live charts.**
 - [ ] Clicking **SAR Trainer ↗** opens `https://nationaluscgsar.netlify.app/` in a new tab, and **My progress** counts the open.
 - [ ] **Reset filters** is directly to the right of **Practice past misses**. It restores qualification, difficulty, topic, Reference, Section, and **# of Questions**, then updates the match count.
