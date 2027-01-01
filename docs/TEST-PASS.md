@@ -1058,6 +1058,32 @@ Sign in with an allowlisted member account.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
+## Step 27 — release cleanup
+
+Stay on this branch for the Step 27 checks. Do not merge until TEST PASS. No database change is required. Do not apply a migration from this PR.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/release-cleanup-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+- [ ] The yellow example-content banner is gone. The TEST badge still shows on localhost.
+- [ ] The signed-out sign-in card reads **Sign in with Google. Anyone may sign in, but only active USCGA members will be approved to open quizzes.** The Google button and access-request flow are unchanged.
+- [ ] Signed-in empty states say **question** or **questions**, not **sample question**.
+- [ ] The Reference filter does not list **Example: Boat Crew Handbook**, **Example: Navigation Rules**, or **Example: Aircrew Guide**.
+- [ ] A question whose reference id is no longer listed still opens, and the review shows that id.
+- [ ] `privacy.html` has no prototype, sample, or example wording.
+- [ ] The footer still shows the four release lines, and **Back to top** still works.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
 ## After TEST PASS
 
 Do not merge or enable GitHub Pages until this checklist passes. Production deploy steps are in the README.

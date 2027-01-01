@@ -372,28 +372,6 @@
       "url": "https://quizlet.com/ae/309203185/uscg-auxiliary-boat-crew-qe-study-guide-flash-cards/",
       "notes": "User-contributed; not authoritative; copyright unclear—verify before use. Two included cards conflict with the official Navigation Rules.",
       "group": "Other"
-    },
-    {
-      "id": "example-boat-crew",
-      "title": "Example: Boat Crew Handbook",
-      "edition": "Sample edition",
-      "notes": "Placeholder handbook for the trainer prototype. Not an official USCGA manual.",
-      "group": "Example"
-    },
-    {
-      "id": "example-nav-rules",
-      "title": "Example: Navigation Rules",
-      "edition": "Sample edition",
-      "url": "https://example.com/navigation-rules",
-      "notes": "Placeholder navigation-rules booklet for the trainer prototype. Not an official citation.",
-      "group": "Example"
-    },
-    {
-      "id": "example-aircrew",
-      "title": "Example: Aircrew Guide",
-      "edition": "Sample edition",
-      "notes": "Placeholder aircrew guide for the trainer prototype. Not an official USCGA manual.",
-      "group": "Example"
     }
   ]
 }
