@@ -1086,6 +1086,39 @@ If `python` is not recognized, use `py -m http.server 8000`. Leave that window o
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
+## Step 28 — access request qualifications label and None
+
+Stay on this branch for the Step 28 checks. Do not merge until TEST PASS. No migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/access-request-none-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with a Google account that is not an active member.
+
+- [ ] The access-request label is **Select previous and current qualifications**.
+- [ ] **None** is the first checkbox, before **Crew**.
+- [ ] Checking **None** unchecks every qualification. Checking any qualification unchecks **None**.
+- [ ] Submitting with **None** checked, or with nothing checked, succeeds. The saved request has an empty qualification list, not the word **None**.
+- [ ] After submit, the pending status shows **Qualifications: None**.
+
+Sign in with an admin account.
+
+- [ ] The pending-request list shows **Requested: None** for that request.
+- [ ] The approve confirmation includes **Requested: None**.
+- [ ] **Qualifications to grant** starts with **None** checked, and the qualification boxes start unchecked.
+- [ ] On **Qualifications to grant**, checking **None** unchecks every qualification, and checking any qualification unchecks **None**. Approving with **None** checked grants an empty qualification list.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
 ## After TEST PASS
 
 Do not merge or enable GitHub Pages until this checklist passes. Production deploy steps are in the README.

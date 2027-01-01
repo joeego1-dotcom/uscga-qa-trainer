@@ -101,6 +101,10 @@ Step 7 adds `public.access_requests`. Run `supabase/migrations/0003_access_reque
 
 A signed-in non-member can request access. The request email comes from the verified Google session. An admin reviews pending requests on the setup screen.
 
+## Access request qualifications label and None
+
+Step 28 changes the access-request label to **Select previous and current qualifications**. **None** is the first checkbox. Checking **None** clears the qualification boxes, and checking a qualification clears **None**. A request with **None** checked, or with nothing checked, stores an empty qualification array. The string **None** is not stored. Pending requests, the approve confirmation, and the member's own request status show **None** for an empty array. Approving a **None** request starts with the qualification boxes unchecked. No database change is required.
+
 ## Progress views
 
 Step 8 adds **My progress** for active members and **Member progress** for admins. Run `supabase/migrations/0004_progress_views.sql` in the SQL Editor after the earlier migrations. Follow [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
@@ -275,7 +279,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 24. **Step 24:** Import/Export button layout.
 25. **Step 25:** weekly Surface and Aviation challenges.
 26. **Step 26:** Weekly Challenges button, quiz home view, Reset filters, and footer dates.
-27. **Step 27 (this change):** release cleanup.
+27. **Step 27:** release cleanup.
+28. **Step 28 (this change):** access request qualifications label and None.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 
