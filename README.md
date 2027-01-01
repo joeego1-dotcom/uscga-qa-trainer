@@ -4,7 +4,7 @@ A free, browser-based question-and-answer training aid for the U.S. Coast Guard 
 
 This repository is a static site. After sign-in, it loads quiz questions from Supabase and runs a quiz with the SurveyJS Form Library (`survey-core` and `survey-js-ui`, MIT license, loaded from a CDN). There is no build step.
 
-**The questions in `questions/sample.json` are example content.** They use generic boating-safety facts and placeholder references. They are not official USCGA policy, exam items, or manual citations.
+`questions/sample.json` remains in the repository as a local backup. The live quiz loads active questions from Supabase after sign-in.
 
 ## What the current site includes
 
@@ -17,7 +17,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - Before the quiz starts, you can filter by qualification, difficulty, topic, reference, and section. The option lists come from the loaded questions and `references/references.json`.
 - After sign-in, the quiz filters are the main view. The button row is **Weekly Challenges**, **My progress**, **SAR Trainer ↗**, and, for admins, **Admin**.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching. Migration `0005` seeds those same questions into Supabase.
-- `references/references.json` holds the approved reference library, grouped as Auxiliary, Coast Guard, FAA, NMC, Other, and Example. Sample titles are prefixed **Example:**.
+- `references/references.json` holds the approved reference library, grouped as Auxiliary, Coast Guard, FAA, NMC, and Other. A question whose reference id is no longer listed still shows that id.
 - `templates/questions-template.csv` is the starter sheet for Admin CSV upload. Lists use `|`.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score, the save status, and **Review missed**, **Review all**, and **Return to filters**. The per-question review stays hidden until **Review missed** or **Review all** is used.
@@ -151,6 +151,10 @@ Step 26 makes the regular quiz the signed-in home view. The heading is **Select 
 
 The footer on `index.html` and `privacy.html` has four lines, including **App last updated** and **Question database last updated**. The app date is the latest commit on `main`, shown in America/New_York. The page caches that date in `sessionStorage`. On localhost, or if the GitHub lookup fails, the footer uses `USCGA_APP_LAST_UPDATED` in `js/app-version.js`. Update that constant with each step. The question date is the newest `updated_at` or `created_at` on the questions already loaded after sign-in. Before sign-in, the footer says **Question database last updated after sign-in.** No database change is required.
 
+## Release cleanup
+
+Step 27 removes the example-content banner and other prototype wording from the live pages. The signed-out sign-in card reads **Sign in with Google. Anyone may sign in, but only active USCGA members will be approved to open quizzes.** The TEST badge still appears only on localhost. The three Example references are removed from `references/references.json`. If a question still points at a removed reference id, the quiz shows that id. Run `supabase/migrations/0010_security_hardening.sql` after migrations `0001` through `0009`. The owner reviews and applies that file. The app does not apply it. Update `USCGA_APP_LAST_UPDATED` in `js/app-version.js` with each step.
+
 ## Scale to 2,500 questions
 
 Step 19 loads the full question bank and other large tables in pages of 1,000 rows, because a single Supabase select stops at 1,000. **Admin → Questions** stays empty until the admin narrows the list with at least two non-space search characters, not counting quotes, or a filter other than All. The heading reads **N questions in the database** until the list is narrowed, then **X of N questions in the database match your filters**. Search is case-insensitive. Every word must appear, in any order, and text in double quotes is an exact phrase. An unclosed quote treats the rest of the input as a phrase. Search covers the question id, prompt, choice text and values, matching column items, correct answer text, explanation, topic, reference id and detail, image file name, alt text, and caption. The search field spans the filter area, and the **How search works** button explains the rules. The list then shows 50 matches at a time. CSV upload, JSON export, CSV export, the template download, and the import help now live on **Admin → Import/Export**, after **Questions**. No new migration is required.
@@ -219,7 +223,7 @@ Owner dashboard settings:
 5. In Google Cloud, add authorized JavaScript origin `https://joeego1-dotcom.github.io`.
 6. Add Google redirect URI `https://vhslsoivucidldjlkfyz.supabase.co/auth/v1/callback`.
 7. Publish the Google app when ready for members beyond the test-user list.
-8. Run migrations `0001` through `0005` on the production project and add real member rows.
+8. Run migrations `0001` through `0010` on the production project and add real member rows.
 
 The Before User Created hook is not needed in production. Since migration `0003`, that hook always allows sign-up. Quiz access is decided after sign-in by the `members` allowlist.
 
@@ -270,7 +274,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 23. **Step 23:** footer text and Back to top button.
 24. **Step 24:** Import/Export button layout.
 25. **Step 25:** weekly Surface and Aviation challenges.
-26. **Step 26 (this change):** Weekly Challenges button, quiz home view, Reset filters, and footer dates.
+26. **Step 26:** Weekly Challenges button, quiz home view, Reset filters, and footer dates.
+27. **Step 27 (this change):** release cleanup.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

@@ -96,7 +96,7 @@
   var referenceSummaryEl = document.getElementById("referenceSummary");
   var referenceOptionsEl = document.getElementById("referenceOptions");
   var sectionFilterEl = document.getElementById("sectionFilter");
-  var REFERENCE_GROUP_ORDER = ["Auxiliary", "Coast Guard", "FAA", "NMC", "Other", "Example"];
+  var REFERENCE_GROUP_ORDER = ["Auxiliary", "Coast Guard", "FAA", "NMC", "Other"];
   var limitSelect = document.getElementById("limitSelect");
   var matchCountEl = document.getElementById("matchCount");
   var emptyMessageEl = document.getElementById("emptyMessage");
@@ -523,6 +523,14 @@
         fallback: ""
       };
     }
+    if (question && question.referenceId) {
+      return {
+        title: question.referenceId,
+        url: "",
+        detail: detail,
+        fallback: ""
+      };
+    }
     return {
       title: "",
       url: "",
@@ -762,7 +770,7 @@
       setHoldNote("");
       emptyMessageEl.hidden = false;
       emptyMessageEl.textContent =
-        "Select at least one difficulty level. Then choose filters that match at least one sample question.";
+        "Select at least one difficulty level. Then choose filters that match at least one question.";
       startButton.disabled = true;
       return;
     }
@@ -774,13 +782,13 @@
       setHoldNote("");
       emptyMessageEl.hidden = false;
       emptyMessageEl.textContent =
-        "No sample questions match those filters. Try All qualifications, another difficulty, All topics, or All references.";
+        "No questions match those filters. Try All qualifications, another difficulty, All topics, or All references.";
       startButton.disabled = true;
     } else if (available.length === 0) {
       setHoldNote(holdNoteText(heldInPool, 0));
       emptyMessageEl.hidden = false;
       emptyMessageEl.textContent =
-        "No sample questions match those filters. Try All qualifications, another difficulty, All topics, or All references.";
+        "No questions match those filters. Try All qualifications, another difficulty, All topics, or All references.";
       startButton.disabled = true;
     } else {
       emptyMessageEl.hidden = true;
@@ -3826,7 +3834,7 @@
   function applyLoadedQuestions(rows) {
     bank = {
       title: "USCGA Q&A Trainer",
-      description: "EXAMPLE CONTENT. Practice questions for the trainer prototype.",
+      description: "USCGA Q&A Trainer questions.",
       questions: rows.filter(function (row) {
         return row.active !== false;
       }).map(rowToQuestion)
@@ -4975,7 +4983,7 @@
     questionEditorErrorEl.textContent = message || "";
   }
 
-  function fillReferenceOptions() {
+  function fillReferenceOptions(currentId) {
     var select = document.getElementById("questionReference");
     select.innerHTML = "";
     addOption(select, "", "No reference");
@@ -5001,6 +5009,9 @@
       option.textContent = ref.title || ref.id;
       optgroup.appendChild(option);
     });
+    if (currentId && !findReference(currentId)) {
+      addOption(select, currentId, currentId);
+    }
   }
 
   function choiceRowHtml(value, text, correct) {
@@ -5036,7 +5047,7 @@
     questionEditorTitleEl.textContent = row ? "Edit question" : "Add question";
     setQuestionEditorError("");
     document.getElementById("questionPreview").hidden = true;
-    fillReferenceOptions();
+    fillReferenceOptions(row ? (row.reference_id || "") : "");
     document.getElementById("questionId").value = row ? row.id : "";
     document.getElementById("questionId").readOnly = !!row;
     document.getElementById("questionType").value = row ? row.type : "multiple-choice";
@@ -5733,8 +5744,7 @@
       adminQuestionRows = rows;
       var payload = {
         title: "USCGA Q&A Trainer",
-        description: "EXAMPLE CONTENT. Practice questions exported from the trainer prototype.",
-        exampleContent: true,
+        description: "USCGA Q&A Trainer questions.",
         questions: rows.map(function (row) {
           return rowToQuestion(row);
         })
