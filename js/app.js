@@ -1156,6 +1156,31 @@
     return values;
   }
 
+  function formatRequestedQualifications(qualifications) {
+    var values = Array.isArray(qualifications) ? qualifications.filter(function (item) {
+      return ALLOWED_QUALIFICATIONS.indexOf(item) !== -1;
+    }) : [];
+    return values.length ? values.join(", ") : "None";
+  }
+
+  function syncRequestedQualificationNone(changed) {
+    var noneBox = accessRequestForm.querySelector('input[name="requested_qualifications_none"]');
+    var boxes = accessRequestForm.querySelectorAll('input[name="requested_qualifications"]');
+    var i;
+    if (!noneBox) {
+      return;
+    }
+    if (changed === noneBox && noneBox.checked) {
+      for (i = 0; i < boxes.length; i++) {
+        boxes[i].checked = false;
+      }
+      return;
+    }
+    if (changed && changed.name === "requested_qualifications" && changed.checked) {
+      noneBox.checked = false;
+    }
+  }
+
   function showAccessFormError(message) {
     accessFormErrorEl.hidden = !message;
     accessFormErrorEl.textContent = message || "";
@@ -1232,7 +1257,7 @@
 
     return supabaseClient
       .from("access_requests")
-      .select("id, email, full_name, status, created_at, review_note")
+      .select("id, email, full_name, status, created_at, review_note, requested_qualifications")
       .order("created_at", { ascending: false })
       .then(function (result) {
         if (result.error) {
@@ -1246,7 +1271,8 @@
     var latest = latestOwnRequest(requests);
     if (latest && latest.status === "pending") {
       showAccessGate(user, {
-        message: "Request pending since " + formatAttemptDate(latest.created_at) + ".",
+        message: "Request pending since " + formatAttemptDate(latest.created_at) +
+          ". Qualifications: " + formatRequestedQualifications(latest.requested_qualifications) + ".",
         showForm: false
       });
       return;
@@ -1255,6 +1281,7 @@
       showAccessGate(user, {
         message: "Your access request was denied." +
           (latest.review_note ? " Review note: " + latest.review_note : "") +
+          " Qualifications: " + formatRequestedQualifications(latest.requested_qualifications) + "." +
           " You may submit a new request.",
         showForm: true
       });
@@ -1364,7 +1391,7 @@
       html += "<p>Email: " + escapeHtml(req.email || "") + "</p>";
       html += "<p>Member ID: " + escapeHtml(req.member_id || "(none)") + "</p>";
       html += "<p>Flotilla: " + escapeHtml(req.flotilla || "(none)") + "</p>";
-      html += "<p>Requested: " + escapeHtml(quals.join(", ") || "(none)") + "</p>";
+      html += "<p>Requested: " + escapeHtml(formatRequestedQualifications(quals)) + "</p>";
       html += "<p>Note: " + escapeHtml(req.note || "(none)") + "</p>";
       html += "<p>Submitted: " + escapeHtml(formatAttemptDate(req.created_at)) + "</p>";
       html += '<fieldset><legend>Qualifications to grant</legend><div class="option-list qualification-list">';
@@ -1435,8 +1462,19 @@
     var noteInput = card.querySelector('input[name="admin_review_note"]');
     var role = roleSelect ? roleSelect.value : "member";
     var reviewNote = noteInput ? noteInput.value : "";
+    var requestedLine = card.querySelector("p");
+    var requestedText = "";
+    var paragraphs = card.querySelectorAll("p");
+    var p;
+    for (p = 0; p < paragraphs.length; p++) {
+      if ((paragraphs[p].textContent || "").indexOf("Requested: ") === 0) {
+        requestedText = paragraphs[p].textContent;
+        break;
+      }
+    }
     var confirmText = action === "approve"
-      ? "Approve this access request and add the member to the allowlist?"
+      ? "Approve this access request and add the member to the allowlist?" +
+        (requestedText ? " " + requestedText : "")
       : "Deny this access request?";
 
     if (!window.confirm(confirmText)) {
@@ -6396,6 +6434,13 @@
   signInButton.addEventListener("click", startGoogleSignIn);
   signOutButton.addEventListener("click", signOut);
   accessRequestForm.addEventListener("submit", submitAccessRequest);
+  accessRequestForm.addEventListener("change", function (event) {
+    var target = event.target;
+    if (!target || (target.name !== "requested_qualifications" && target.name !== "requested_qualifications_none")) {
+      return;
+    }
+    syncRequestedQualificationNone(target);
+  });
   adminProgressListEl.addEventListener("click", function (event) {
     var button = event.target.closest ? event.target.closest("[data-progress-expand]") : null;
     if (!button) {
