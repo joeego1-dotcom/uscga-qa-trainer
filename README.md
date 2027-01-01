@@ -153,7 +153,7 @@ The footer on `index.html` and `privacy.html` has four lines, including **App la
 
 ## Release cleanup
 
-Step 27 removes the example-content banner and other prototype wording from the live pages. The signed-out sign-in card reads **Sign in with Google. Anyone may sign in, but only active USCGA members will be approved to open quizzes.** The TEST badge still appears only on localhost. The three Example references are removed from `references/references.json`. If a question still points at a removed reference id, the quiz shows that id. No database change is required. Update `USCGA_APP_LAST_UPDATED` in `js/app-version.js` with each step.
+Step 27 removes the example-content banner and other prototype wording from the live pages. The signed-out sign-in card reads **Sign in with Google. Anyone may sign in, but only active USCGA members will be approved to open quizzes.** The TEST badge still appears only on localhost. The three Example references are removed from `references/references.json`. If a question still points at a removed reference id, the quiz shows that id. Run `supabase/migrations/0010_security_hardening.sql` after migrations `0001` through `0009`. The owner reviews and applies that file. The app does not apply it. Update `USCGA_APP_LAST_UPDATED` in `js/app-version.js` with each step.
 
 ## Scale to 2,500 questions
 
@@ -223,7 +223,7 @@ Owner dashboard settings:
 5. In Google Cloud, add authorized JavaScript origin `https://joeego1-dotcom.github.io`.
 6. Add Google redirect URI `https://vhslsoivucidldjlkfyz.supabase.co/auth/v1/callback`.
 7. Publish the Google app when ready for members beyond the test-user list.
-8. Run migrations `0001` through `0005` on the production project and add real member rows.
+8. Run migrations `0001` through `0010` on the production project and add real member rows.
 
 The Before User Created hook is not needed in production. Since migration `0003`, that hook always allows sign-up. Quiz access is decided after sign-in by the `members` allowlist.
 

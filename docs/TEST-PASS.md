@@ -1060,7 +1060,7 @@ When you are done, click the PowerShell window and press `Ctrl+C` to stop the se
 
 ## Step 27 — release cleanup
 
-Stay on this branch for the Step 27 checks. Do not merge until TEST PASS. No database change is required. Do not apply a migration from this PR.
+Stay on this branch for the Step 27 checks. Do not merge until TEST PASS. The owner applies `supabase/migrations/0010_security_hardening.sql` on TEST. The app does not apply it.
 
 In PowerShell:
 
@@ -1081,6 +1081,8 @@ If `python` is not recognized, use `py -m http.server 8000`. Leave that window o
 - [ ] A question whose reference id is no longer listed still opens, and the review shows that id.
 - [ ] `privacy.html` has no prototype, sample, or example wording.
 - [ ] The footer still shows the four release lines, and **Back to top** still works.
+- [ ] On localhost, save a regular quiz. The score saves, and the attempt shows in **My progress**.
+- [ ] On localhost, open **SAR Trainer**. The open is counted, and **My progress** shows the SAR Trainer open.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
