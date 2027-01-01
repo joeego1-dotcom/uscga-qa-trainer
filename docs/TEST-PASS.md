@@ -1114,7 +1114,8 @@ Sign in with an admin account.
 
 - [ ] The pending-request list shows **Requested: None** for that request.
 - [ ] The approve confirmation includes **Requested: None**.
-- [ ] The qualification boxes on that request start unchecked.
+- [ ] **Qualifications to grant** starts with **None** checked, and the qualification boxes start unchecked.
+- [ ] On **Qualifications to grant**, checking **None** unchecks every qualification, and checking any qualification unchecks **None**. Approving with **None** checked grants an empty qualification list.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 

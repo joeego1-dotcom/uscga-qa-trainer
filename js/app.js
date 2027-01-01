@@ -1145,7 +1145,7 @@
   }
 
   function selectedQualifications(root) {
-    var boxes = root.querySelectorAll('input[name="requested_qualifications"]:checked, input[name="admin_qualifications"]:checked');
+    var boxes = root.querySelectorAll('input[name="requested_qualifications"]:checked, input[data-admin-qualification]:checked');
     var values = [];
     var i;
     for (i = 0; i < boxes.length; i++) {
@@ -1177,6 +1177,24 @@
       return;
     }
     if (changed && changed.name === "requested_qualifications" && changed.checked) {
+      noneBox.checked = false;
+    }
+  }
+
+  function syncAdminQualificationNone(card, changed) {
+    var noneBox = card.querySelector('input[data-admin-qualification-none]');
+    var boxes = card.querySelectorAll('input[data-admin-qualification]');
+    var i;
+    if (!noneBox) {
+      return;
+    }
+    if (changed === noneBox && noneBox.checked) {
+      for (i = 0; i < boxes.length; i++) {
+        boxes[i].checked = false;
+      }
+      return;
+    }
+    if (changed && changed.hasAttribute("data-admin-qualification") && changed.checked) {
       noneBox.checked = false;
     }
   }
@@ -1395,11 +1413,21 @@
       html += "<p>Note: " + escapeHtml(req.note || "(none)") + "</p>";
       html += "<p>Submitted: " + escapeHtml(formatAttemptDate(req.created_at)) + "</p>";
       html += '<fieldset><legend>Qualifications to grant</legend><div class="option-list qualification-list">';
+      var requestKey = escapeHtml(req.id);
+      var granted = quals.filter(function (item) {
+        return ALLOWED_QUALIFICATIONS.indexOf(item) !== -1;
+      });
+      html += '<label><input type="checkbox" id="admin-qual-none-' + requestKey +
+        '" name="admin_qualifications_none_' + requestKey +
+        '" value="none" data-admin-qualification-none="true"' +
+        (granted.length ? "" : " checked") + "> None</label>";
       var q;
       for (q = 0; q < ALLOWED_QUALIFICATIONS.length; q++) {
         var value = ALLOWED_QUALIFICATIONS[q];
-        html += '<label><input type="checkbox" name="admin_qualifications" value="' + value + '"' +
-          (quals.indexOf(value) !== -1 ? " checked" : "") + "> " + value + "</label>";
+        html += '<label><input type="checkbox" id="admin-qual-' + requestKey + "-" + q +
+          '" name="admin_qualifications_' + requestKey + "_" + q +
+          '" value="' + value + '" data-admin-qualification="true"' +
+          (granted.indexOf(value) !== -1 ? " checked" : "") + "> " + value + "</label>";
       }
       html += "</div></fieldset>";
       html += '<label class="field-label">Role <select name="admin_role">' +
@@ -1492,6 +1520,9 @@
           requests[i].status = action === "approve" ? "approved" : "denied";
           requests[i].review_note = action === "deny" ? (reviewNote || null) : null;
           requests[i].reviewed_at = new Date().toISOString();
+          if (action === "approve") {
+            requests[i].granted_qualifications = qualifications || [];
+          }
         }
       }
       writeStubRequests(requests);
@@ -1501,7 +1532,7 @@
     } else if (action === "approve") {
       work = supabaseClient.rpc("approve_access_request", {
         request_id: requestId,
-        qualifications: qualifications,
+        qualifications: qualifications || [],
         role: role
       }).then(function (result) {
         if (result.error) {
@@ -6465,6 +6496,17 @@
     }
   });
 
+  adminRequestsListEl.addEventListener("change", function (event) {
+    var target = event.target;
+    var card = target && target.closest ? target.closest(".admin-request") : null;
+    if (!card || !target) {
+      return;
+    }
+    if (!target.hasAttribute("data-admin-qualification") && !target.hasAttribute("data-admin-qualification-none")) {
+      return;
+    }
+    syncAdminQualificationNone(card, target);
+  });
   adminRequestsListEl.addEventListener("click", function (event) {
     var button = event.target.closest ? event.target.closest("[data-admin-action]") : null;
     if (!button) {
