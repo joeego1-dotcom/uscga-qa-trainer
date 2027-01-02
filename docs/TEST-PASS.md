@@ -1175,13 +1175,19 @@ Sign in with an allowlisted member account.
 - [ ] Qualification **All** still includes untagged general questions. Choosing **Crew** or another named qualification still hides untagged questions.
 - [ ] The Qualification filter lists **All Auxiliary (general)** after **All**. That option selects only untagged questions.
 - [ ] **Reset filters** returns Qualification to **All**.
+- [ ] After a question uses one of the new reference ids, the quiz Reference filter lists a **General / All Auxiliary** group.
 
 Sign in with an admin account.
 
 - [ ] **Admin → Challenge** track list is **All Auxiliary**, **Surface**, **Aviation**. Results for All Auxiliary show each active member's score or **Not taken**.
 - [ ] **Admin → Insights** Challenge section labels All Auxiliary weeks as **All Auxiliary**.
-- [ ] **Admin → Questions** Qualification filter includes **All Auxiliary (general)** and lists untagged questions.
-- [ ] An admin can save a question with every qualification unchecked. The saved row is an All Auxiliary (general) question.
+- [ ] **Admin → Questions** Qualification filter includes **All Auxiliary** and lists untagged questions. The list shows **All Auxiliary** for those rows.
+- [ ] **Admin → Insights** Qualification filter includes **All Auxiliary** and can narrow most-missed questions to untagged questions.
+- [ ] An admin can save a question with every qualification unchecked. The hint next to the checkboxes is **Leave all unchecked for All Auxiliary (general).** The saved row is an All Auxiliary (general) question.
+- [ ] **Instructions** says a blank `qualifications` value is an All Auxiliary (general) question.
+- [ ] A CSV row with a blank `qualifications` cell imports as an empty array. Export CSV writes a blank `qualifications` cell for that question. A duplicate id is still skipped or updated the same way as other rows.
+- [ ] **Admin → Questions → Add question** Reference list starts with the **General / All Auxiliary** group: Auxiliary Manual, 14 U.S.C. Chapter 39, 33 CFR Part 5, the listed policy letters, AUXCT, the Flotilla Procedures Guide, history, eligibility, FAQ, About, and New Member Course.
+- [ ] A dispute on an untagged question still opens, and **Admin → Disputes** still lists it.
 - [ ] `node tests/challenge-week.test.js` and `node tests/miss-hold.test.js` pass.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.

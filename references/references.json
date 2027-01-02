@@ -1,6 +1,84 @@
 {
   "references": [
     {
+      "id": "ref-aux-manual",
+      "title": "Auxiliary Manual, COMDTINST M16790.1G (17 Aug 2011)",
+      "url": "https://home.cgaux.org/",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-14-usc-ch39",
+      "title": "14 U.S.C. Chapter 39, Coast Guard Auxiliary",
+      "url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title14/html/USCODE-2023-title14-subtitleIII-chap39.htm",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-33-cfr-part-5",
+      "title": "33 CFR Part 5, Coast Guard Auxiliary",
+      "url": "https://www.ecfr.gov/current/title-33/chapter-I/subchapter-A/part-5",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-pl-024-uniform",
+      "title": "BSX Policy Letter 23-02 / AUX-PL-024(A), Uniform and Appearance Policy Changes (28 Sep 2023)",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/AUX_UA_POLICY_LETTER_024A_final_28_SEP23_FOR_POSTING.pdf",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-pl-19-02-ics",
+      "title": "BSX Policy Letter 19-02, Changes to ICS Core Training (1 Feb 2019)",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/BSX_Policy_Letter_19_02_ICS_bsx_e_sign.pdf",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-core-training",
+      "title": "Auxiliary Core Training (AUXCT), T-Directorate",
+      "url": "https://www.wow.uscgaux.info/content.php?category=core-training&unit=T-DEPT",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-d7-auxct",
+      "title": "Auxiliary Core Training, District 7",
+      "url": "https://www.uscga-district-7.org/auxct.php",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-flotilla-procedures-guide",
+      "title": "Auxiliary Flotilla Procedures Guide (23 Mar 2023)",
+      "url": "https://home.cgaux.org/wp/wp-content/uploads/2026/10/FPG_FINAL_23MAR23a.pdf",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-history-web",
+      "title": "USCG Auxiliary History",
+      "url": "https://join.cgaux.org/history",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-join-eligibility",
+      "title": "USCG Auxiliary Membership Eligibility",
+      "url": "https://join.cgaux.org/eligibility",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-faq",
+      "title": "Frequently Asked Questions, US Coast Guard Auxiliary",
+      "url": "https://home.cgaux.org/wp/frequently-asked-questions-faq/",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-about",
+      "title": "About The Auxiliary",
+      "url": "https://cgaux.org/about.php",
+      "group": "General / All Auxiliary"
+    },
+    {
+      "id": "ref-aux-new-member-course",
+      "title": "New Member Course Student Study Guide, COMDTPUB P16794.40B (10/2011)",
+      "url": "https://hdept.cgaux.org/pdf/New%20Member%20Packet/NewMemberStudentStudy.pdf",
+      "group": "General / All Auxiliary"
+    },
+    {
       "id": "aux-boat-crew-qualification",
       "title": "Auxiliary Boat Crew Qualification Handbook",
       "edition": "ABQH 16794.52C, February 2024",

@@ -268,7 +268,7 @@
               <span>Qualification</span>
               <select id="insightQualificationFilter" class="filter-control">
                 <option value="all">All</option>
-                <option value="general">All Auxiliary (general)</option>
+                <option value="general">All Auxiliary</option>
                 <option value="Crew">Crew</option>
                 <option value="Coxswain">Coxswain</option>
                 <option value="Aircrew">Aircrew</option>
@@ -375,7 +375,7 @@
               <span>Qualification</span>
               <select id="questionQualificationFilter" class="filter-control">
                 <option value="all">All</option>
-                <option value="general">All Auxiliary (general)</option>
+                <option value="general">All Auxiliary</option>
                 <option value="Crew">Crew</option>
                 <option value="Coxswain">Coxswain</option>
                 <option value="Aircrew">Aircrew</option>
@@ -471,7 +471,6 @@
 
             <fieldset>
               <legend>Qualifications</legend>
-              <p class="setup-help">Leave every qualification unchecked for an All Auxiliary (general) question.</p>
               <div class="option-list qualification-list">
                 <label><input type="checkbox" name="questionQualification" value="Crew"> Crew</label>
                 <label><input type="checkbox" name="questionQualification" value="Coxswain"> Coxswain</label>
@@ -483,6 +482,7 @@
                 <label><input type="checkbox" name="questionQualification" value="Instructor Pilot"> Instructor Pilot</label>
                 <label><input type="checkbox" name="questionQualification" value="Flight Examiner"> Flight Examiner</label>
               </div>
+              <p class="setup-help">Leave all unchecked for All Auxiliary (general).</p>
             </fieldset>
 
             <div class="filter-row question-editor-row">
@@ -546,6 +546,7 @@
                 <li>Use one row per question. Keep the header row. Lists use a vertical bar, such as <code>Crew|Coxswain</code> or <code>Instructor Pilot|Flight Examiner</code>. Do not put a vertical bar inside a single choice or answer.</li>
                 <li>Multiple-choice choices look like <code>value=Choice text</code>. Matching uses the left items in <code>choices</code>, the right items in <code>matchColumns</code>, and pairs such as <code>left=right</code> in <code>correctAnswer</code>.</li>
                 <li>True/false answers are <code>true</code> or <code>false</code>. Put the image path and alt text in the image columns. Use a <code>referenceId</code> from the reference library.</li>
+                <li>Leave <code>qualifications</code> blank for an All Auxiliary (general) question. A blank value imports as an empty list.</li>
                 <li>When you are done, use <strong>File &gt; Download &gt; CSV</strong>, then upload that file here.</li>
               </ol>
               <p>Replace the starter rows in the template with your own questions. Nothing is saved until you click Import. Use <strong>Show preview</strong> to review the rows first.</p>

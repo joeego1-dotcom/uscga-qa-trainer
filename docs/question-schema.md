@@ -44,7 +44,7 @@ Every question uses these fields:
 | `correctAnswer` | varies | yes | See the type notes below. |
 | `explanation` | string | yes | Shown on the review screen after the quiz. |
 | `difficulty` | string | yes | `basic`, `intermediate`, or `advanced`. |
-| `qualifications` | array of strings | yes | Allowed values: `"Crew"`, `"Coxswain"`, `"Aircrew"`, `"Air Observer"`, `"Copilot"`, `"First Pilot"`, `"Aircraft Commander"`, `"Instructor Pilot"`, `"Flight Examiner"`. An empty array means an All Auxiliary (general) question for every member. |
+| `qualifications` | array of strings | no | Allowed values: `"Crew"`, `"Coxswain"`, `"Aircrew"`, `"Air Observer"`, `"Copilot"`, `"First Pilot"`, `"Aircraft Commander"`, `"Instructor Pilot"`, `"Flight Examiner"`. A blank value or empty array means an All Auxiliary (general) question for every member. |
 | `topic` | string | yes | Short topic label. |
 | `reference` | string | no | Legacy citation string. Still shown if `referenceId` is missing or unknown. |
 | `referenceId` | string | no | Must match an `id` in `references/references.json`. |
@@ -72,6 +72,7 @@ Each reference uses:
 | `edition` | string | no | Edition or version label. |
 | `url` | string | no | Optional link. The review screen links the title when this is present. |
 | `notes` | string | no | Short owner note. Not shown in the quiz. |
+| `group` | string | no | Reference dropdown group. Current groups are General / All Auxiliary, Auxiliary, Coast Guard, FAA, NMC, and Other. |
 
 ```json
 {
@@ -254,6 +255,7 @@ Conventions:
 
 - One question per row. Keep the header.
 - Lists use `|`, for example `Crew|Coxswain`, `Instructor Pilot|Flight Examiner`, or `port|the port side`.
+- Leave `qualifications` blank for an All Auxiliary (general) question. A blank value imports as an empty array.
 - Multiple-choice `choices` use `value=Choice text|value=Choice text`. `correctAnswer` is the choice `value`.
 - True/false `correctAnswer` is `true` or `false`. Leave `choices` and `matchColumns` empty.
 - Fill-in `correctAnswer` is one accepted answer, or several separated by `|`.

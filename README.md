@@ -17,7 +17,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - Before the quiz starts, you can filter by qualification, difficulty, topic, reference, and section. The option lists come from the loaded questions and `references/references.json`. **All** includes untagged general questions. **All Auxiliary (general)** selects only those untagged questions.
 - After sign-in, the quiz filters are the main view. The button row is **Weekly Challenges**, **My progress**, **SAR Trainer ↗**, and, for admins, **Admin**.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching. Migration `0005` seeds those same questions into Supabase.
-- `references/references.json` holds the approved reference library, grouped as Auxiliary, Coast Guard, FAA, NMC, and Other. A question whose reference id is no longer listed still shows that id.
+- `references/references.json` holds the approved reference library, grouped as General / All Auxiliary, Auxiliary, Coast Guard, FAA, NMC, and Other. A question whose reference id is no longer listed still shows that id.
 - `templates/questions-template.csv` is the starter sheet for Admin CSV upload. Lists use `|`.
 - Some sample questions include an original diagram from the `images/` folder. The image is shown in the quiz and again on the review screen.
 - Only matching questions are presented. After the last question, the page shows the score, the save status, and **Review missed**, **Review all**, and **Return to filters**. The per-question review stays hidden until **Review missed** or **Review all** is used.
@@ -167,7 +167,7 @@ Step 27 removes the example-content banner and other prototype wording from the 
 
 Step 30 adds a third weekly challenge track, `general`, shown as **All Auxiliary**. The Weekly Challenges view lists **All Auxiliary**, **Surface**, then **Aviation**. All Auxiliary draws 20 questions from active questions with an empty or null qualifications array. Those untagged questions are general questions for every Auxiliarist. Any active member can take the challenge. The other challenge rules stay the same: one shared set each week, Friday 12:00 AM Eastern, one scored attempt, counted toward the missed-question hold, past weeks as practice that does not count, members see their own results, admins see everyone's, and there is no leaderboard. If fewer than 20 general questions are available, the card shows **Not enough active questions are available for this challenge.**
 
-Regular quizzes already showed untagged questions when Qualification was **All**. A specific qualification such as Crew hid them, because the match required that tag. The Qualification filter now also offers **All Auxiliary (general)**, which selects untagged questions. Admins can save a question with no qualification checked.
+Regular quizzes already showed untagged questions when Qualification was **All**. A specific qualification such as Crew hid them, because the match required that tag. The Qualification filter now also offers **All Auxiliary (general)**, which selects untagged questions. Admins can save a question with no qualification checked. A blank CSV `qualifications` value imports as an empty array. The reference library includes a **General / All Auxiliary** group for those questions.
 
 Run `supabase/migrations/0011_general_challenge.sql` in the SQL Editor after migrations `0001` through `0010`. The owner reviews and applies that file. The app does not apply it.
 

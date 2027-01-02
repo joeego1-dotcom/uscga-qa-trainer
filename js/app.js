@@ -98,7 +98,7 @@
   var referenceSummaryEl = document.getElementById("referenceSummary");
   var referenceOptionsEl = document.getElementById("referenceOptions");
   var sectionFilterEl = document.getElementById("sectionFilter");
-  var REFERENCE_GROUP_ORDER = ["Auxiliary", "Coast Guard", "FAA", "NMC", "Other"];
+  var REFERENCE_GROUP_ORDER = ["General / All Auxiliary", "Auxiliary", "Coast Guard", "FAA", "NMC", "Other"];
   var limitSelect = document.getElementById("limitSelect");
   var matchCountEl = document.getElementById("matchCount");
   var emptyMessageEl = document.getElementById("emptyMessage");
@@ -2426,6 +2426,9 @@
         addBucket(summary.byDifficulty, answer.difficulty, !!answer.correct);
         var quals = answer.qualifications || [];
         var q;
+        if (!quals.length) {
+          addBucket(summary.byQualification, "All Auxiliary", !!answer.correct);
+        }
         for (q = 0; q < quals.length; q++) {
           addBucket(summary.byQualification, quals[q], !!answer.correct);
         }
@@ -5050,7 +5053,9 @@
       html += "<p><strong>" + escapeHtml(row.id) + "</strong> · " + escapeHtml(row.type) +
         " · " + escapeHtml(row.difficulty || "") + " · " + (row.active === false ? "Retired" : "Active") + "</p>";
       html += "<p>" + escapeHtml(row.prompt || "") + "</p>";
-      html += "<p>" + escapeHtml(row.topic || "") + "</p>";
+      html += "<p>" + escapeHtml(row.topic || "") + " · " +
+        escapeHtml((row.qualifications || []).length ? (row.qualifications || []).join(", ") : "All Auxiliary") +
+        "</p>";
       html += '<div class="admin-actions">';
       html += '<button type="button" class="restart-button" data-question-edit="' + escapeHtml(row.id) + '">Edit</button>';
       html += '<button type="button" class="restart-button" data-question-toggle="' + escapeHtml(row.id) + '">' +
@@ -5499,9 +5504,7 @@
     } else if (DIFFICULTY_ORDER.indexOf(record.difficulty) === -1) {
       add("bad difficulty.");
     }
-    if (!record.qualifications) {
-      add("missing required field qualifications.");
-    } else if (question.qualifications.some(function (item) {
+    if ((question.qualifications || []).some(function (item) {
       return ALLOWED_QUALIFICATIONS.indexOf(item) === -1;
     })) {
       add("unknown qualification.");
