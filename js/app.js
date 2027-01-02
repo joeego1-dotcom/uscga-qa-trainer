@@ -1219,6 +1219,7 @@
     authEmailEl.textContent = "Signed in as " + (user.email || "Google user");
     accessGateEl.hidden = false;
     accessGateMessageEl.textContent = options.message || "";
+    accessGateMessageEl.hidden = !options.message;
     accessEmailLineEl.textContent = "Verified Google email: " + (user.email || "Google user");
     accessRequestForm.hidden = !options.showForm;
     if (options.showForm) {
@@ -1306,7 +1307,7 @@
       return;
     }
     showAccessGate(user, {
-      message: "You are signed in, but this Google account is not an active USCGA member. Request access below.",
+      message: "",
       showForm: true
     });
   }
