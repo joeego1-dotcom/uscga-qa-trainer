@@ -1119,6 +1119,33 @@ Sign in with an admin account.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
+## Step 29 — access needed heading
+
+Stay on this branch for the Step 29 checks. Do not merge until TEST PASS. No migration is required.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/access-needed-heading-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**.
+
+Sign in with a Google account that is not an active member.
+
+- [ ] The page heading is **Request access below**. **Access needed** is gone.
+- [ ] The sentence **You are signed in, but this Google account is not an active USCGA member. Request access below.** is gone.
+- [ ] Reloading the page keeps the heading **Request access below** and does not bring the old sentence back.
+- [ ] A pending request still shows **Request pending since** under that heading.
+- [ ] A denied request still shows the denial message under that heading.
+- [ ] An inactive member still sees the inactive message under that heading.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
 ## After TEST PASS
 
 Do not merge or enable GitHub Pages until this checklist passes. Production deploy steps are in the README.
