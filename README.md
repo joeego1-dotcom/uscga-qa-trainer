@@ -14,7 +14,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - Access requests use the verified Google email from the signed-in session. An admin can approve or deny pending requests on the setup screen. Qualification choices are Crew, Coxswain, Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, and Flight Examiner.
 - After migration `0003`, the Before User Created hook always allows sign-up so the existing dashboard hook config does not break. Dashboard steps are in [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md).
 - After migration `0005`, quiz questions live in `public.questions`. Active members can read active questions. Admins can add, edit, retire, and restore questions. `questions/sample.json` stays in the repo as a public example and backup.
-- Before the quiz starts, you can filter by qualification, difficulty, topic, reference, and section. The option lists come from the loaded questions and `references/references.json`.
+- Before the quiz starts, you can filter by qualification, difficulty, topic, reference, and section. The option lists come from the loaded questions and `references/references.json`. **All** includes untagged general questions. **All Auxiliary (general)** selects only those untagged questions.
 - After sign-in, the quiz filters are the main view. The button row is **Weekly Challenges**, **My progress**, **SAR Trainer ↗**, and, for admins, **Admin**.
 - `questions/sample.json` holds 16 sample questions: multiple choice, true/false, fill-in, and matching. Migration `0005` seeds those same questions into Supabase.
 - `references/references.json` holds the approved reference library, grouped as Auxiliary, Coast Guard, FAA, NMC, and Other. A question whose reference id is no longer listed still shows that id.
@@ -29,7 +29,7 @@ This repository is a static site. After sign-in, it loads quiz questions from Su
 - `docs/question-schema.md` documents the JSON schema.
 - `docs/SUPABASE-SETUP.md` documents the allowlist, attempts, and access-request migrations.
 - `docs/TEST-PASS.md` is the manual browser checklist.
-- After migration `0009`, each week has a Surface Challenge and an Aviation Challenge. Both use 20 questions and are the same for every member.
+- After migration `0011`, each week has an All Auxiliary Challenge, a Surface Challenge, and an Aviation Challenge. Each uses 20 questions and is the same for every member. All Auxiliary draws from active questions with no qualification tags.
 
 ## Run locally
 
@@ -139,7 +139,7 @@ Step 24 puts every **Admin → Import/Export** action at the top of that tab: **
 
 ## Weekly Surface and Aviation challenges
 
-Step 25 adds two weekly challenges. A challenge week starts Friday at 12:00 AM America/New_York. Surface uses active questions tagged Crew or Coxswain. Aviation uses active questions tagged Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, or Flight Examiner. A question tagged for both can appear in either challenge. Any allowlisted member can take both, regardless of that member's own qualifications.
+Step 25 adds two weekly challenges. A challenge week starts Friday at 12:00 AM America/New_York. Surface uses active questions tagged Crew or Coxswain. Aviation uses active questions tagged Aircrew, Air Observer, Copilot, First Pilot, Aircraft Commander, Instructor Pilot, or Flight Examiner. A question tagged for both can appear in either challenge. Any allowlisted member can take both, regardless of that member's own qualifications. Step 30 adds the All Auxiliary challenge; see below.
 
 The first request in a week creates the 20-question set on the server. Every member gets that same set. The set avoids questions used in earlier weeks of the same track until the eligible pool runs out, then reuse is allowed. Question order and answer order still shuffle for each member. There is no time limit.
 
@@ -162,6 +162,14 @@ The footer on `index.html` and `privacy.html` has four lines, including **App la
 ## Release cleanup
 
 Step 27 removes the example-content banner and other prototype wording from the live pages. The signed-out sign-in card reads **Sign in with Google. Anyone may sign in, but only active USCGA members will be approved to open quizzes.** The TEST badge still appears only on localhost. The three Example references are removed from `references/references.json`. If a question still points at a removed reference id, the quiz shows that id. Run `supabase/migrations/0010_security_hardening.sql` after migrations `0001` through `0009`. The owner reviews and applies that file. The app does not apply it. Update `USCGA_APP_LAST_UPDATED` in `js/app-version.js` with each step.
+
+## All Auxiliary weekly challenge
+
+Step 30 adds a third weekly challenge track, `general`, shown as **All Auxiliary**. The Weekly Challenges view lists **All Auxiliary**, **Surface**, then **Aviation**. All Auxiliary draws 20 questions from active questions with an empty or null qualifications array. Those untagged questions are general questions for every Auxiliarist. Any active member can take the challenge. The other challenge rules stay the same: one shared set each week, Friday 12:00 AM Eastern, one scored attempt, counted toward the missed-question hold, past weeks as practice that does not count, members see their own results, admins see everyone's, and there is no leaderboard. If fewer than 20 general questions are available, the card shows **Not enough active questions are available for this challenge.**
+
+Regular quizzes already showed untagged questions when Qualification was **All**. A specific qualification such as Crew hid them, because the match required that tag. The Qualification filter now also offers **All Auxiliary (general)**, which selects untagged questions. Admins can save a question with no qualification checked.
+
+Run `supabase/migrations/0011_general_challenge.sql` in the SQL Editor after migrations `0001` through `0010`. The owner reviews and applies that file. The app does not apply it.
 
 ## Scale to 2,500 questions
 
@@ -285,7 +293,8 @@ An optional later approach is a GitHub Actions workflow that deploys Pages. It i
 26. **Step 26:** Weekly Challenges button, quiz home view, Reset filters, and footer dates.
 27. **Step 27:** release cleanup.
 28. **Step 28:** access request qualifications label and None.
-29. **Step 29 (this change):** access needed heading.
+29. **Step 29:** access needed heading.
+30. **Step 30 (this change):** All Auxiliary weekly challenge.
 
 The budget for this project is $0: GitHub Pages, public JSON/Markdown in this repo, and later Supabase Free. No paid services.
 

@@ -170,6 +170,14 @@
           <button type="button" class="panel-close" id="closeChallenges">Close</button>
         </div>
         <section id="challengeCards" class="challenge-cards" aria-label="Weekly challenges">
+          <article class="challenge-card" id="generalChallengeCard">
+            <h3>All Auxiliary Challenge</h3>
+            <p id="generalChallengeWeek" class="setup-help"></p>
+            <p id="generalChallengeMeta" class="setup-help">20 questions · all difficulties</p>
+            <p id="generalChallengeHold" class="setup-help" hidden></p>
+            <p id="generalChallengeStatus" class="setup-help"></p>
+            <button type="button" id="generalChallengeTake" class="restart-button">Take</button>
+          </article>
           <article class="challenge-card" id="surfaceChallengeCard">
             <h3>Surface Challenge</h3>
             <p id="surfaceChallengeWeek" class="setup-help"></p>
@@ -260,6 +268,7 @@
               <span>Qualification</span>
               <select id="insightQualificationFilter" class="filter-control">
                 <option value="all">All</option>
+                <option value="general">All Auxiliary (general)</option>
                 <option value="Crew">Crew</option>
                 <option value="Coxswain">Coxswain</option>
                 <option value="Aircrew">Aircrew</option>
@@ -298,6 +307,7 @@
             <label class="compact-field" for="adminChallengeTrack">
               <span>Track</span>
               <select id="adminChallengeTrack" class="filter-control">
+                <option value="general">All Auxiliary</option>
                 <option value="surface">Surface</option>
                 <option value="aviation">Aviation</option>
               </select>
@@ -365,6 +375,7 @@
               <span>Qualification</span>
               <select id="questionQualificationFilter" class="filter-control">
                 <option value="all">All</option>
+                <option value="general">All Auxiliary (general)</option>
                 <option value="Crew">Crew</option>
                 <option value="Coxswain">Coxswain</option>
                 <option value="Aircrew">Aircrew</option>
@@ -460,6 +471,7 @@
 
             <fieldset>
               <legend>Qualifications</legend>
+              <p class="setup-help">Leave every qualification unchecked for an All Auxiliary (general) question.</p>
               <div class="option-list qualification-list">
                 <label><input type="checkbox" name="questionQualification" value="Crew"> Crew</label>
                 <label><input type="checkbox" name="questionQualification" value="Coxswain"> Coxswain</label>

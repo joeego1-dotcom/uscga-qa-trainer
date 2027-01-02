@@ -86,13 +86,23 @@
   }
 
   function trackQualifications(track) {
-    return track === "aviation" ? AVIATION_QUALS.slice() : SURFACE_QUALS.slice();
+    if (track === "aviation") {
+      return AVIATION_QUALS.slice();
+    }
+    if (track === "general") {
+      return [];
+    }
+    return SURFACE_QUALS.slice();
   }
 
   function questionMatchesTrack(question, track) {
     var quals = (question && question.qualifications) || [];
-    var wanted = trackQualifications(track);
+    var wanted;
     var i;
+    if (track === "general") {
+      return quals.length === 0;
+    }
+    wanted = trackQualifications(track);
     for (i = 0; i < wanted.length; i++) {
       if (quals.indexOf(wanted[i]) !== -1) {
         return true;
