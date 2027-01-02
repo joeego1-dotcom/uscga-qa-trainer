@@ -44,7 +44,7 @@ Every question uses these fields:
 | `correctAnswer` | varies | yes | See the type notes below. |
 | `explanation` | string | yes | Shown on the review screen after the quiz. |
 | `difficulty` | string | yes | `basic`, `intermediate`, or `advanced`. |
-| `qualifications` | array of strings | yes | Allowed values: `"Crew"`, `"Coxswain"`, `"Aircrew"`, `"Air Observer"`, `"Copilot"`, `"First Pilot"`, `"Aircraft Commander"`, `"Instructor Pilot"`, `"Flight Examiner"`. |
+| `qualifications` | array of strings | no | Allowed values: `"Crew"`, `"Coxswain"`, `"Aircrew"`, `"Air Observer"`, `"Copilot"`, `"First Pilot"`, `"Aircraft Commander"`, `"Instructor Pilot"`, `"Flight Examiner"`. A blank value or empty array means an All Auxiliary (general) question for every member. |
 | `topic` | string | yes | Short topic label. |
 | `reference` | string | no | Legacy citation string. Still shown if `referenceId` is missing or unknown. |
 | `referenceId` | string | no | Must match an `id` in `references/references.json`. |
@@ -52,7 +52,7 @@ Every question uses these fields:
 | `image` | object | no | Optional diagram or photo shown with the question. See **Question images**. |
 | `images` | array | no | Optional list of image objects. Use this only when one question needs more than one picture. |
 
-Step 2 uses `difficulty`, `qualifications`, and `topic` to filter the quiz. Step 8 also stores those fields on each saved answer so progress views can show accuracy by topic, qualification, and difficulty. Step 10 adds a Reference filter and stores `referenceId` on new saved answers. The setup screen builds its option lists from the values actually present in the question bank. A question matches a qualification when that qualification appears in its `qualifications` array. **All** skips the qualification, topic, and reference filters.
+Step 2 uses `difficulty`, `qualifications`, and `topic` to filter the quiz. Step 8 also stores those fields on each saved answer so progress views can show accuracy by topic, qualification, and difficulty. Step 10 adds a Reference filter and stores `referenceId` on new saved answers. The setup screen builds its option lists from the values actually present in the question bank. A question matches a qualification when that qualification appears in its `qualifications` array. **All** skips the qualification, topic, and reference filters, so untagged general questions stay visible. **All Auxiliary (general)** selects questions with an empty qualifications array.
 
 ## Reference library
 
@@ -72,6 +72,7 @@ Each reference uses:
 | `edition` | string | no | Edition or version label. |
 | `url` | string | no | Optional link. The review screen links the title when this is present. |
 | `notes` | string | no | Short owner note. Not shown in the quiz. |
+| `group` | string | no | Reference dropdown group. Current groups are General / All Auxiliary, Auxiliary, Coast Guard, FAA, NMC, and Other. |
 
 ```json
 {
@@ -254,6 +255,7 @@ Conventions:
 
 - One question per row. Keep the header.
 - Lists use `|`, for example `Crew|Coxswain`, `Instructor Pilot|Flight Examiner`, or `port|the port side`.
+- Leave `qualifications` blank for an All Auxiliary (general) question. A blank value imports as an empty array.
 - Multiple-choice `choices` use `value=Choice text|value=Choice text`. `correctAnswer` is the choice `value`.
 - True/false `correctAnswer` is `true` or `false`. Leave `choices` and `matchColumns` empty.
 - Fill-in `correctAnswer` is one accepted answer, or several separated by `|`.

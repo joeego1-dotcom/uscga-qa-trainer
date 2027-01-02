@@ -42,6 +42,8 @@
     "Instructor Pilot",
     "Flight Examiner"
   ];
+  var GENERAL_QUALIFICATION_FILTER = "general";
+  var CHALLENGE_TRACKS = ["general", "surface", "aviation"];
   var bank = null;
   var referenceLibrary = [];
   var activeQuestions = [];
@@ -96,7 +98,7 @@
   var referenceSummaryEl = document.getElementById("referenceSummary");
   var referenceOptionsEl = document.getElementById("referenceOptions");
   var sectionFilterEl = document.getElementById("sectionFilter");
-  var REFERENCE_GROUP_ORDER = ["Auxiliary", "Coast Guard", "FAA", "NMC", "Other"];
+  var REFERENCE_GROUP_ORDER = ["General / All Auxiliary", "Auxiliary", "Coast Guard", "FAA", "NMC", "Other"];
   var limitSelect = document.getElementById("limitSelect");
   var matchCountEl = document.getElementById("matchCount");
   var emptyMessageEl = document.getElementById("emptyMessage");
@@ -188,6 +190,11 @@
     statusEl.hidden = !message;
     statusEl.textContent = message || "";
     statusEl.className = isError ? "status error" : "status";
+  }
+
+  function formatQuestionQualifications(qualifications) {
+    var values = qualifications || [];
+    return values.length ? values.join(", ") : "All Auxiliary (general)";
   }
 
   function escapeHtml(value) {
@@ -583,6 +590,7 @@
     }
 
     addOption(qualificationSelect, "All", "All");
+    addOption(qualificationSelect, GENERAL_QUALIFICATION_FILTER, "All Auxiliary (general)");
     collectQualifications(questions).forEach(function (qualification) {
       addOption(qualificationSelect, qualification, qualification);
     });
@@ -614,9 +622,19 @@
     return values;
   }
 
+  function questionMatchesQualification(question, qualification) {
+    var quals = (question && question.qualifications) || [];
+    if (qualification === "All" || qualification === "all") {
+      return true;
+    }
+    if (qualification === GENERAL_QUALIFICATION_FILTER) {
+      return quals.length === 0;
+    }
+    return quals.indexOf(qualification) !== -1;
+  }
+
   function questionMatches(question, qualification, difficulties, topic, referenceIds, sectionText) {
-    var quals = question.qualifications || [];
-    var qualificationOk = qualification === "All" || quals.indexOf(qualification) !== -1;
+    var qualificationOk = questionMatchesQualification(question, qualification);
     var difficultyOk = difficulties.indexOf(question.difficulty) !== -1;
     var topicOk = topic === "All" || question.topic === topic;
     var referenceOk = !referenceIds.length || referenceIds.indexOf(questionReferenceId(question)) !== -1;
@@ -2408,6 +2426,9 @@
         addBucket(summary.byDifficulty, answer.difficulty, !!answer.correct);
         var quals = answer.qualifications || [];
         var q;
+        if (!quals.length) {
+          addBucket(summary.byQualification, "All Auxiliary", !!answer.correct);
+        }
         for (q = 0; q < quals.length; q++) {
           addBucket(summary.byQualification, quals[q], !!answer.correct);
         }
@@ -3032,7 +3053,7 @@
         escapeHtml(q.type) + " · " +
         escapeHtml(q.difficulty) + " · " +
         escapeHtml(q.topic) + " · " +
-        escapeHtml((q.qualifications || []).join(", ")) +
+        escapeHtml(formatQuestionQualifications(q.qualifications)) +
         "</p>";
       html +=
         '<p class="' + (item.correct ? "mark-correct" : "mark-incorrect") + '">' +
@@ -3172,6 +3193,9 @@
   function getStubWeeklyChallenge(track, week) {
     var rows = readStubChallenges();
     var i;
+    if (CHALLENGE_TRACKS.indexOf(track) === -1) {
+      return Promise.reject(new Error("Challenge track must be surface, aviation, or general."));
+    }
     for (i = 0; i < rows.length; i++) {
       if (rows[i].week_start === week && rows[i].track === track) {
         return Promise.resolve(rows[i]);
@@ -3238,8 +3262,22 @@
     }, "Could not load past challenges.");
   }
 
+  function challengeTrackLabel(track) {
+    if (track === "aviation") {
+      return "Aviation";
+    }
+    if (track === "general") {
+      return "All Auxiliary";
+    }
+    return "Surface";
+  }
+
+  function challengeTrackTitle(track) {
+    return challengeTrackLabel(track) + " Challenge";
+  }
+
   function renderChallengeCard(track, attempts, weekRow) {
-    var prefix = track === "aviation" ? "aviation" : "surface";
+    var prefix = CHALLENGE_TRACKS.indexOf(track) === -1 ? "surface" : track;
     var weekEl = document.getElementById(prefix + "ChallengeWeek");
     var statusEl = document.getElementById(prefix + "ChallengeStatus");
     var holdEl = document.getElementById(prefix + "ChallengeHold");
@@ -3290,7 +3328,7 @@
       return row.week_start < current;
     }).forEach(function (row) {
       var practice = challengeAttemptFor(attempts, row.week_start, row.track, "challenge-practice");
-      var label = (row.track === "aviation" ? "Aviation" : "Surface") + " · " +
+      var label = challengeTrackLabel(row.track) + " · " +
         window.UscgaChallengeWeek.formatChallengeWeekRange(row.week_start);
       html += '<div class="past-challenge-row">';
       html += "<span>" + escapeHtml(label) + "</span>";
@@ -3326,7 +3364,7 @@
         : "No counted challenges yet.";
     }
     rows.forEach(function (attempt) {
-      html += "<p>" + escapeHtml((attempt.challenge_track === "aviation" ? "Aviation" : "Surface") +
+      html += "<p>" + escapeHtml(challengeTrackLabel(attempt.challenge_track) +
         " · " + window.UscgaChallengeWeek.formatChallengeWeekRange(attempt.challenge_week) +
         " · " + attempt.correct_count + "/" + attempt.question_count) + "</p>";
     });
@@ -3338,31 +3376,31 @@
     if (!currentUser || !isActiveMember(currentMember) || !week) {
       return Promise.resolve();
     }
-    return Promise.all([
-      getWeeklyChallenge("surface", week).catch(function (error) {
-        return { error: error.message };
-      }),
-      getWeeklyChallenge("aviation", week).catch(function (error) {
-        return { error: error.message };
-      }),
+    return Promise.all(CHALLENGE_TRACKS.map(function (track) {
+      return getWeeklyChallenge(track, week).catch(function (error) {
+        return { error: error.message, track: track };
+      });
+    }).concat([
       listChallengeWeeks().catch(function () {
         return [];
       }),
       readProgressAttempts().catch(function () {
         return [];
       })
-    ]).then(function (results) {
-      var attempts = ownAttempts(results[3] || []);
-      challengeWeekRows = results[2] || [];
+    ])).then(function (results) {
+      var attempts = ownAttempts(results[CHALLENGE_TRACKS.length + 1] || []);
+      var statusEl;
+      challengeWeekRows = results[CHALLENGE_TRACKS.length] || [];
       challengeAttemptsCache = attempts;
-      renderChallengeCard("surface", attempts, results[0] && results[0].question_ids ? results[0] : null);
-      renderChallengeCard("aviation", attempts, results[1] && results[1].question_ids ? results[1] : null);
-      if (results[0] && results[0].error) {
-        document.getElementById("surfaceChallengeStatus").textContent = results[0].error;
-      }
-      if (results[1] && results[1].error) {
-        document.getElementById("aviationChallengeStatus").textContent = results[1].error;
-      }
+      CHALLENGE_TRACKS.forEach(function (track, index) {
+        renderChallengeCard(track, attempts, results[index] && results[index].question_ids ? results[index] : null);
+        if (results[index] && results[index].error) {
+          statusEl = document.getElementById(track + "ChallengeStatus");
+          if (statusEl) {
+            statusEl.textContent = results[index].error;
+          }
+        }
+      });
       renderPastChallenges(challengeWeekRows, attempts);
     });
   }
@@ -3396,7 +3434,7 @@
       setQuizHoldNote("");
       setChallengeHeading(
         (practice ? "Practice · " : "") +
-        (track === "aviation" ? "Aviation Challenge" : "Surface Challenge") +
+        challengeTrackTitle(track) +
         " · " + window.UscgaChallengeWeek.formatChallengeWeekRange(week) +
         " · no time limit"
       );
@@ -4054,7 +4092,7 @@
   if (resetFiltersButton) {
     resetFiltersButton.addEventListener("click", resetQuizFilters);
   }
-  ["surface", "aviation"].forEach(function (track) {
+  CHALLENGE_TRACKS.forEach(function (track) {
     var button = document.getElementById(track + "ChallengeTake");
     if (button) {
       button.addEventListener("click", function () {
@@ -4171,7 +4209,7 @@
       if (topic !== "all" && row.topic !== topic) {
         return false;
       }
-      if (qualification !== "all" && row.qualifications.indexOf(qualification) === -1) {
+      if (!questionMatchesQualification(row, qualification)) {
         return false;
       }
       return true;
@@ -4325,7 +4363,7 @@
       var missIds = Object.keys(group.misses).sort(function (a, b) {
         return group.misses[b] - group.misses[a];
       }).slice(0, 3);
-      html += "<p><strong>" + escapeHtml((group.track === "aviation" ? "Aviation" : "Surface") +
+      html += "<p><strong>" + escapeHtml(challengeTrackLabel(group.track) +
         " · " + window.UscgaChallengeWeek.formatChallengeWeekRange(group.week)) + "</strong></p>";
       html += "<p>Participants: " + group.participants +
         ". Average score: " + (Math.round((group.scoreTotal / group.participants) * 10) / 10) + "/20.</p>";
@@ -4963,7 +5001,7 @@
       if (difficulty !== "all" && row.difficulty !== difficulty) {
         return false;
       }
-      if (qualification !== "all" && quals.indexOf(qualification) === -1) {
+      if (!questionMatchesQualification(row, qualification)) {
         return false;
       }
       if (status === "active" && row.active === false) {
@@ -5015,7 +5053,9 @@
       html += "<p><strong>" + escapeHtml(row.id) + "</strong> · " + escapeHtml(row.type) +
         " · " + escapeHtml(row.difficulty || "") + " · " + (row.active === false ? "Retired" : "Active") + "</p>";
       html += "<p>" + escapeHtml(row.prompt || "") + "</p>";
-      html += "<p>" + escapeHtml(row.topic || "") + "</p>";
+      html += "<p>" + escapeHtml(row.topic || "") + " · " +
+        escapeHtml((row.qualifications || []).length ? (row.qualifications || []).join(", ") : "All Auxiliary") +
+        "</p>";
       html += '<div class="admin-actions">';
       html += '<button type="button" class="restart-button" data-question-edit="' + escapeHtml(row.id) + '">Edit</button>';
       html += '<button type="button" class="restart-button" data-question-toggle="' + escapeHtml(row.id) + '">' +
@@ -5255,8 +5295,10 @@
     if (!question.topic) {
       errors.push("Topic is required.");
     }
-    if (!question.qualifications.length) {
-      errors.push("Choose at least one qualification.");
+    if (question.qualifications.some(function (item) {
+      return ALLOWED_QUALIFICATIONS.indexOf(item) === -1;
+    })) {
+      errors.push("Unknown qualification.");
     }
     if (["basic", "intermediate", "advanced"].indexOf(question.difficulty) === -1) {
       errors.push("Difficulty must be basic, intermediate, or advanced.");
@@ -5462,9 +5504,7 @@
     } else if (DIFFICULTY_ORDER.indexOf(record.difficulty) === -1) {
       add("bad difficulty.");
     }
-    if (!record.qualifications) {
-      add("missing required field qualifications.");
-    } else if (question.qualifications.some(function (item) {
+    if ((question.qualifications || []).some(function (item) {
       return ALLOWED_QUALIFICATIONS.indexOf(item) === -1;
     })) {
       add("unknown qualification.");

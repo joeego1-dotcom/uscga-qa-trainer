@@ -1146,6 +1146,52 @@ Sign in with a Google account that is not an active member.
 
 When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
 
+## Step 30 — All Auxiliary weekly challenge
+
+Stay on this branch for the Step 30 checks. Do not merge until TEST PASS. The owner applies `supabase/migrations/0011_general_challenge.sql` on TEST. The app does not apply it. Step 30 depends on Step 25 and Step 29.
+
+In PowerShell:
+
+```powershell
+cd C:\Users\jmego\src\uscga-qa-trainer
+git fetch origin
+git checkout cursor/all-auxiliary-challenge-8ee1
+git pull
+python -m http.server 8000
+```
+
+If `python` is not recognized, use `py -m http.server 8000`. Leave that window open. In the browser, open [http://localhost:8000](http://localhost:8000) and press **Ctrl+F5**. Update `js/app-version.js` when the step date changes. On localhost the footer uses that file for **App last updated**.
+
+Sign in with an allowlisted member account.
+
+- [ ] **Weekly Challenges** shows three cards, in this order: **All Auxiliary Challenge**, **Surface Challenge**, **Aviation Challenge**.
+- [ ] Each card still shows **This week:** with the Friday-through-Thursday range, **Next challenge opens** with the next Friday and **12:00 AM ET**, and **20 questions**.
+- [ ] **All Auxiliary** **Take** starts a 20-question challenge drawn from active questions with no qualification tags. The quiz heading names **All Auxiliary Challenge** and says there is no time limit.
+- [ ] After submit, that card shows **Completed** with the score, and **Take** is disabled. A second scored attempt is not saved.
+- [ ] A counted All Auxiliary challenge counts toward releasing a held question, the same as a regular quiz. Practice of a past All Auxiliary week does not count.
+- [ ] **Past challenges** labels All Auxiliary weeks as **All Auxiliary**.
+- [ ] **My progress → Challenge** labels All Auxiliary attempts as **All Auxiliary**.
+- [ ] If fewer than 20 active untagged questions exist, the All Auxiliary card shows **Not enough active questions are available for this challenge.**
+- [ ] Qualification **All** still includes untagged general questions. Choosing **Crew** or another named qualification still hides untagged questions.
+- [ ] The Qualification filter lists **All Auxiliary (general)** after **All**. That option selects only untagged questions.
+- [ ] **Reset filters** returns Qualification to **All**.
+- [ ] After a question uses one of the new reference ids, the quiz Reference filter lists a **General / All Auxiliary** group.
+
+Sign in with an admin account.
+
+- [ ] **Admin → Challenge** track list is **All Auxiliary**, **Surface**, **Aviation**. Results for All Auxiliary show each active member's score or **Not taken**.
+- [ ] **Admin → Insights** Challenge section labels All Auxiliary weeks as **All Auxiliary**.
+- [ ] **Admin → Questions** Qualification filter includes **All Auxiliary** and lists untagged questions. The list shows **All Auxiliary** for those rows.
+- [ ] **Admin → Insights** Qualification filter includes **All Auxiliary** and can narrow most-missed questions to untagged questions.
+- [ ] An admin can save a question with every qualification unchecked. The hint next to the checkboxes is **Leave all unchecked for All Auxiliary (general).** The saved row is an All Auxiliary (general) question.
+- [ ] **Instructions** says a blank `qualifications` value is an All Auxiliary (general) question.
+- [ ] A CSV row with a blank `qualifications` cell imports as an empty array. Export CSV writes a blank `qualifications` cell for that question. A duplicate id is still skipped or updated the same way as other rows.
+- [ ] **Admin → Questions → Add question** Reference list starts with the **General / All Auxiliary** group: Auxiliary Manual, 14 U.S.C. Chapter 39, 33 CFR Part 5, the listed policy letters, AUXCT, the Flotilla Procedures Guide, history, eligibility, FAQ, About, and New Member Course.
+- [ ] A dispute on an untagged question still opens, and **Admin → Disputes** still lists it.
+- [ ] `node tests/challenge-week.test.js` and `node tests/miss-hold.test.js` pass.
+
+When you are done, click the PowerShell window and press `Ctrl+C` to stop the server.
+
 ## After TEST PASS
 
 Do not merge or enable GitHub Pages until this checklist passes. Production deploy steps are in the README.

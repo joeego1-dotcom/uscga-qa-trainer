@@ -282,11 +282,30 @@ This migration:
 
 Until this migration is applied, the challenge cards cannot load a weekly set.
 
+## Step 30 — All Auxiliary weekly challenge
+
+Run this after migrations `0001` through `0010`. The owner applies it in the SQL Editor. Do not apply it from the app.
+
+### 13. Run the All Auxiliary challenge migration
+
+1. Open **SQL Editor**.
+2. Paste the contents of `supabase/migrations/0011_general_challenge.sql`.
+3. Click **Run**.
+4. Confirm the result is success. The file is safe to run again.
+
+This migration:
+
+- widens the challenge track checks on `public.quiz_attempts` and `public.challenge_weeks` to `surface`, `aviation`, and `general`
+- updates `public.challenge_track_qualifications` so `general` returns an empty array
+- updates `public.get_weekly_challenge` so the All Auxiliary pool is active questions with no qualification tags
+
+Until this migration is applied, the All Auxiliary card cannot load a weekly set.
+
 ## Production
 
 The production Supabase URL is `https://vhslsoivucidldjlkfyz.supabase.co`. The GitHub Pages URL is `https://joeego1-dotcom.github.io/uscga-qa-trainer/`. `js/config.js` uses this production project on every host except localhost and `127.0.0.1`.
 
-On the production project, run migrations `0001` through `0009`, then add real member rows. Never put a secret or `service_role` key in this repository.
+On the production project, run migrations `0001` through `0011`, then add real member rows. Never put a secret or `service_role` key in this repository.
 
 Owner dashboard settings:
 

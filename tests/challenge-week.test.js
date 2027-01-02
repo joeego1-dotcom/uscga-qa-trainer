@@ -59,6 +59,12 @@ assert.strictEqual(week.questionMatchesTrack({ qualifications: ["Crew"] }, "surf
 assert.strictEqual(week.questionMatchesTrack({ qualifications: ["Aircrew"] }, "surface"), false);
 assert.strictEqual(week.questionMatchesTrack({ qualifications: ["Crew", "Aircrew"] }, "aviation"), true);
 assert.strictEqual(week.questionMatchesTrack({ qualifications: ["Flight Examiner"] }, "aviation"), true);
+assert.strictEqual(week.questionMatchesTrack({ qualifications: [] }, "general"), true);
+assert.strictEqual(week.questionMatchesTrack({}, "general"), true);
+assert.strictEqual(week.questionMatchesTrack({ qualifications: ["Crew"] }, "general"), false);
+assert.strictEqual(week.questionMatchesTrack({ qualifications: [] }, "surface"), false);
+assert.strictEqual(week.questionMatchesTrack({ qualifications: [] }, "aviation"), false);
+assert.deepStrictEqual(week.trackQualifications("general"), []);
 
 const picked = week.pickChallengeQuestionIds(
   ["a", "b", "c", "d"],
